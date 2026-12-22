@@ -28,6 +28,7 @@ const fail = m => { stat.textContent = 'Start nicht möglich: ' + (m && m.messag
 const missing = Engine.getMissingFeatures({ threads: false });
 if (missing.length) fail('Dem Browser fehlt ' + missing.join(', '));
 else new Engine(cfg).startGame({ onProgress: c => {
+	if (!el('load')) return;
 	const p = Math.min(1, c / total); el('fill').style.width = p * 100 + '%';
 	stat.textContent = p < 1 ? 'Lädt … ' + Math.round(c / 1048576) + ' von ' + Math.round(total / 1048576) + ' MB' : 'Halle wird aufgeschlossen …';
 } }).then(() => { const l = el('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 650); el('canvas').focus(); }, fail);
