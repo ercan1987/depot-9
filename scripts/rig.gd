@@ -237,7 +237,7 @@ var push_last := 0.0
 func _process(dt: float) -> void:
 	if sk == null: return
 	time += dt; RenderingServer.global_shader_parameter_set("wind", clampf((sk.vel.length() if not rag_on else 3.0) / 10.0, .05, 1.3))
-	if rag_on: _rag_draw(); return
+	if rag_on: _rag_draw(dt); return
 	var vt := sk.vis(); var pos: Vector3 = vt[0]; var u: Vector3 = vt[1]; var f: Vector3 = vt[2]; var r := f.cross(u).normalized(); var root := Basis(r, u, -f)
 	# Trägheit: Beschleunigung zieht an Armen und Oberkörper, Fliehkraft drückt in die Knie
 	if dt > 0:
@@ -261,7 +261,11 @@ func _process(dt: float) -> void:
 		var z := .178 * signf(p.bp); off += Vector3(0, .027, z) - Basis(Vector3.UP, p.by) * Basis(Vector3.RIGHT, p.bp) * Vector3(0, .027, z); off.x = 0
 	off.z += board_roll if sk.st == Skater.S.GROUND and sk.speed() < .5 else 0.0
 	var bt := Transform3D(bb * spinb, off + pivot - (bb * spinb) * pivot)
-	bt = Transform3D(whole, piv - whole * piv) * bt; board.transform = bt
+	bt = Transform3D(whole, piv - whole * piv) * bt
+	if board_in > 0:   # nach einem Sturz springt das Board unter die Füße zurück
+		board_in = maxf(0, board_in - dt / .30); var bg := global_transform * bt; var w := smoothstep(0, 1, 1.0 - board_in); var bm := board_t0.interpolate_with(bg, w); bm.origin.y += sin(w * PI) * .25; board.global_transform = bm
+		if board_in <= 0: board.top_level = false; board.transform = bt
+	else: board.transform = bt
 	var bstat := Transform3D(whole, piv - whole * piv) * Transform3D(bb, off + pivot - bb * pivot)
 	wheel_a += sk.speed() * dt / .027 * (1.0 if sk.st == Skater.S.GROUND else .4)
 	for w in wheels: w.rotation.x = -wheel_a
@@ -327,44 +331,185 @@ func _limb(a: String, b: String, c: String, root: Vector3, target: Vector3, pole
 func _aim(b: String, child: String, from: Vector3, to: Vector3, pole: Vector3, rp: Vector3) -> void:
 	var r0 := _frame(_o(child) - _o(b), rp); _bone(b, _frame(to - from, pole) * r0.inverse(), from)
 
-# ================================================================ Sturz (Verlet-Ragdoll)
+# ================================================================ Sturz: auslaufen, hinschlagen, aufstehen
 const RP := ["pelvis", "spine_03", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"]
 const RB := [[0, 1], [1, 2], [1, 3], [1, 4], [3, 4], [3, 5], [5, 7], [4, 6], [6, 8], [0, 9], [0, 10], [9, 10], [9, 11], [11, 13], [10, 12], [12, 14], [3, 9], [4, 10], [3, 10], [4, 9], [3, 0], [4, 0], [2, 3], [2, 4]]
+## Zwischenstationen beim Aufstehen (Figur blickt nach +Z, links = +X)
+const K_HANDS := [[0, .48, 0], [0, .60, .42], [0, .68, .66], [.17, .58, .42], [-.17, .58, .42], [.23, .32, .47], [-.23, .32, .47], [.20, .04, .53], [-.20, .04, .53], [.10, .47, 0], [-.10, .47, 0], [.12, .08, .06], [-.12, .08, .06], [.12, .08, -.36], [-.12, .08, -.36]]
+const K_SIT := [[0, .13, 0], [0, .55, -.06], [0, .82, .03], [.17, .53, -.06], [-.17, .53, -.06], [.30, .30, -.17], [-.30, .30, -.17], [.30, .05, -.24], [-.30, .05, -.24], [.10, .13, 0], [-.10, .13, 0], [.16, .47, .36], [-.16, .47, .36], [.15, .09, .68], [-.15, .09, .68]]
+const K_KNEE := [[0, .50, 0], [0, .92, .13], [0, 1.15, .25], [.17, .90, .13], [-.17, .90, .13], [.28, .67, .24], [-.31, .63, .12], [.15, .60, .43], [-.29, .37, .26], [.10, .48, 0], [-.10, .48, 0], [.14, .52, .42], [-.12, .08, .03], [.14, .09, .37], [-.12, .09, -.38]]
+enum F { NONE, RUN, RAG, LIE, UP }
+var fph := F.NONE
+var ft := 0.0
+var f_kind := ""
+var f_hit := false
+var f_quiet := 0.0
+var f_spin := 0.0
+var f_dir := Vector3.FORWARD
+var run_p := Vector3.ZERO
+var run_v := Vector3.ZERO
+var run_ph := 0.0
+var k0: Array[Vector3] = []
+var k1: Array[Vector3] = []
+var k2: Array[Vector3] = []
+var k3: Array[Vector3] = []
+var up_len := 1.1
+var up_from := Transform3D.IDENTITY
+var up_to := Transform3D.IDENTITY
+var thud_t := 0.0
+var board_in := 0.0            ## Board fliegt zurück unter die Füße
+var board_t0 := Transform3D.IDENTITY
 
-func start_ragdoll(v: Vector3) -> void:
-	rag_on = true; rag.clear(); rag_c.clear(); var gt := global_transform; var side := sk.right() * randf_range(-1, 1)
+func start_ragdoll(v0: Vector3) -> void:
+	f_kind = sk.fall; ft = 0; f_hit = false; f_quiet = 0; rag_on = true; f_spin = randf() * TAU; var fl := Vector3(v0.x, 0, v0.z); f_dir = fl.normalized() if fl.length() > .4 else Vector3(sk.fwd.x, 0, sk.fwd.z).normalized()
+	board_v = v0 * (.8 if f_kind != "hinten" else 1.25) + Vector3(randf_range(-1.2, 1.2), randf_range(1.6, 3.2), randf_range(-1.2, 1.2)); board_w = Vector3(randf_range(-7, 7), randf_range(-5, 5), randf_range(-10, 10)); board.top_level = true; board.global_transform = last_board; board_in = 0
+	if f_kind == "laufen":
+		fph = F.RUN; run_p = global_transform.origin; run_v = Vector3(v0.x, maxf(v0.y, .8), v0.z); run_ph = 0; return
+	fph = F.RAG; rag.clear(); rag_c.clear(); var gt := global_transform; var rt := f_dir.cross(Vector3.UP); var side: Vector3 = rt * [-1.0, 1.0].pick_random()
 	for i in RP.size():
-		var q: Vector3 = gt * g[RP[i]]; var hgt := clampf((q.y - gt.origin.y), 0, 1.6); var vv := v * (.75 + hgt * .30) + Vector3.UP * randf_range(.4, 1.6) + side * hgt * 1.2; rag.append({p = q, o = q - vv / 120.0, r = .11 if i in [0, 1, 2] else .055})
+		var q: Vector3 = gt * g[RP[i]]; var h := clampf(q.y - gt.origin.y, 0, 1.7) / 1.5; var w := v0
+		match f_kind:
+			"vorn": w = v0 * lerpf(.45, 1.12, h) + Vector3.UP * lerpf(1.6, .3, h)
+			"hinten": w = v0 * lerpf(1.35, .62, h) + Vector3.UP * lerpf(2.0, .2, h) + f_dir * lerpf(1.2, -.6, h)
+			_: w = v0 * lerpf(.8, 1.0, h) + side * lerpf(-1.0, 2.4, h) + Vector3.UP * lerpf(1.2, .4, h)
+		w += Vector3(randf_range(-.3, .3), randf_range(-.2, .3), randf_range(-.3, .3)); rag.append({p = q, o = q - w / 120.0, r = .12 if i in [0, 1] else (.115 if i == 2 else .055), c = false})
 	for c: Array in RB: rag_c.append([c[0], c[1], rag[c[0]].p.distance_to(rag[c[1]].p)])
-	board_v = v * .7 + Vector3(randf_range(-1.5, 1.5), 2.6, randf_range(-1.5, 1.5)); board_w = Vector3(randf_range(-7, 7), randf_range(-4, 4), randf_range(-9, 9)); board.top_level = true; board.global_transform = last_board
-	skel.top_level = false; global_transform = Transform3D.IDENTITY
+	global_transform = Transform3D.IDENTITY
 
 func stop_ragdoll() -> void:
-	rag_on = false; board.top_level = false; getup = .75; caught = true; lvel = sk.vel
-	for k: String in p: p[k] = DEF[k]; v[k] = 0.0
-	p.py = .33; p.tilt = 1.15; p.bend = .7; p.hld = -.45; p.hrd = -.4; p.hlf = .35; p.hrf = .3; p.head = -.5
+	var was := fph; rag_on = false; fph = F.NONE; caught = true; lvel = sk.vel; getup = .55
+	if was == F.NONE: board.top_level = false; getup = 0
+	else: board_in = 1.0; board_t0 = board.global_transform
+	for k: String in p: v[k] = 0.0
+	if was != F.RUN:
+		for k: String in p: p[k] = DEF[k]
+		for k: String in UPP: p[k] = UPP[k]
+	else: kick({py = 2.2, hld = 2.0, hrd = 2.0})
+const UPP := {py = .58, tilt = .62, bend = .42, hld = -.30, hrd = -.26, hls = .34, hrs = .36, hlf = .18, hrf = .10, head = -.1}
 
-func rag_center() -> Vector3: return rag[0].p if rag else sk.position
+func rag_center() -> Vector3:
+	if fph == F.RUN: return run_p + Vector3.UP * .85
+	return rag[0].p if rag else sk.position
+
+func _chest() -> Array:   # [Becken, Brustkorb] als Basen
+	var hx: Vector3 = (rag[9].p - rag[10].p).normalized(); var sp: Vector3 = (rag[1].p - rag[0].p).normalized(); var pb := Basis(hx, sp, hx.cross(sp).normalized()).orthonormalized(); var sx: Vector3 = (rag[3].p - rag[4].p).normalized(); var cu: Vector3 = (rag[2].p - rag[0].p).normalized(); cu = (cu - sx * cu.dot(sx)).normalized(); return [pb, Basis(sx, cu, sx.cross(cu).normalized())]
+
+func _pull(i: int, tg: Vector3, k: float) -> void: rag[i].p = rag[i].p.lerp(tg, k)
+func _ease(i: int, tg: Vector3, k: float) -> void: var d: Vector3 = (tg - rag[i].p) * k; rag[i].p += d; rag[i].o += d * .96   # ohne Schwung mitzugeben
 
 func _physics_process(dt: float) -> void:
-	if not rag_on: return
+	if fph == F.NONE: return
+	ft += dt; thud_t -= dt; var press := sk.inp.jump_down or sk.inp.flip_press or sk.inp.grab_press or sk.inp.grind_press
+	_board_phys(dt)
+	match fph:
+		F.RUN: _run_phys(dt)
+		F.RAG:
+			_rag_phys(dt); var mv := 0.0
+			for q in rag: mv = maxf(mv, q.p.distance_to(q.o) / dt)
+			f_quiet = f_quiet + dt if mv < 1.1 and f_hit else 0.0
+			if f_hit and (f_quiet > .15 or ft > 1.75 or (press and ft > .7 and mv < 5.0)): fph = F.LIE; f_quiet = 0; ft = 0
+			elif ft > 7.0: _finish(sk.safe_p)
+		F.LIE:
+			_rag_phys(dt)
+			if ft > (.30 if not press else .06): _up_begin(press)
+		F.UP:
+			if press: up_len = maxf(up_len - dt * 1.4, .55)
+			_up_phys()
+			if ft >= up_len: _finish(up_to.origin)
+
+func _finish(at: Vector3) -> void: sk.event.emit("recover", at)
+
+func _rag_phys(dt: float) -> void:
+	# Muskeln: rudern in der Luft, abfangen, nach dem Aufprall zusammenkauern
+	var b := _chest(); var pb: Basis = b[0]; var cb: Basis = b[1]; var ch: Vector3 = rag[1].p; var pv: Vector3 = rag[0].p
+	if not f_hit:
+		for s in 2:
+			var sg := 1.0 if s == 0 else -1.0
+			if f_kind == "vorn" and ft > .10: _pull(7 + s, ch + f_dir * .42 + Vector3.DOWN * .30 + cb.x * sg * .18, .13); _pull(5 + s, ch + f_dir * .18 + Vector3.DOWN * .12 + cb.x * sg * .26, .05)
+			elif f_kind == "hinten" and ft > .12: _pull(7 + s, ch - f_dir * .26 + Vector3.DOWN * .42 + cb.x * sg * .30, .10)
+			else: var a := ft * 19.0 * sg + f_spin; _pull(7 + s, ch + cb * Vector3(sg * .44, .16 + .36 * sin(a), .34 * cos(a)), .13)
+			var c := ft * 13.0 + s * PI; _pull(13 + s, pv + pb * Vector3(sg * .16, -.62 + .10 * sin(c), .30 * cos(c)), .035)
+	elif ft < .9 and fph == F.RAG:
+		for s in 2: var sg := 1.0 if s == 0 else -1.0; _ease(7 + s, ch + cb * Vector3(sg * .16, .02, .30), .020); _ease(11 + s, pv + pb * Vector3(sg * .14, -.10, .36), .016)
+		_ease(2, ch + cb * Vector3(0, .30, .10), .05)
+	else:   # ausgestreckt liegen bleiben statt zusammenzuklappen
+		for s in 2: var sg := 1.0 if s == 0 else -1.0; _ease(11 + s, pv + pb * Vector3(sg * .17, -.42, .12), .030); _ease(13 + s, pv + pb * Vector3(sg * .24, -.82, .04), .022)
+		_ease(2, ch + (ch - pv).normalized() * .30, .05)
 	for q in rag:
-		var v: Vector3 = (q.p - q.o) * .9985; q.o = q.p; var n: Vector3 = q.p + v + Vector3.DOWN * Skater.G * dt * dt; var dv: Vector3 = n - q.p
+		var vv: Vector3 = (q.p - q.o) * .9985; q.o = q.p; var n: Vector3 = q.p + vv + Vector3.DOWN * Skater.G * dt * dt; var dv: Vector3 = n - q.p; q.c = false
 		var h := sk.ray(q.p - dv.normalized() * .05, n + dv.normalized() * q.r) if dv.length() > 1e-5 else {}
-		var f := sk.ray(q.p + Vector3.UP * .5, n - Vector3.UP * q.r)
-		if f and f.normal.y > .2: n = f.position + Vector3.UP * q.r; q.o = n - Vector3(dv.x, -dv.y * .22, dv.z) * .955
-		elif h and h.normal.y <= .2: var hn: Vector3 = h.normal; n = q.p; q.o = n - (dv - hn * dv.dot(hn) * 1.3) * .8
+		var f := sk.ray(q.p + Vector3.UP * .45, n - Vector3.UP * q.r)
+		if f and f.normal.y > .2:
+			var hit := -dv.y / dt; n = f.position + Vector3.UP * q.r; q.o = n - Vector3(dv.x, -dv.y * .20, dv.z) * .958; q.c = true
+			if hit > 2.6 and thud_t < 0: _thud(n, hit)
+			if q.r > .1: f_hit = true
+		elif h and h.normal.y <= .2:
+			var hn: Vector3 = h.normal; var hs := -dv.dot(hn) / dt; n = q.p; q.o = n - (dv - hn * dv.dot(hn) * 1.35) * .8
+			if hs > 3.0 and thud_t < 0: _thud(n, hs)
 		q.p = n
-	for it in 7:
+	_solve(7)
+
+func _thud(at: Vector3, sp: float) -> void:
+	thud_t = .13; Sfx.play("thud", clampf(-13.0 + sp * 1.9, -12, 2), randf_range(.88, 1.12)); sk.event.emit("thud", [at, sp])
+
+func _solve(n: int) -> void:
+	for it in n:
 		for c: Array in rag_c:
 			var a: Dictionary = rag[c[0]]; var b: Dictionary = rag[c[1]]; var d: Vector3 = b.p - a.p; var l := maxf(d.length(), 1e-4); var k: Vector3 = d * (.5 * (l - c[2]) / l); a.p += k; b.p -= k
 		# Knie/Ellbogen nicht völlig einknicken
-		for m: Array in [[9, 13, .34], [10, 14, .34], [3, 7, .22], [4, 8, .22], [2, 0, .5]]:
+		for m: Array in [[9, 13, .34], [10, 14, .34], [3, 7, .22], [4, 8, .22], [2, 0, .60], [1, 11, .46], [1, 12, .46], [2, 13, .75], [2, 14, .75]]:
 			var a: Dictionary = rag[m[0]]; var b: Dictionary = rag[m[1]]; var d: Vector3 = b.p - a.p; var l := maxf(d.length(), 1e-4)
 			if l < m[2]: var k: Vector3 = d * (.5 * (l - m[2]) / l); a.p += k; b.p -= k
-	# Board
+
+func _up_begin(quick: bool) -> void:
+	fph = F.UP; ft = 0; up_len = .60 if quick else 1.0; var b := _chest(); var face: Vector3 = (b[1] as Basis).z; var pv: Vector3 = rag[0].p; var hd: Vector3 = rag[2].p - pv; hd.y = 0; var supine := face.y > .15
+	var f := (-hd if supine else hd).normalized() if hd.length() > .2 else f_dir; var gr := sk.ray(pv + Vector3.UP * .5, pv + Vector3.DOWN * 2.5); var o: Vector3 = gr.position if gr and gr.normal.y > .6 else sk.safe_p
+	var fr := Basis(Vector3.UP.cross(f), Vector3.UP, f); k0.clear(); k1.clear(); k2.clear(); k3.clear(); rag_c.clear()
+	for i in RP.size():
+		var a: Array = (K_SIT if supine else K_HANDS)[i]; var c: Array = K_KNEE[i]; k0.append(rag[i].p); k1.append(o + fr * Vector3(a[0], a[1], a[2])); k2.append(o + fr * Vector3(c[0], c[1], c[2]))
+	# Endpose: geduckt auf dem Board, Fahrtrichtung = Blickrichtung
+	up_to = Transform3D(Basis(f.cross(Vector3.UP), Vector3.UP, -f), o); up_from = board.global_transform; var keep := p.duplicate()
+	for k: String in p: p[k] = UPP.get(k, DEF[k])
+	global_transform = up_to; _pose(Transform3D.IDENTITY, Basis.IDENTITY, Vector3(0, .75, 0), Basis.IDENTITY)
+	for i in RP.size(): k3.append(up_to * (g[RP[i]] as Vector3))
+	p = keep; global_transform = Transform3D.IDENTITY
+
+func _up_phys() -> void:
+	var u := clampf(ft / up_len, 0, 1); var a := smoothstep(0.0, .38, u); var b := smoothstep(.34, .70, u); var c := smoothstep(.66, 1.0, u)
+	for i in RP.size():
+		var x: Vector3 = k0[i].lerp(k1[i], a).lerp(k2[i], b).lerp(k3[i], c)
+		if i in [0, 1, 2]: x += up_to.basis.x * sin(u * PI * 2.0) * .05 * (1.0 - c)
+		rag[i].o = rag[i].p; rag[i].p = x
+	if u > .52:   # Board heranziehen
+		var w := smoothstep(.52, .95, u); board_v = Vector3.ZERO; board_w = Vector3.ZERO; var bt := up_from.interpolate_with(up_to, w); bt.origin.y += sin(w * PI) * .35; board.global_transform = bt
+	else: up_from = board.global_transform
+
+## Auslaufen: vom Board abspringen und ein paar Schritte rennen
+func _run_phys(dt: float) -> void:
+	run_v.y -= Skater.G * dt; var np := run_p + run_v * dt; var h := sk.ray(run_p + Vector3.UP * .6, np - Vector3.UP * .05); var on := false
+	if h and h.normal.y > .5: np = h.position; run_v.y = 0; on = true
+	var hv := Vector3(run_v.x, 0, run_v.z); var w := sk.ray(run_p + Vector3.UP * .5, run_p + Vector3.UP * .5 + hv * dt + hv.normalized() * .35)
+	if w and absf(w.normal.y) < .4: run_v -= w.normal * run_v.dot(w.normal) * 1.3; np = run_p
+	if on: hv = hv.move_toward(Vector3.ZERO, dt * 6.2); run_v.x = hv.x; run_v.z = hv.z
+	run_p = np; var old := run_ph; run_ph += dt * lerpf(1.7, 3.1, clampf(hv.length() / 6.0, 0, 1))
+	if on and int(run_ph * 2.0) != int(old * 2.0): Sfx.play("step", -9 + hv.length(), randf_range(.9, 1.1))
+	if ft > 3.0 or run_p.y < sk.safe_p.y - 9.0: _finish(sk.safe_p if not on else run_p)
+	elif on and (hv.length() < .9 or (ft > .55 and (sk.inp.jump_down or sk.inp.flip_press))): _finish(run_p)
+
+func _run_draw(dt: float) -> void:
+	for k: String in DEF: t[k] = DEF[k]
+	var hv := Vector3(run_v.x, 0, run_v.z); var sp := clampf(hv.length() / 6.0, 0, 1); var a := run_ph * TAU; var st := lerpf(.10, .36, sp); var air := clampf(absf(run_v.y) * .4, 0, 1)
+	t.yaw = -PI / 2; t.twist = sin(a) * .35 * sp; t.fbl = 0.0; t.fbr = 0.0; t.py = .84 - .05 * absf(sin(a)) - .06 * sp; t.px = 0.0; t.tilt = lerpf(.05, -.10, sp) + .30 * clampf(1.0 - ft * 2.5, 0, 1); t.bend = .18; t.look = 0.0; t.head = -.1
+	t.flx = -.09; t.frx = .09; t.flyaw = -PI / 2; t.fryaw = -PI / 2; t.flz = -cos(a) * st; t.frz = cos(a) * st; t.fly = -.095 + maxf(sin(a), 0) * .26 * (sp + .15) + air * .14; t.fry = -.095 + maxf(-sin(a), 0) * .26 * (sp + .15) + air * .06
+	var wm := clampf(1.0 - ft / .8, 0, 1); t.hls = .28 + .18 * wm; t.hrs = .28 + .18 * wm; t.hld = lerpf(-.22, .10 + .30 * sin(ft * 17.0), wm); t.hrd = lerpf(-.22, .10 + .30 * cos(ft * 16.0), wm); t.hlf = cos(a) * .34 * sp + .08; t.hrf = -cos(a) * .34 * sp + .08
+	_spring(dt); p.py = clampf(p.py, .3, .93); var f := hv.normalized() if hv.length() > .3 else f_dir; f_dir = f_dir.slerp(f, 1.0 - exp(-dt * 8.0)).normalized() if f_dir.dot(f) > -.9 else f
+	global_transform = Transform3D(Basis(f_dir.cross(Vector3.UP), Vector3.UP, -f_dir), run_p); _pose(Transform3D.IDENTITY, Basis.IDENTITY, Vector3(0, .75, 0), Basis.IDENTITY)
+
+func _board_phys(dt: float) -> void:
+	if fph == F.UP and ft / up_len > .52: return
 	var bt := board.global_transform; board_v.y -= Skater.G * dt; var np := bt.origin + board_v * dt; var h := sk.ray(bt.origin + Vector3.UP * .4, np - Vector3.UP * .02)
 	if h and h.normal.y > .2:
+		if board_v.y < -1.6: Sfx.play("board", clampf(-14.0 - board_v.y * 1.6, -14, -3), randf_range(.9, 1.15))
 		np = h.position + Vector3.UP * .01; board_v = Vector3(board_v.x * .985, absf(board_v.y) * .3 if absf(board_v.y) > 1.2 else 0.0, board_v.z * .985); board_w *= .9; var yb := bt.basis.y; var tgt: Vector3 = h.normal * (1.0 if yb.y >= 0 else -1.0)
 		if yb.angle_to(tgt) > .01 and yb.angle_to(tgt) < 3.1: bt.basis = Basis(Quaternion(yb, tgt).slerp(Quaternion.IDENTITY, .88)) * bt.basis
 		if tgt.y < 0: np += Vector3.UP * .11
@@ -374,8 +519,10 @@ func _physics_process(dt: float) -> void:
 	if board_w.length() > .05: bt.basis = Basis(board_w.normalized(), board_w.length() * dt) * bt.basis
 	bt.origin = np; bt.basis = bt.basis.orthonormalized(); board.global_transform = bt
 
-func _rag_draw() -> void:
-	global_transform = Transform3D.IDENTITY; var q := func(i: int) -> Vector3: return rag[i].p
+func _rag_draw(dt: float) -> void:
+	if fph == F.RUN: _run_draw(dt); return
+	# Ursprung ans Becken legen: sonst hält die Engine die Figur für außerhalb des Bilds und blendet sie aus
+	var org: Vector3 = rag[0].p; global_transform = Transform3D(Basis.IDENTITY, org); var kf := clampf(Engine.get_physics_interpolation_fraction(), 0, 1); var q := func(i: int) -> Vector3: return (rag[i].o as Vector3).lerp(rag[i].p, kf) - org
 	var hx: Vector3 = (q.call(9) - q.call(10)).normalized(); var spine: Vector3 = (q.call(1) - q.call(0)).normalized(); var pb := Basis(hx, spine, hx.cross(spine).normalized()).orthonormalized(); var sx: Vector3 = (q.call(3) - q.call(4)).normalized(); var cu: Vector3 = (q.call(2) - q.call(0)).normalized(); cu = (cu - sx * cu.dot(sx)).normalized(); var cb := Basis(sx, cu, sx.cross(cu).normalized())
 	_bone("pelvis", pb, q.call(0)); var P: Vector3 = q.call(0); var par := "pelvis"; var qa := pb.get_rotation_quaternion(); var qb := cb.get_rotation_quaternion()
 	for i in 3: var b: String = SPINE[i]; var pr := Basis(qa.slerp(qb, i / 3.0)); P += pr * (_o(b) - _o(par)); _bone(b, Basis(qa.slerp(qb, (i + 1) / 3.0)), P); par = b
@@ -384,4 +531,6 @@ func _rag_draw() -> void:
 		var o := 0 if s == "l" else 1; var cpz := P + cb * (_o("clavicle_" + s) - _o("spine_03")); _bone("clavicle_" + s, cb, cpz); var sh := cpz + cb * (_o("upperarm_" + s) - _o("clavicle_" + s)); var el: Vector3 = q.call(5 + o); var ha: Vector3 = q.call(7 + o)
 		_limb("upperarm_" + s, "lowerarm_" + s, "hand_" + s, sh, ha, (el - (sh + ha) * .5) + cb * Vector3(0, 0, -.05), Vector3(0, -.2, -1))
 		var hip := (q.call(0) as Vector3) + pb * (_o("thigh_" + s) - _o("pelvis")); var kn: Vector3 = q.call(11 + o); var an: Vector3 = q.call(13 + o); _limb("thigh_" + s, "calf_" + s, "foot_" + s, hip, an, (kn - (hip + an) * .5) + pb * Vector3(0, 0, .08), Vector3(0, 0, 1))
-		var cfb: Basis = g["calf_" + s + "#"]; _bone("foot_" + s, cfb, g["foot_" + s]); _bone("ball_" + s, cfb, g["foot_" + s] + cfb * (_o("ball_" + s) - _o("foot_" + s)))
+		var cfb: Basis = g["calf_" + s + "#"]
+		if fph == F.UP: var lv := Basis(up_to.basis.x, Vector3.UP, up_to.basis.z); lv = Basis(-lv.x, lv.y, -lv.z); cfb = Basis(cfb.get_rotation_quaternion().slerp(lv.get_rotation_quaternion(), smoothstep(.4, .9, ft / up_len)))
+		_bone("foot_" + s, cfb, g["foot_" + s]); _bone("ball_" + s, cfb, g["foot_" + s] + cfb * (_o("ball_" + s) - _o("foot_" + s)))

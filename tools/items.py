@@ -93,9 +93,46 @@ def face(R):
 for a in range(4): P+=face(Matrix.Rotation(a*math.pi/2,4,'Z'))
 P+=face(Matrix.Rotation(-math.pi/2,4,'X'))
 join(P,'Crate')
+# --- Spraydose
+P=[cyl(.085,.30,(0,0,-.03),mat('CanBody',(.10,.42,.85),.28,.2),'Z',28),cyl(.087,.05,(0,0,.02),mat('CanStripe',(.95,.88,.70),.4),'Z',28),cyl(.088,.018,(0,0,.075),enam,'Z',28),tor(.080,.010,(0,0,0),chrome,28),tor(.080,.010,(0,0,0),chrome,28),cyl(.052,.05,(0,0,.165),chrome,'Z',24),cyl(.034,.07,(0,0,.215),enam,'Z',20),cyl(.012,.03,(0,-.03,.225),white,'Y',10)]
+P[3].rotation_euler=(0,0,0); P[3].location=(0,0,-.178); P[4].rotation_euler=(0,0,0); P[4].location=(0,0,.12)
+bpy.ops.mesh.primitive_cone_add(radius1=.083,radius2=.05,depth=.045,vertices=28,location=(0,0,.143)); o=bpy.context.object; o.data.materials.append(chrome); P.append(o); join(P,'Can')
+# --- Goldene Rolle: Skateboard-Rolle mit Lager
+def lathe(pr,m,seg=40):
+    V=[];F=[]; n=len(pr)
+    for k in range(seg):
+        a=2*math.pi*k/seg
+        for r,y in pr: V.append((r*math.cos(a),y,r*math.sin(a)))
+    for k in range(seg):
+        for j in range(n-1): a=k*n+j;b=((k+1)%seg)*n+j; F.append((a,b,b+1,a+1))
+    me=bpy.data.meshes.new('l'); me.from_pydata(V,[],F); o=bpy.data.objects.new('l',me); col.objects.link(o); me.materials.append(m)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); bpy.ops.object.shade_smooth_by_angle(angle=.6); return o
+P=[lathe([(.10,-.10),(.17,-.115),(.235,-.095),(.262,-.05),(.27,0),(.262,.05),(.235,.095),(.17,.115),(.10,.10)],gold),lathe([(.045,-.085),(.10,-.09),(.10,.09),(.045,.085),(.045,-.085)],chrome),tor(.074,.012,(0,-.09,0),enam,24),tor(.074,.012,(0,.09,0),enam,24),cyl(.03,.24,(0,0,0),iron,'Y',16)]
+join(P,'Wheel')
+# --- Stoppuhr
+wm=mat('Dial',(.93,.90,.82),.35); red=mat('RedLac',(.80,.05,.03),.2)
+P=[cyl(.21,.085,(0,0,0),red,'Y',40),cyl(.185,.095,(0,0,0),wm,'Y',40),tor(.20,.018,(0,-.045,0),chrome,40),tor(.20,.018,(0,.045,0),chrome,40),cyl(.03,.08,(0,0,.24),chrome,'Z',16),cyl(.045,.04,(0,0,.285),red,'Z',16)]
+for sgn in(-1,1):
+    y=sgn*.05
+    for k in range(12): a=k*math.pi/6; P.append(box(.010 if k%3 else .018,.004,.03 if k%3 else .045,(.155*math.sin(a),y,.155*math.cos(a)),iron,0,1,(0,a,0)))
+    P.append(box(.014,.006,.13,(.035*sgn,y+sgn*.002,.052),iron,0,1,(0,.6*sgn,0))); P.append(box(.010,.006,.10,(-.04*sgn,y+sgn*.002,.02),red,0,1,(0,-1.1*sgn,0))); P.append(cyl(.016,.012,(0,y,0),iron,'Y',12))
+join(P,'Clock')
+# --- Bonusmarken: sechseckige Münzen mit Symbol
+def poly(pts,h,m,y=0):
+    n=len(pts); V=[(x,y-h/2,z) for x,z in pts]+[(x,y+h/2,z) for x,z in pts]; F=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+    me=bpy.data.meshes.new('p'); me.from_pydata(V,[],F); o=bpy.data.objects.new('p',me); col.objects.link(o); me.materials.append(m); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    b=o.modifiers.new('b','BEVEL'); b.width=.010; b.segments=2; bpy.ops.object.modifier_apply(modifier='b'); return o
+hexa=lambda r:[(r*math.cos(math.pi/6+k*math.pi/3),r*math.sin(math.pi/6+k*math.pi/3)) for k in range(6)]
+def sym_text(t,sz,m):
+    cu=bpy.data.curves.new('t','FONT'); cu.body=t; cu.font=font; cu.size=sz; cu.extrude=.085; cu.bevel_depth=.006; cu.align_x='CENTER'; cu.align_y='CENTER'; o=bpy.data.objects.new('t',cu); col.objects.link(o); o.rotation_euler=(math.pi/2,0,0); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.convert(target='MESH'); o=bpy.context.object; o.data.materials.clear(); o.data.materials.append(m); return o
+SYM={'X2':((.95,.55,.05),lambda m:[sym_text('X2',.42,m)]),'Turbo':((.10,.55,.95),lambda m:[poly([(.06,.25),(-.14,-.03),(-.01,-.03),(-.07,-.26),(.14,.05),(.01,.05)],.18,m)]),
+ 'Jump':((.25,.80,.30),lambda m:[poly([(0,.24),(.19,.05),(.08,.05),(.08,-.06),(-.08,-.06),(-.08,.05),(-.19,.05)],.18,m),poly([(-.13,-.12),(.13,-.12),(.13,-.19),(-.13,-.19)],.18,m)]),
+ 'Balance':((.72,.25,.85),lambda m:[poly([(0,.03),(.11,-.2),(-.11,-.2)],.18,m),poly([(-.23,.055),(.23,.055),(.23,.115),(-.23,.115)],.18,m),poly([(-.045+.0,.135),(.045,.135),(.045,.225),(-.045,.225)],.18,m)])}
+for k,(c,f_) in SYM.items():
+    M_=mat('Tok'+k,c,.22,.3); join([poly(hexa(.36),.12,gold),poly(hexa(.305),.135,M_)]+f_(white),'Token_'+k)
 for o in out: print(o.name,sum(len(p.vertices)-2 for p in o.data.polygons),[round(x,2) for x in o.dimensions])
 bpy.ops.export_scene.gltf(filepath='/home/claude/work/char/items.glb',export_format='GLB',export_animations=False)
 # Vorschau
-for i,o in enumerate(out): o.location=((i%4)*1.35-2,0,1.3-(i//4)*1.35); o.rotation_euler=(0,0,.45)
+for i,o in enumerate(out): o.location=((i%6)*1.2-3,0,1.6-(i//6)*1.2); o.rotation_euler=(0,0,.45)
 s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=32; s.render.resolution_x=1200; s.render.resolution_y=640; w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; e=w.node_tree.nodes.new('ShaderNodeTexEnvironment'); e.image=bpy.data.images.load('/home/claude/dl/hdri/brick_factory_02/brick_factory_02_2k.hdr'); w.node_tree.links.new(e.outputs[0],w.node_tree.nodes['Background'].inputs[0]); w.node_tree.nodes['Background'].inputs[1].default_value=.8
-c=bpy.data.objects.new('c',bpy.data.cameras.new('c')); col.objects.link(c); c.location=(0,-7,.7); c.rotation_euler=(math.pi/2,0,0); c.data.lens=48; s.camera=c; s.render.filepath='/tmp/items.png'; bpy.ops.render.render(write_still=True)
+c=bpy.data.objects.new('c',bpy.data.cameras.new('c')); col.objects.link(c); c.location=(0,-8.4,.5); c.rotation_euler=(math.pi/2,0,0); c.data.lens=48; s.camera=c; s.render.filepath='/tmp/items.png'; bpy.ops.render.render(write_still=True)

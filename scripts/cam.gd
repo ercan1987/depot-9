@@ -13,57 +13,70 @@ var title := true
 var shake := 0.0
 var tt := 0.0
 
+var yaw := 0.0                 ## Blickrichtung als Winkel mit eigener Geschwindigkeit (weich, ohne Ruck)
+var yv := 0.0
+var fy := 0.0
+var fyv := 0.0
+var cd := 1.0                  ## Anteil des freien Abstands (Wände)
+var roll := 0.0
+var lead := 0.0
+var lift := 0.0
+
 func snap() -> void:
-	dir = sk.fwd; dir.y = 0; dir = dir.normalized(); foc = sk.position + Vector3.UP * .95; pos = foc - dir * 4.2 + Vector3.UP * 1.0; title = false
+	dir = sk.fwd; dir.y = 0; dir = dir.normalized(); yaw = atan2(dir.x, dir.z); yv = 0; foc = sk.position + Vector3.UP * .95; fy = foc.y; fyv = 0; cd = 1.0; pos = foc - dir * 4.2 + Vector3.UP * 1.0; title = false; pipe = 0; pipe_eye = Vector3.ZERO; pipe_tgt = Vector3.ZERO
 
 func _process(dt: float) -> void:
 	if sk == null: return
 	if title:
 		tt += dt; var a := tt * .055; var c := Vector3(-4 + sin(a) * 15, 3.6 + sin(a * 1.7) * .9, 6 + cos(a * .8) * 3.0); look_at_from_position(c, Vector3(4 + cos(a) * 9, 1.0, -5)); fov = 66; return
-	shake = maxf(0, shake - dt * 2.5); var want := dir; var d := 3.55; var h := 1.45; var fp: Vector3 = sk.vis()[0]; var fup := .95; var rate := 5.0
+	dt = minf(dt, .05); shake = maxf(0, shake - dt * 2.5); tt += dt; var want := dir; var d := 3.6; var h := 1.45; var fp: Vector3 = sk.vis()[0]; var fup := .95; var rate := 4.6
 	match sk.st:
 		Skater.S.VERT, Skater.S.LIP: want = -sk.vert_n; d = 4.9; h = 1.3 if sk.vel.y > 0 else 2.3; rate = 3.4; fup = .7
-		Skater.S.BAIL: fp = rig.rag_center(); fup = .35; d = 4.6; h = 1.9; rate = 0
+		Skater.S.BAIL: fp = rig.rag_center(); fup = .30; d = 4.3; h = 1.7; rate = 0
 		_:
 			var v := sk.vel; v.y = 0
 			if sk.up.y < .6: v = -Vector3(sk.up.x, 0, sk.up.z) * signf(sk.vel.y + .4) if absf(sk.vel.y) > .8 else dir
 			if v.length() > .6: want = v.normalized()
 			elif sk.st == Skater.S.GROUND: want = Vector3(sk.fwd.x, 0, sk.fwd.z).normalized()
-			if sk.st == Skater.S.AIR: rate = 2.6; d = 4.0; h = 1.55
+			if sk.st == Skater.S.AIR: rate = 3.0; d = 4.1 if sk.ghost <= 0 else 5.6; h = 1.55
 			if sk.st == Skater.S.GRIND: rate = 3.2; d = 3.9; want = want.rotated(Vector3.UP, .30)
-	if _pipe(dt): return
-	if want.length() > .1 and rate > 0:
-		var an := dir.signed_angle_to(want, Vector3.UP); dir = dir.rotated(Vector3.UP, an * (1.0 - exp(-dt * rate)))
-	dist = lerpf(dist, d + clampf(sk.speed() - 7, 0, 5) * .10, 1.0 - exp(-dt * 3.0)); hgt = lerpf(hgt, h, 1.0 - exp(-dt * 3.0)); var tf := fp + Vector3.UP * fup
-	foc = foc.lerp(tf, 1.0 - exp(-dt * 16.0)); foc.x = tf.x + clampf(foc.x - tf.x, -.6, .6); foc.z = tf.z + clampf(foc.z - tf.z, -.6, .6)
-	var want_p := foc - dir * dist + Vector3.UP * (hgt - .35); var q := sk.ray(foc, want_p + (want_p - foc).normalized() * .25)
-	if q: want_p = foc + (want_p - foc).normalized() * maxf(foc.distance_to(q.position) - .28, .7)
-	var g := sk.ray(want_p + Vector3.UP * .9, want_p - Vector3.UP * .35)
-	if g and g.normal.y > .3 and want_p.y < g.position.y + .35: want_p.y = g.position.y + .35
-	if tf.x < 32.0: want_p = want_p.clamp(Vector3(-31.6, -.8, -18.55), Vector3(31.7, 7.7, 18.55))
-	else: want_p = want_p.clamp(Vector3(32.75, -2.4, -21.6), Vector3(71.6, 14, 21.6))
+	var pw := _pipe(dt)
+	# Kamera schaut leicht in die Kurve
+	lead = lerpf(lead, sk.steer if sk.st == Skater.S.GROUND else 0.0, 1.0 - exp(-dt * 4.0)); want = want.rotated(Vector3.UP, -lead * .16)
+	if want.length() > .1:
+		var e := angle_difference(yaw, atan2(want.x, want.z)); var w := rate * 1.55; yv += (e * w * w * float(rate > 0) - yv * 2.0 * w) * dt if rate > 0 else -yv * minf(dt * 6.0, 1.0); yv = clampf(yv, -5.5, 5.5); yaw += yv * dt
+	dir = Vector3(sin(yaw), 0, cos(yaw))
+	dist = lerpf(dist, d + clampf(sk.speed() - 7, 0, 6) * .10, 1.0 - exp(-dt * 2.6)); hgt = lerpf(hgt, h, 1.0 - exp(-dt * 2.6)); var tf := fp + Vector3.UP * fup
+	# Höhe federt nach, seitlich bleibt der Skater fest im Bild
+	var wy := 11.0; fyv += ((tf.y - fy) * wy * wy - fyv * 2.0 * wy) * dt; fy += fyv * dt; fy = clampf(fy, tf.y - .9, tf.y + .9)
+	if sk.st == Skater.S.BAIL: foc = foc.lerp(tf, 1.0 - exp(-dt * 9.0)); fy = foc.y
+	else: foc = Vector3(tf.x, fy, tf.z)
+	var want_p := foc - dir * dist + Vector3.UP * (hgt - .35); var full := foc.distance_to(want_p); var u := (want_p - foc) / full; var sd := dir.cross(Vector3.UP) * .22; var fr: Array[float] = []
+	for o: Vector3 in [Vector3.ZERO, sd, -sd, Vector3.UP * .24]:
+		var q := sk.ray(foc + o * .3, want_p + o + u * .25); fr.append(clampf((foc + o * .3).distance_to(q.position) - .30, .75, full) if q else full)
+	# dünne Stangen (nur ein Strahl getroffen) ignorieren, Wände weich heranfahren
+	fr.sort(); var free: float = fr[1] / full; cd = lerpf(cd, free, 1.0 - exp(-dt * (15.0 if free < cd else 2.6)))
+	want_p = foc + u * full * cd
+	var g := sk.ray(want_p + Vector3.UP * .9, want_p - Vector3.UP * .45); var need := 0.0
+	if g and g.normal.y > .3: need = clampf(g.position.y + .38 - want_p.y, 0.0, 1.4)
+	lift = lerpf(lift, need, 1.0 - exp(-dt * (13.0 if need > lift else 4.0))); want_p.y += lift
 	pos = want_p; var look := foc + dir * .8 + Vector3.UP * .12
 	if shake > 0: look += Vector3(sin(tt * 91), cos(tt * 77), 0) * shake * .05
-	tt += dt
+	pos = pos.lerp(pipe_eye, pw); look = look.lerp(pipe_tgt, pw)
 	if pos.distance_to(look) > .2: look_at_from_position(pos, look)
-	fov = lerpf(fov, 64 + clampf(sk.speed() - 6, 0, 8) * 1.3, 1.0 - exp(-dt * 4.0))
+	roll = lerpf(roll, -lead * .035 * clampf(sk.speed() / 8.0, 0, 1), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, roll * (1.0 - pw))
+	fov = lerpf(fov, lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 1.0 - exp(-dt * 3.0))
 
-## Halfpipe: ruhige Seitenansicht mit beiden Copings im Bild (Taste C wechselt)
+## Halfpipe: ruhige Seitenansicht mit beiden Copings im Bild (Taste C wechselt); liefert das Mischgewicht
 var pipe := 0.0
 var pipe_on := true
-func _pipe(dt: float) -> bool:
-	var p: Vector3 = sk.vis()[0]; var inside := pipe_on and absf(p.x) < 7.2 and p.z > 9.9 and p.z < 18.2 and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
-	if sk.st == Skater.S.BAIL and pipe > .5: inside = true; p = rig.rag_center()
-	pipe = clampf(pipe + (dt * 2.2 if inside else -dt * 1.8), 0, 1)
-	if pipe <= 0: return false
-	var w := smoothstep(0, 1, pipe); var side := Vector3(p.x * .62, 1.9 + maxf(p.y - 1.6, 0) * .62, clampf(p.z - 6.6, 5.9, 9.2)); var tgt := Vector3(p.x * .88, clampf(p.y * .84 + .75, 1.1, 6.4), lerpf(14.0, p.z, .6)); foc = foc.lerp(p + Vector3.UP * .9, 1.0 - exp(-dt * 16.0))
-	pipe_eye = side if pipe_eye == Vector3.ZERO else pipe_eye.lerp(side, 1.0 - exp(-dt * 6.0)); pipe_tgt = tgt if pipe_tgt == Vector3.ZERO else pipe_tgt.lerp(tgt, 1.0 - exp(-dt * 10.0))
-	var back := foc - dir * dist + Vector3.UP * hgt
-	if back.z > 9.0 and w < 1.0: back.z = lerpf(back.z, 8.0, w)
-	pos = back.lerp(pipe_eye, w); tt += dt; look_at_from_position(pos, (foc + dir * .8).lerp(pipe_tgt, w)); fov = lerpf(fov, 54.0, 1.0 - exp(-dt * 4.0))
-	# Verfolgerrichtung schon passend zur Ausfahrt drehen
-	var v := Vector3(sk.vel.x, 0, sk.vel.z)
-	if v.length() > 1: dir = dir.slerp(v.normalized(), 1.0 - exp(-dt * 2.0)) if dir.dot(v.normalized()) > -.98 else dir.rotated(Vector3.UP, .05)
-	return true
 var pipe_eye := Vector3.ZERO
 var pipe_tgt := Vector3.ZERO
+func _pipe(dt: float) -> float:
+	var p: Vector3 = sk.vis()[0]; var inside := pipe_on and p.y > -.5 and p.y < 7.9 and absf(p.x) < 7.2 and p.z > 9.9 and p.z < 18.2 and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
+	if sk.st == Skater.S.BAIL and pipe > .5: inside = true; p = rig.rag_center()
+	pipe = clampf(pipe + (dt * 1.9 if inside else -dt * 1.6), 0, 1)
+	if pipe <= 0: pipe_eye = Vector3.ZERO; return 0.0
+	var side := Vector3(p.x * .62, 1.9 + maxf(p.y - 1.6, 0) * .62, clampf(p.z - 6.6, 5.9, 9.2)); var tgt := Vector3(p.x * .88, clampf(p.y * .84 + .75, 1.1, 6.4), lerpf(14.0, p.z, .6))
+	if pipe_eye == Vector3.ZERO: pipe_eye = side; pipe_tgt = tgt
+	pipe_eye = pipe_eye.lerp(side, 1.0 - exp(-dt * 6.0)); pipe_tgt = pipe_tgt.lerp(tgt, 1.0 - exp(-dt * 10.0)); return smoothstep(0, 1, pipe)

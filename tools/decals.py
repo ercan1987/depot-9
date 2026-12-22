@@ -45,6 +45,19 @@ o=np.zeros((256,256,4),np.uint8); y,x=np.mgrid[-1:1:256j,-1:1:256j]; n=noise(256
 S['zahl']=wear(text('TOR 1',font('Anton.ttf',300),(222,172,32,255),(512,490)).rotate(0),.38)
 # Zahl auf dem Boden: vom Hallenzentrum aus lesbar -> um 90° gedreht
 S['zahl']=S['zahl'].rotate(-90,expand=True).resize((512,490))
+S['graf6']=spray('UNTERGRUND',(1024,320),(120,200,255),(60,60,190),(14,14,34),(240,240,250))
+S['keller']=wear(text('KELLER  -1',font('Anton.ttf',300),(214,206,186,255),(1024,250)),.3)
+def ratte():
+    w,h=768,370; m=Image.new('L',(w,h)); d=ImageDraw.Draw(m)
+    d.ellipse((190,120,560,320),fill=255); d.ellipse((480,110,680,270),fill=255); d.polygon([(640,150),(752,214),(640,250)],fill=255); d.ellipse((500,40,590,140),fill=255); d.ellipse((585,56,655,140),fill=255)
+    for x in(270,350,450,520): d.ellipse((x,290,x+74,338),fill=255)
+    d.line([(205,240),(120,250),(70,200),(90,120),(40,60)],fill=255,width=20,joint='curve')
+    o=grow(m,9); g=grow(o,6).filter(ImageFilter.GaussianBlur(3)); out=Image.new('RGBA',(w,h)); 
+    for col,a in(((240,236,220),g),((20,18,26),o),((150,96,200),m)): out.paste(col+(255,),(0,0),a)
+    d=ImageDraw.Draw(out); d.ellipse((600,150,628,180),fill=(255,230,60,255)); d.ellipse((610,158,622,172),fill=(20,18,26,255)); d.ellipse((738,204,758,224),fill=(240,90,120,255)); d.ellipse((520,62,572,118),fill=(240,140,170,255)); d.arc((610,190,700,240),20,120,fill=(20,18,26,255),width=5); d.polygon([(655,238),(664,262),(674,238)],fill=(250,250,240,255))
+    for k in range(3): d.line([(690,206+k*10),(764,190+k*22)],fill=(20,18,26,255),width=3)
+    d.rounded_rectangle((230,150,470,268),20,fill=(255,140,30,255),outline=(20,18,26,255),width=6); d.text((262,150),'BÖ 9',font=font('Anton.ttf',84),fill=(20,18,26,255)); return out
+S['ratte']=ratte(); S['pfeilk']=S['pfeil'].copy()
 for k,v in S.items(): v.save(f'decal/{k}.png')
 W=Image.new('RGB',(1500,900),(120,80,60)); X=Y=0
 for k,v in S.items():

@@ -6,12 +6,14 @@ const GATE_X := 32.3
 const TEX := {
 	"floor": [1.15, 0.8, 0.30], "concrete": [1.0, 1.0, 0.40], "concwall": [1.0, 1.0, 0.4], "brick": [1.0, 1.0, 0.45], "plywood": [0.6, 0.8, 0.35],
 	"steel": [0.8, 0.55, 0.3], "girder": [0.8, 0.8, 0.3], "rust": [0.8, 0.8, 0.3], "roof": [1.0, 0.9, 0.4], "asphalt": [1.0, 1.0, 0.35], "pool": [0.8, 0.8, 0.3],
-	"tiles": [1.0, 0.6, 0.35], "planks": [1.0, 1.0, 0.3], "cont": [1.0, 0.8, 0.35], "wagon": [0.8, 0.8, 0.3], "tread": [1.0, 0.7, 0.3], "paint": [0.8, 0.8, 0.2]}
+	"tiles": [1.0, 0.6, 0.35], "planks": [1.0, 1.0, 0.3], "cont": [1.0, 0.8, 0.35], "wagon": [0.8, 0.8, 0.3], "tread": [1.0, 0.7, 0.3], "paint": [0.8, 0.8, 0.2], "cbrick": [1.0, 0.95, 0.45], "attic": [0.8, 0.75, 0.35], "cfloor": [1.0, 0.7, 0.35], "plaster": [0.9, 0.95, 0.4]}
 const TINT := {"floor": Vector3(1.25, 1.22, 1.18), "concrete": Vector3(1.15, 1.12, 1.08), "steel": Vector3(.75, .72, .7), "plywood": Vector3(1.05, 1, .95), "paint": Vector3(1.0, .78, .25),
-	"planks": Vector3(1.35, 1.25, 1.15), "asphalt": Vector3(1.2, 1.2, 1.2)}
+	"planks": Vector3(1.35, 1.25, 1.15), "asphalt": Vector3(1.2, 1.2, 1.2), "cfloor": Vector3(1.15, 1.12, 1.08), "cbrick": Vector3(1.1, 1.05, 1.0), "attic": Vector3(1.1, 1.05, 1.0), "plaster": Vector3(1.05, 1.05, 1.05)}
+const PIPES := [[Vector3(0, 0, 14), Vector2(5.6, 4.3), Vector3.RIGHT, 3.2], [Vector3(-5, -6.9, 0), Vector2(17.2, 3.1), Vector3.BACK, 1.3]]   ## Röhren: Mitte, halbe Ausdehnung x/z, Fahrtrichtung, halbe Breite der Sohle
 
 class Rail:
 	var name := ""
+	var group := ""
 	var pts: PackedVector3Array
 	var kind := "metal"
 	var lip := false
@@ -73,7 +75,10 @@ func _ready() -> void:
 	_rails()
 	_gate()
 	_crates()
+	_boards()
 	_pickups()
+	_vents()
+	_lift()
 	_rays()
 	_glass()
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,18 +86,21 @@ func _ready() -> void:
 func _materials() -> void:
 	var light: Texture2D = load("res://assets/light.png"); var sun: Texture2D = load("res://assets/sun.png")
 	var sh: Shader = load("res://shaders/level.gdshader"); var dsh: Shader = load("res://shaders/decal.gdshader"); var psh: Shader = load("res://shaders/prop.gdshader")
+	var light2: Texture2D = load("res://assets/light2.png"); var sun2: Texture2D = load("res://assets/sun2.png")
 	for mi: MeshInstance3D in _meshes($Geometry):
+		var g2 := String(mi.name).contains("Keller") or String(mi.name).contains("Aussen")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name.get_slice(".", 0); var m := ShaderMaterial.new()
 			if n.begins_with("decal_"):
 				m.shader = dsh; m.set_shader_parameter("albedo_tex", load("res://assets/decal/%s.png" % n.substr(6)))
+			elif n == "neon": m.shader = sh; m.set_shader_parameter("emit", Vector3(2.6, 3.4, 3.1)); m.set_shader_parameter("grime", 0.0)
 			else:
 				m.shader = sh; var c: Array = TEX.get(n, [1, 1, .35])
 				m.set_shader_parameter("albedo_tex", load("res://assets/tex/%s_c.jpg" % n)); m.set_shader_parameter("normal_tex", load("res://assets/tex/%s_n.jpg" % n)); m.set_shader_parameter("rough_tex", load("res://assets/tex/%s_r.jpg" % n))
 				m.set_shader_parameter("nstr", c[0]); m.set_shader_parameter("rmul", c[1]); m.set_shader_parameter("grime", c[2]); m.set_shader_parameter("grime_tex", grime); m.set_shader_parameter("tint", TINT.get(n, Vector3.ONE))
 				m.set_shader_parameter("metal", 0.55 if n == "steel" else 0.0)
-			m.set_shader_parameter("light_tex", light); m.set_shader_parameter("sun_tex", sun); mi.set_surface_override_material(i, m)
+			m.set_shader_parameter("light_tex", light2 if g2 else light); m.set_shader_parameter("sun_tex", sun2 if g2 else sun); mi.set_surface_override_material(i, m)
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/props.json"))
 	for mi: MeshInstance3D in _meshes($Props):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -116,15 +124,18 @@ func _collision() -> void:
 		# Jolt/Godot erwarten im Uhrzeigersinn -> Reihenfolge drehen
 		for i in range(0, fa.size(), 3): var t := fa[i + 1]; fa[i + 1] = fa[i + 2]; fa[i + 2] = t
 		var b := StaticBody3D.new(); b.name = "Solid_" + s; b.set_meta("surf", s); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(fa); cs.shape = sh; b.add_child(cs); add_child(b)
+		if s == "glass": b.collision_layer = 2   # Glas und unsichtbare Grenzen halten kein Licht auf
 
 	# Unsichtbare Begrenzung: Fensterflächen, Giebel und Luftraum über den Hofmauern
-	for q: Array in [[0, 8.7, -19.26, 65, 10.6, .5], [0, 8.7, 19.26, 65, 10.6, .5], [-32.26, 8.7, 0, .5, 10.6, 39], [32.26, 9.8, 0, .5, 10.6, 39], [32.26, 9.8, -21, .5, 13, 3], [32.26, 9.8, 21, .5, 13, 3],
-			[52, 11, -22.25, 41, 15.4, .5], [52, 11, 22.25, 41, 15.4, .5], [72.25, 11, 0, .5, 15.4, 45]]:
-		var b := StaticBody3D.new(); b.set_meta("surf", "wall"); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(q[3], q[4], q[5]); cs.shape = bx; b.add_child(cs); b.position = Vector3(q[0], q[1], q[2]); add_child(b)
+	# [Mitte x, y, z, Größe x, y, z]
+	for q: Array in [[0, 5.6, -19.26, 65, 4.6, .5], [0, 5.6, 19.26, 65, 4.6, .5], [-32.26, 8, 0, .5, 4.2, 8.2], [32.26, 7.1, 0, .5, 2.3, 8.2], [32.26, 9.7, -3.7, .5, 3.2, .8], [32.26, 9.7, 2.5, .5, 3.2, 3.2],
+			[0, 20, -20.35, 66, 26, .5], [0, 20, 20.35, 66, 26, .5], [-32.95, 20, 0, .5, 26, 41], [32.26, 5.4, -21.1, .5, 6, 2.8], [32.26, 5.4, 21.1, .5, 6, 2.8],
+			[52, 18, -22.25, 41, 30, .5], [52, 18, 22.25, 41, 30, .5], [72.25, 18, 0, .5, 30, 45]]:
+		var b := StaticBody3D.new(); b.set_meta("surf", "wall"); b.collision_layer = 2; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(q[3], q[4], q[5]); cs.shape = bx; b.add_child(cs); b.position = Vector3(q[0], q[1], q[2]); add_child(b)
 
 func _rails() -> void:
 	for r: Dictionary in data.rails:
-		var R := Rail.new(); R.name = r.name; R.kind = r.kind; R.lip = r.lip; R.closed = r.closed
+		var R := Rail.new(); R.name = r.name; R.group = r.group; R.kind = r.kind; R.lip = r.lip; R.closed = r.closed
 		for p: Array in r.pts: R.pts.append(Vector3(p[0], p[1], p[2]))
 		if r.out is Array: R.out = Vector3(r.out[0], 0, r.out[1])
 		R.setup()
@@ -136,7 +147,20 @@ func dyn_material(tex: Texture2D, rough := 0.8) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = dyn_shader; m.set_shader_parameter("albedo_tex", tex); m.set_shader_parameter("rough", rough); return m
 
 # ---------- Lichtsonden: 6-Richtungs-Umgebungslicht an beliebiger Stelle
+static func roof_y(z: float) -> float: return 13.08 - 5.0 * absf(z) / 19.0
+static func in_cellar(p: Vector3) -> bool: return p.y < -1.3 and p.x < 38.5
+static func on_roof(p: Vector3) -> bool: return p.x < 32.7 and p.y > roof_y(p.z) - .05
+static func outside(p: Vector3) -> float: return 0.0 if in_cellar(p) else (1.0 if on_roof(p) else smoothstep(31.8, 33.5, p.x))
+## Stockwerk als Kennung
+static func floor_of(p: Vector3) -> String:
+	if p.y < -1.2 and (p.x < 38.5 or (p.z < -15.0 and p.x < 47.0)): return "keller"
+	if on_roof(p): return "dach"
+	if p.x > 32.6: return "hof"
+	if p.y > 7.9: return "boden"
+	return "galerie" if p.y > 4.5 else "halle"
+
 func ambient(p: Vector3) -> PackedVector3Array:
+	if on_roof(p): p.y = maxf(p.y, 14.4)
 	var nx := int(pinfo.nx); var ny := int(pinfo.ny); var nz := int(pinfo.nz); var ys: Array = pinfo.ys
 	var fx := clampf((p.x - pinfo.x0) / pinfo.dx, 0, nx - 1.001); var fz := clampf((p.z - pinfo.z0) / pinfo.dz, 0, nz - 1.001); var iy := 0
 	while iy < ny - 2 and p.y > ys[iy + 1]: iy += 1
@@ -168,7 +192,8 @@ func reset() -> void:
 	if gate_body.get_parent() == null: add_child(gate_body)
 	for c in crates:
 		if c.broken: c.broken = false; c.node.visible = true; add_child(c.body)
-	for p in pickups: p.taken = false; p.k = 0.0; p.node.scale = Vector3.ONE; p.node.position = p.pos; p.node.visible = true
+	lift_i = 1; lift_y = stops[1]; lift_t = 0.0; lift_dir = 1; lift_busy = false; _lift_pose()
+	for p in pickups: p.taken = false; p.back = 0.0; p.k = 0.0; p.node.scale = Vector3.ONE; p.node.position = p.pos; p.node.visible = true
 
 func _process(dt: float) -> void:
 	if gate_open and gate_t < 1.0:
@@ -177,11 +202,29 @@ func _process(dt: float) -> void:
 		if gate_t > 0.55 and gate_body.get_parent(): remove_child(gate_body)
 	elif not gate_open: gate.visible = true
 	var t := Time.get_ticks_msec() * 0.001; var cam3 := get_viewport().get_camera_3d(); var cp := cam3.global_position if cam3 else Vector3.ZERO   # Buchstaben und Kassette schwingen um die Blickrichtung, bleiben also lesbar
+	near_t -= dt
+	var refresh := near_t <= 0
+	if refresh: near_t = .2
 	for p in pickups:
-		if not p.taken: p.node.rotation = Vector3(0, t * 2.1 + p.pos.x if p.kind == "cash" else atan2(cp.x - p.pos.x, cp.z - p.pos.z) + sin(t * 1.5 + p.pos.x) * .85, sin(t * 1.7 + p.pos.x) * .10); p.node.position.y = p.pos.y + sin(t * 2.4 + p.pos.z) * 0.07
+		if refresh: p.near = cp.distance_squared_to(p.pos) < (620.0 if p.kind == "cash" else 1300.0) and absf(cp.y - p.pos.y) < 9.0
+		if p.taken and p.back > 0:   # Bonusmarken kommen nach einer Weile wieder
+			p.back -= dt
+			if p.back <= 0: p.taken = false; p.k = 0.0; p.node.scale = Vector3.ONE; p.node.position = p.pos
+		if not p.taken:
+			p.node.visible = p.near
+			if not p.near: continue
+			var face := atan2(cp.x - p.pos.x, cp.z - p.pos.z); var ry: float = t * 2.1 + p.pos.x if p.kind in ["cash", "can"] else face + sin(t * 1.5 + p.pos.x) * .85
+			p.node.rotation = Vector3(0, ry, sin(t * 1.7 + p.pos.x) * .10); p.node.position.y = p.pos.y + sin(t * 2.4 + p.pos.z) * 0.07
 		elif p.node.visible:   # Einsammeln: kurz aufblähen, wirbeln, nach oben wegschrumpfen
 			p.k += dt / .42; var k: float = p.k; p.node.rotation.y += dt * 26.0; p.node.position.y += dt * 2.4 * k; p.node.scale = Vector3.ONE * maxf(1.0 + sin(minf(k * 2.2, 1.0) * PI) * .55 if k < .45 else (1.0 - (k - .45) / .55) * 1.05, .01)
 			if k >= 1.0: p.node.visible = false
+	for v in vents:
+		v.fan.rotation.y += dt * (30.0 if v.cool > 0 else 11.0); v.cool = maxf(0, v.cool - dt); var on: bool = cp.distance_squared_to(v.pos) < 900.0
+		v.node.visible = on
+		if v.steam.emitting != on: v.steam.emitting = on
+
+var near_t := 0.0
+var sk: Skater
 
 # ---------- Holzkisten zum Zerschlagen
 var item_mesh := {}
@@ -201,7 +244,7 @@ func _items() -> void:
 
 ## Sondenlicht eines festen Ortes, gleiche Aufhellung wie bei der Figur
 func amb6(p: Vector3) -> PackedVector3Array:
-	var a := ambient(p); var yd := smoothstep(31.8, 33.5, p.x)
+	var a := ambient(p); var yd := outside(p)
 	for i in 6: a[i] = a[i] * lerpf(2.8 * pow(maxf(a[i].dot(Vector3(.3, .5, .2)), 1e-4), -.30), 3.1, yd) + Vector3(.03, .029, .027)
 	return a
 func _lit(n: MeshInstance3D, p: Vector3, rim := Color(0, 0, 0, 0)) -> void:
@@ -220,26 +263,124 @@ func _crates() -> void:
 func smash(i: int, v: Vector3) -> bool:
 	var c := crates[i]
 	if c.broken: return false
-	c.broken = true; c.node.visible = false; remove_child(c.body); Sfx.play("crate")
-	for k in 14:
-		var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(randf_range(.2, .8), .025, randf_range(.05, .14)); b.material = item_mat.Wood; s.mesh = b; add_child(s); _lit(s, c.pos + Vector3.UP * .4); s.position = c.pos + Vector3(randf() - .5, randf() - .3, randf() - .5) * .6
-		var vel := v * .5 + Vector3(randf() - .5, randf() * .8 + .3, randf() - .5) * 5.0; var end: Vector3 = s.position + Vector3(vel.x, 0, vel.z) * .8; end.y = c.pos.y - .39; var tw := create_tween(); tw.set_parallel()
+	c.broken = true; c.node.visible = false; remove_child(c.body); Sfx.play("crate"); var sz: Vector3 = c.get("size", Vector3.ONE)
+	for k in (14 if not c.has("size") else 26):
+		var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(randf_range(.2, .8), .025, randf_range(.05, .14)); b.material = item_mat.Wood; s.mesh = b; add_child(s); _lit(s, c.pos + Vector3.UP * .4); s.position = c.pos + Vector3(randf() - .5, randf() - .3, randf() - .5) * .6 * sz
+		var vel := v * .5 + Vector3(randf() - .5, randf() * .8 + .3, randf() - .5) * 5.0; var end: Vector3 = s.position + Vector3(vel.x, 0, vel.z) * .8; end.y = c.pos.y - c.get("foot", .39); var tw := create_tween(); tw.set_parallel()
 		tw.tween_property(s, "position:x", end.x, .8); tw.tween_property(s, "position:z", end.z, .8); tw.tween_property(s, "position:y", s.position.y + vel.y * .15, .22).set_ease(Tween.EASE_OUT); tw.tween_property(s, "position:y", end.y, .45).set_delay(.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(s, "rotation", Vector3(TAU * randi_range(-1, 1), randf() * 9, 0), .67); tw.chain().tween_interval(2.0); tw.chain().tween_property(s, "scale", Vector3.ZERO, .3); tw.chain().tween_callback(s.queue_free)
 	return true
 
+## Morsche Bretterwand vor dem Geheimraum
+func _boards() -> void:
+	for b: Dictionary in data.boards:
+		var n := Node3D.new(); var foot := Vector3(b.p[0], b.p[1], b.p[2]); n.position = foot; add_child(n); var rng := RandomNumberGenerator.new(); rng.seed = 7; var cnt := int(b.w / .3)
+		for i in cnt + 3:
+			var m := MeshInstance3D.new(); var bx := BoxMesh.new(); m.mesh = bx; bx.material = item_mat.Wood
+			if i < cnt: bx.size = Vector3(.27, b.h - rng.randf() * .25, .035); m.position = Vector3(-b.w / 2 + .15 + i * .3, bx.size.y / 2, 0); m.rotation.z = rng.randf_range(-.03, .03)
+			else: bx.size = Vector3(b.w, .2, .05); m.position = Vector3(0, [.5, 1.3, 2.1][i - cnt], .05); m.rotation.z = [.05, -.12, .03][i - cnt]
+			n.add_child(m); _lit(m, foot + Vector3(0, 1.2, 1.2))
+		var sb := StaticBody3D.new(); sb.set_meta("surf", "crate"); sb.set_meta("crate", crates.size()); var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(b.w, b.h, .24); cs.shape = bs; sb.add_child(cs); sb.position = foot + Vector3.UP * b.h * .5; add_child(sb)
+		crates.append({node = n, body = sb, broken = false, pos = foot + Vector3.UP * 1.2, size = Vector3(b.w, 3.2, 1) * 1.4, foot = 1.18, wall = true})
+
+# ---------- Turbolüfter: schleudern den Skater auf eine andere Ebene
+var vents: Array[Dictionary] = []
+func _vents() -> void:
+	for v: Dictionary in data.vents:
+		var n := Node3D.new(); var p := Vector3(v.p[0], v.p[1], v.p[2]); n.position = p; add_child(n)
+		var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = .78; tm.outer_radius = .92; tm.rings = 32; tm.ring_segments = 8; tm.material = _imat("paint", Color(1.3, 1.0, .35), .5, .1); ring.mesh = tm; ring.scale.y = .5; ring.position.y = .02
+		var base := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .80; cm.bottom_radius = .80; cm.height = .02; cm.radial_segments = 32; cm.material = _imat("", Color(.02, .02, .022), .9, 0.0); base.mesh = cm; base.position.y = .006
+		var fan := Node3D.new(); fan.position.y = .022
+		for i in 6: var bl := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(.70, .010, .20); bm.material = _imat("steel", Color(1, 1, 1), .4, .7); bl.mesh = bm; bl.rotation.y = TAU * i / 6; bl.position = Vector3(cos(TAU * i / 6), 0, -sin(TAU * i / 6)) * .38; bl.rotation.x = .25; fan.add_child(bl); _lit(bl, p + Vector3.UP * .6)
+		var hal := MeshInstance3D.new(); hal.mesh = Fx.halo_mesh(); hal.scale = Vector3.ONE * 2.6; hal.position.y = .5; n.add_child(hal); hal.set_instance_shader_parameter("col", Color(.35, .75, 1.0, .20))
+		for c: Node3D in [ring, base, fan]: n.add_child(c)
+		_lit(ring, p + Vector3.UP * .6, Color(1, .7, .2, .35)); _lit(base, p + Vector3.UP * .6)
+		var st := CPUParticles3D.new(); st.amount = 16; st.lifetime = 1.3; var q := QuadMesh.new(); q.size = Vector2(.9, .9); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.vertex_color_use_as_albedo = true; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; sm.albedo_texture = Fx.soft_tex(); q.material = sm; st.mesh = q; st.direction = Vector3.UP; st.spread = 6; st.initial_velocity_min = 2.2; st.initial_velocity_max = 3.6; st.gravity = Vector3.ZERO; st.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; st.emission_sphere_radius = .45; st.angle_max = 360
+		var cv := Curve.new(); cv.add_point(Vector2(0, .5)); cv.add_point(Vector2(1, 1.4)); st.scale_amount_curve = cv; var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, .25, 1.0]); var lum := clampf(amb6(p + Vector3.UP)[2].dot(Vector3(.3, .5, .2)) * 1.1, .08, 1.0); var sc := Color(.8, .88, .95) * lum; g.colors = PackedColorArray([Color(sc, 0), Color(sc, .16), Color(sc, 0)]); st.color_ramp = g; n.add_child(st)
+		vents.append({pos = p, to = Vector3(v.to[0], v.to[1], v.to[2]), top = float(v.top), v = float(v.v), name = v.name, node = n, fan = fan, steam = st, cool = 0.0})
+
+func _imat(tex: String, tint: Color, rough: float, metal: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/item.gdshader"); m.set_shader_parameter("tint", tint); m.set_shader_parameter("rough", rough); m.set_shader_parameter("metal", metal)
+	if tex != "": m.set_shader_parameter("albedo_tex", load("res://assets/tex/%s_c.jpg" % tex))
+	return m
+
+# ---------- Lastenaufzug: hält auf Keller, Halle, Galerie und Dach
+var stops: Array = []
+var lift_body: AnimatableBody3D
+var lift_parts: Array[MeshInstance3D] = []
+var lift_y := 0.0
+var lift_i := 1
+var lift_dir := 1
+var lift_t := 0.0
+var lift_busy := false
+var lift_rider := false
+var lift_call := 0.0
+var lift_lit := 99.0
+signal lift_msg(text: String)
+func _lift() -> void:
+	var d: Dictionary = data.lift; stops = d.stops; lift_y = stops[1]; lift_body = AnimatableBody3D.new(); lift_body.sync_to_physics = false; lift_body.set_meta("surf", "metal"); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(d.w, .2, d.d); cs.shape = bx; cs.position.y = -.1; lift_body.add_child(cs); add_child(lift_body)
+	var add := func(size: Vector3, p: Vector3, m: Material) -> void: var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = size; b.material = m; mi.mesh = b; mi.position = p; lift_body.add_child(mi); lift_parts.append(mi)
+	var tread := _imat("tread", Color(1.1, 1.05, 1.0), .5, .4); tread.set_shader_parameter("uvs", Vector2(3, 3)); var yel := _imat("paint", Color(1.25, .95, .3), .5, .1); var gir := _imat("girder", Color.WHITE, .6, .2); var w: float = d.w; var l: float = d.d
+	add.call(Vector3(w, .16, l), Vector3(0, -.08, 0), tread)
+	for sx: float in [-1, 1]: add.call(Vector3(.10, .17, l), Vector3(sx * (w / 2 - .05), -.082, 0), yel)
+	for sz: float in [-1, 1]: add.call(Vector3(w, .17, .10), Vector3(0, -.081, sz * (l / 2 - .05)), yel)
+	for sx: float in [-1, 1]:
+		for sz: float in [-1, 1]: add.call(Vector3(.09, 2.7, .09), Vector3(sx * (w / 2 - .06), 1.35, sz * (l / 2 - .06)), gir)
+		add.call(Vector3(.09, .09, l), Vector3(sx * (w / 2 - .06), 2.7, 0), gir); add.call(Vector3(.05, .05, l), Vector3(sx * (w / 2 - .06), 1.0, 0), yel)
+	add.call(Vector3(w, .12, .12), Vector3(0, 2.72, 0), yel); add.call(Vector3(.03, 14, .03), Vector3(-.12, 9.7, 0), gir); add.call(Vector3(.03, 14, .03), Vector3(.12, 9.7, 0), gir)
+	_lift_pose()
+
+func _lift_pose() -> void:
+	lift_body.position = Vector3(data.lift.x, lift_y, data.lift.z)
+	if absf(lift_y - lift_lit) > .4:
+		lift_lit = lift_y
+		for m in lift_parts: _lit(m, lift_body.position + Vector3(0, 1.0 if lift_y < 8 else 1.8, 0))
+
+func on_lift(p: Vector3) -> bool: return absf(p.x - data.lift.x) < data.lift.w * .5 and absf(p.z - data.lift.z) < data.lift.d * .5 and absf(p.y - lift_y) < .45
+
+func _physics_process(dt: float) -> void:
+	if sk == null or stops.is_empty(): return
+	lift_rider = on_lift(sk.position) and sk.st == Skater.S.GROUND; var tgt: float = stops[lift_i]
+	if lift_busy:
+		var d := tgt - lift_y; var sp := clampf(absf(d) * 3.2, .5, 4.6) * clampf(lift_t * 2.5 + .1, 0, 1); lift_t += dt; lift_y += signf(d) * minf(absf(d), sp * dt); _lift_pose()
+		if lift_rider: sk.position.y = lift_y
+		if absf(d) < .01:
+			lift_y = tgt; _lift_pose(); lift_busy = false; lift_t = 0; Sfx.play("lift_stop", -4)
+			if lift_rider: lift_msg.emit(data.lift.names[lift_i])
+	elif lift_rider:
+		lift_t += dt
+		if lift_t > (.55 if lift_call >= 0 else 1.6):
+			if sk.down_hold > .2: lift_dir = -1
+			if lift_i == stops.size() - 1: lift_dir = -1
+			elif lift_i == 0: lift_dir = 1
+			lift_i += lift_dir; lift_busy = true; lift_t = 0; lift_call = -1; Sfx.play("lift_go", -4)
+	else:
+		lift_t = 0; lift_dir = 1; var near := Vector2(sk.position.x - data.lift.x, sk.position.z - data.lift.z).length(); var best := lift_i
+		for i in stops.size():
+			if absf(sk.position.y - stops[i]) < absf(sk.position.y - stops[best]): best = i
+		lift_call = maxf(lift_call, 0.0)
+		if best != lift_i and near < 26 and absf(sk.position.y - stops[best]) < 1.6 and sk.st == Skater.S.GROUND:
+			lift_call += dt
+			if lift_call > .5: lift_i = best; lift_busy = true; lift_t = 0; lift_call = 0
+
 # ---------- Sammelobjekte
+const RIM := {letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
+const MESH := {tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
 func _pickups() -> void:
 	for l: Array in data.letters: _pick("letter", l[1], l[0])
-	_pick("tape", data.tape, "")
-	for c: Array in data.cash: _pick("cash", c, "")
+	for k: String in ["tape", "wheel", "can", "clock"]:
+		var i := 0
+		for p: Array in data[k + "s"]: _pick(k, p, str(i)); i += 1
+	var n := 0
+	for c: Array in data.cash: _pick("cash", c, str(n)); n += 1
+	for q: Array in data.tokens: _pick(q[0], q[1], "")
 
-const RIM := {letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5)}
-func _pick(kind: String, p: Array, letter: String) -> void:
-	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos; var t := MeshInstance3D.new(); t.mesh = item_mesh["Letter_" + letter if kind == "letter" else ("Tape" if kind == "tape" else "Cash")]; n.add_child(t); _lit(t, pos, RIM[kind])
+func _pick(kind: String, p: Array, id: String) -> void:
+	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos; var t := MeshInstance3D.new(); t.mesh = item_mesh["Letter_" + id if kind == "letter" else MESH.get(kind, "Token_" + kind)]; n.add_child(t); _lit(t, pos, RIM[kind])
 	if kind == "tape": t.scale = Vector3.ONE * 1.25
-	var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * (2.5 if kind != "cash" else 1.25); var c: Color = RIM[kind]; c.a = .22 if kind != "cash" else .15; n.add_child(h); h.set_instance_shader_parameter("col", c)
-	pickups.append({kind = kind, letter = letter, pos = pos, node = n, mesh = t, taken = false, k = 0.0})
+	elif kind in ["can", "clock", "wheel"]: t.scale = Vector3.ONE * 1.45
+	var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * (2.5 if kind not in ["cash", "can"] else 1.25); var c: Color = RIM[kind]; c.a = .22 if kind != "cash" else .15; n.add_child(h); h.set_instance_shader_parameter("col", c)
+	pickups.append({kind = kind, letter = id, pos = pos, node = n, mesh = t, halo = h, taken = false, k = 0.0, back = 0.0, near = true})
 
 # ---------- Staubige Lichtbahnen
 func _rays() -> void:
@@ -259,6 +400,13 @@ func _glass() -> void:
 	for i in 8:
 		var x := -32.0 + i * 8
 		for z: float in [-19.25, 19.25]: q.call(Vector3(x + 1.4, 3.4, z), Vector3(x + 6.6, 3.4, z), Vector3(x + 6.6, 7, z), Vector3(x + 1.4, 7, z))
-		for s: float in [-1, 1]: q.call(Vector3(x, 13 - 5 * 4.2 / 19 + .06, 4.2 * s), Vector3(x + 8, 13 - 5 * 4.2 / 19 + .06, 4.2 * s), Vector3(x + 8, 13 - 5 * 10.5 / 19 + .06, 10.5 * s), Vector3(x, 13 - 5 * 10.5 / 19 + .06, 10.5 * s))
-	for x: float in [-32.25, 32.25]: q.call(Vector3(x, 6, -4), Vector3(x, 6, 4), Vector3(x, 10, 4), Vector3(x, 10, -4))
+		for s: float in [-1, 1]:
+			if s > 0 and i == 5:   # offene Dachluke über dem Dachboden
+				var rq := func(x0: float, x1: float, z0: float, z1: float) -> void: q.call(Vector3(x0, 13.06 - 5 * z0 / 19, z0), Vector3(x1, 13.06 - 5 * z0 / 19, z0), Vector3(x1, 13.06 - 5 * z1 / 19, z1), Vector3(x0, 13.06 - 5 * z1 / 19, z1))
+				rq.call(8.0, 14.0, 4.2, 10.5); rq.call(14.0, 16.0, 8.4, 10.5); continue
+			if s > 0 and i == 6:
+				var rq := func(x0: float, x1: float, z0: float, z1: float) -> void: q.call(Vector3(x0, 13.06 - 5 * z0 / 19, z0), Vector3(x1, 13.06 - 5 * z0 / 19, z0), Vector3(x1, 13.06 - 5 * z1 / 19, z1), Vector3(x0, 13.06 - 5 * z1 / 19, z1))
+				rq.call(17.0, 24.0, 4.2, 10.5); rq.call(16.0, 17.0, 8.4, 10.5); continue
+			q.call(Vector3(x, 13 - 5 * 4.2 / 19 + .06, 4.2 * s), Vector3(x + 8, 13 - 5 * 4.2 / 19 + .06, 4.2 * s), Vector3(x + 8, 13 - 5 * 10.5 / 19 + .06, 10.5 * s), Vector3(x, 13 - 5 * 10.5 / 19 + .06, 10.5 * s))
+	q.call(Vector3(-32.25, 6, -4), Vector3(-32.25, 6, 4), Vector3(-32.25, 10, 4), Vector3(-32.25, 10, -4)); q.call(Vector3(32.25, 6, -4), Vector3(32.25, 6, 4), Vector3(32.25, 8.2, 4), Vector3(32.25, 8.2, -4)); q.call(Vector3(32.25, 8.2, 1), Vector3(32.25, 8.2, 4), Vector3(32.25, 11.2, 4), Vector3(32.25, 11.2, 1)); q.call(Vector3(32.25, 8.2, -4), Vector3(32.25, 8.2, -3), Vector3(32.25, 11.2, -3), Vector3(32.25, 11.2, -4))
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/glass.gdshader"); m.set_shader_parameter("grime_tex", grime); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.sorting_offset = -5; add_child(mi)

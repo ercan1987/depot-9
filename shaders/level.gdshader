@@ -14,6 +14,7 @@ uniform float rmul = 1.0;
 uniform float grime = 0.35;
 uniform float spec = 0.5;
 uniform float metal = 0.0;
+uniform vec3 emit = vec3(0.0);
 varying vec3 wpos;
 varying vec3 wn;
 varying float vsun;
@@ -41,8 +42,8 @@ void fragment() {
 	vec3 f0 = mix(vec3(0.08 * spec), a, metal);
 	float fr = pow(1.0 - clamp(dot(nw, V), 0.0, 1.0), 5.0);
 	vec3 F = f0 + (max(vec3(1.0 - r), f0) - f0) * fr;
-	float occ = clamp(dot(l, vec3(0.333)) * (wpos.x < 32.3 ? 4.0 : 3.0), 0.0, 1.0);
-	EMISSION = a * (1.0 - metal) * l * rel + env_sample(wpos, R, r) * F * occ;
+	float occ = clamp(dot(l, vec3(0.333)) * mix(4.0, 3.0, outside(wpos)), 0.0, 1.0);
+	EMISSION = a * (1.0 - metal) * l * rel + env_sample(wpos, R, r) * F * occ + emit;
 	vsun = texture(sun_tex, UV2).r;
 	nfac = clamp(1.0 + (dot(nw, sun_dir) - dot(wn, sun_dir)) * 1.3, 0.0, 1.8);
 	ALBEDO = a;

@@ -8,6 +8,7 @@ var shots := []
 var name_ := ""
 var log_t := 0.0
 var last := -1
+var fell := false
 const SCN := {
 	"flat": {pos = [-16, 0, 3], dir = [1, 0, 0], v = 7, plan = [[0.3, {jump = true}], [0.7, {}], [0.8, {flip = true, dir = [-1, 0]}], [0.9, {}], [2.2, {jump = true}], [2.5, {}], [2.6, {grab = true, dir = [1, 0]}], [3.0, {}]], shots = [.65, .95, 1.1, 1.7, 2.7, 2.85], end = 4.5},
 	"roll": {pos = [-30, 3, 0], dir = [1, 0, 0], v = 1.5, plan = [[0.1, {}]], shots = [.6, 1.4, 2.2], end = 6.0},
@@ -30,6 +31,9 @@ const SCN := {
 	"wallride": {pos = [-10, 1.15, -17], dir = [.9, 0, -.42], v = 8, plan = [[0.0, {jump = true}], [.12, {}], [.2, {grind = true}], [.9, {}]], shots = [.45, .7], end = 2.5},
 	"pit": {pos = [8, 0, 2], dir = [1, 0, .1], v = 7, plan = [[0.0, {}]], shots = [1.0], end = 4},
 	"air900": {pos = [10, 0, 12.5], dir = [1, 0, 0], v = 9, special = 1, plan = [[0.0, {jump = true}], [2.05, {}], [2.36, {dir = [1, 0]}], [2.44, {dir = [0, 1]}], [2.50, {dir = [0, 1], grab = true}], [2.6, {}]], shots = [2.7, 3.0, 3.3], end = 6},
+	"f_vorn": {pos = [-22, 0, 4], dir = [1, 0, 0], v = 9, fall = "vorn", plan = [[0.2, {jump = true}], [0.45, {}]], shots = [.75, .85, .95, 1.1, 1.3, 1.6, 2.0, 2.5, 2.9, 3.1, 3.3, 3.5, 3.7, 3.9, 4.2], end = 5},
+	"f_hinten": {pos = [-22, 0, 4], dir = [1, 0, 0], v = 9, fall = "hinten", plan = [[0.2, {jump = true}], [0.45, {}]], shots = [.75, .85, .95, 1.1, 1.3, 1.6, 2.0, 2.5, 2.9, 3.1, 3.3, 3.5, 3.7, 3.9, 4.2], end = 5},
+	"f_laufen": {pos = [-24, 0, 10], dir = [1, 0, 0], v = 6, fall = "laufen", plan = [[0.2, {jump = true}], [0.45, {}]], shots = [.72, .8, .9, 1.0, 1.1, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.2], end = 3},
 	"flip": {pos = [-24, 0, 10], dir = [1, 0, 0], v = 7, plan = [[0.2, {jump = true}], [0.55, {}], [0.6, {flip = true}], [0.75, {}]], shots = [.5, .58, .64, .70, .76, .82, .9, 1.0, 1.1, 1.25, 1.4, 1.6], end = 2},
 	"grabs": {pos = [0, 0, 14], dir = [1, 0, 0], v = 8, plan = [[0.0, {jump = true}], [.75, {}], [.95, {grab = true, dir = [0, 1]}], [1.9, {}], [3.0, {jump = true}], [3.7, {}], [3.95, {grab = true, dir = [-1, -1]}], [4.8, {}]], shots = [.8, .95, 1.1, 1.4, 1.7, 2.1, 2.6, 3.6, 3.95, 4.3, 4.7, 5.2], end = 6},
 	"pipecam": {pos = [0, 0, 14], dir = [1, 0, 0], v = 8, plan = [[0.0, {jump = true}], [.75, {}], [.95, {flip = true}], [1.1, {}]], shots = [.9, 1.3, 1.9, 2.6, 3.0, 3.6], end = 5},
@@ -48,6 +52,7 @@ func _ready() -> void:
 		while plan and plan[0][0] <= t:
 			var d: Dictionary = plan.pop_front()[1].duplicate(); if d.has("dir"): d.dir = Vector2(d.dir[0], d.dir[1])
 			d.x = 1; main.inp.bot = d
+		if s.has("fall") and t > .7 and not fell: fell = true; sk.bail(s.fall)
 		if sk.st != last or t - log_t > .5: last = sk.st; log_t = t; print("%.2f %s pos(%.1f %.2f %.1f) v%.1f vy%.1f up%.2f sw%s bal%.2f %s" % [t, Skater.S.keys()[sk.st], sk.position.x, sk.position.y, sk.position.z, sk.speed(), sk.vel.y, sk.up.y, sk.switch, sk.bal, sk.trick.get("name", "")])
 		if draw and shots and shots[0] <= t:
 			shots.pop_front(); get_tree().paused = true; RenderingServer.render_loop_enabled = true

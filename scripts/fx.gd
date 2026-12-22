@@ -7,9 +7,13 @@ var rings: Array[Dictionary] = []
 var spark: CPUParticles3D
 var lux := 1.0                ## Helligkeit der Umgebung für den Staub
 var soft: GradientTexture2D
+static var _st: GradientTexture2D
+static func soft_tex() -> GradientTexture2D:
+	if _st == null: _st = GradientTexture2D.new(); var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC; _st.gradient = g; _st.fill = GradientTexture2D.FILL_RADIAL; _st.fill_from = Vector2(.5, .5); _st.fill_to = Vector2(1.0, .5); _st.width = 64; _st.height = 64
+	return _st
 
 func _ready() -> void:
-	soft = GradientTexture2D.new(); var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC; soft.gradient = g; soft.fill = GradientTexture2D.FILL_RADIAL; soft.fill_from = Vector2(.5, .5); soft.fill_to = Vector2(1.0, .5); soft.width = 64; soft.height = 64
+	soft = Fx.soft_tex()
 	spark = _mk(46, .42, _streak(), true); spark.one_shot = false; spark.explosiveness = 0; spark.initial_velocity_min = 2.0; spark.initial_velocity_max = 6.0; spark.spread = 24; spark.gravity = Vector3(0, -9, 0); spark.damping_min = 1; spark.damping_max = 3; spark.scale_amount_min = .5; spark.scale_amount_max = 1.2; spark.color_ramp = _ramp([Color(2.2, 1.35, .5), Color(1.9, .6, .10), Color(.6, .1, .0)]); spark.emitting = false
 	pool.burst = []; pool.dust = []
 	for i in 3:

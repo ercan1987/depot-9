@@ -2,9 +2,14 @@ extends Node
 func _ready() -> void:
 	var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m)
 	for i in 4: await get_tree().process_frame
-	for k: String in ["title", "ziele", "steuerung", "over"]:
+	for k: String in ["title", "ziele", "steuerung", "album", "pause", "over"]:
 		if k == "ziele": m.hud._open("ziele", ["Zurück"])
 		elif k == "steuerung": m.hud._open("steuerung", ["Zurück"])
+		elif k == "album":
+			for i in 40: m.found["cash:%d" % i] = true
+			for q: String in ["tape:0", "tape:4", "wheel:1", "can:3", "can:8", "secret:Vogelnest", "gap:Torsprung", "gap:Kanalsprung"]: m.found[q] = true
+			m.hud._open("album", ["Zurück"])
+		elif k == "pause": m.hud.show_pause()
 		elif k == "over": m.combo.score = 63250; m.got = {s1 = true, crates = true}; m.mode = "over"; m.hud.show_over()
 		for i in 2: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % k, .9)

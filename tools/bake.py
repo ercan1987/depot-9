@@ -1,7 +1,7 @@
 import sys,time; from scene import *
 Q=float(sys.argv[1]) if len(sys.argv)>1 else 1.0
 setup(); s=bpy.context.scene; s.cycles.use_denoising=False; t0=time.time()
-lv,mats=level(True,which='level'); de,dm=level(True,which='decal')
+LV=[level(True,which='level',grp=g)[0] for g in(0,1)]; DE=[level(True,which='decal',grp=g)[0] for g in(0,1)]
 pr=props(); bpy.ops.object.select_all(action='DESELECT')
 for o in pr: 
     for c in list(o.data.color_attributes): o.data.color_attributes.remove(c)
@@ -9,7 +9,7 @@ for o in pr:
 bpy.context.view_layer.objects.active=pr[0]; bpy.ops.object.join(); pr=bpy.context.view_layer.objects.active; pr.name='Props'; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 print('Props Tris',sum(len(p.vertices)-2 for p in pr.data.polygons),[m.name for m in pr.data.materials])
 # Sonden
-gx=np.arange(-31,72,3.); gy=np.array([.9,2.6,5.,8.]); gz=np.arange(-21,21.1,3.); V=[];F=[]
+gx=np.arange(-31,72,3.); gy=np.array([-6.2,-4.3,-2.4,.9,2.6,5.7,7.5,9.4,11.2,14.4]); gz=np.arange(-21,21.1,3.); V=[];F=[]
 D=[np.array(d,float) for d in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))]
 for y in gy:
     for z in gz:
@@ -20,12 +20,13 @@ for y in gy:
                 F.append((o,o+1,o+2,o+3))
 me=bpy.data.meshes.new('Sonden'); me.from_pydata(V,[],F); pb=bpy.data.objects.new('Sonden',me); s.collection.objects.link(pb)
 w=bpy.data.materials.new('grau'); w.use_nodes=True; w.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1); w.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=0; me.materials.append(w)
-de.data.materials.clear(); de.data.materials.append(w.copy()); 
-for o in(de,pb): o.visible_diffuse=o.visible_glossy=o.visible_shadow=o.visible_transmission=False
+
+for de in DE: de.data.materials.clear(); de.data.materials.append(w.copy()) 
+for o in(*DE,pb): o.visible_diffuse=o.visible_glossy=o.visible_shadow=o.visible_transmission=False
 sky(); sn=sun(); lamps(); gate(); bg=s.world.node_tree.nodes['Background']; L=[o for o in bpy.data.objects if o.type=='LIGHT' and o!=sn]
-def target(size):
-    im=bpy.data.images.new('LM%d'%size,size,size,float_buffer=True,alpha=True)
-    for o in(lv,de):
+def target(size,g):
+    im=bpy.data.images.new('LM%d_%d'%(size,g),size,size,float_buffer=True,alpha=True)
+    for o in(LV[g],DE[g]):
         o.data.uv_layers.active=o.data.uv_layers['Light']
         for m in o.data.materials:
             n=m.node_tree.nodes.new('ShaderNodeTexImage'); n.image=im
@@ -44,13 +45,15 @@ def state(sunon):
     sn.hide_render=not sunon; bg.inputs[1].default_value=0 if sunon else 1.0
     for l in L: l.hide_render=sunon
 vcol(pr); vcol(pb); R={}
-i2=target(2048)
-state(False); bk(lv,('DIRECT','INDIRECT'),160); bk(de,('DIRECT','INDIRECT'),160,clear=False); R['A']=grab(i2)
-bk(pr,('DIRECT','INDIRECT'),128,True); R['pA']=vget(pr); bk(pb,('DIRECT','INDIRECT'),128,True); R['gA']=vget(pb)
-state(True); bk(lv,('INDIRECT',),160); bk(de,('INDIRECT',),160,clear=False); R['B']=grab(i2)
-bk(pr,('INDIRECT',),128,True); R['pB']=vget(pr); bk(pb,('INDIRECT',),128,True); R['gB']=vget(pb)
+im=[target(2048,g) for g in(0,1)]
+state(False)
+for g in(0,1): bk(LV[g],('DIRECT','INDIRECT'),160); bk(DE[g],('DIRECT','INDIRECT'),160,clear=False); R['A%d'%g]=grab(im[g])
+bk(pr,('DIRECT','INDIRECT'),128,True); R['pA']=vget(pr); bk(pb,('DIRECT','INDIRECT'),96,True); R['gA']=vget(pb)
+state(True)
+for g in(0,1): bk(LV[g],('INDIRECT',),130); bk(DE[g],('INDIRECT',),130,clear=False); R['B%d'%g]=grab(im[g])
+bk(pr,('INDIRECT',),96,True); R['pB']=vget(pr); bk(pb,('INDIRECT',),96,True); R['gB']=vget(pb)
 bk(pr,('DIRECT',),32,True); R['pC']=vget(pr)
-i4=target(4096); bk(lv,('DIRECT',),12); bk(de,('DIRECT',),12,clear=False); R['C']=grab(i4)[...,:3].mean(2)
+for g in(0,1): i4=target(4096 if g==0 else 2048,g); bk(LV[g],('DIRECT',),12); bk(DE[g],('DIRECT',),12,clear=False); R['C%d'%g]=grab(i4)[...,:3].mean(2)
 np.savez('lvl/bake.npz',gx=gx,gy=gy,gz=gz,**{k:v.astype(np.float16) for k,v in R.items()})
 bpy.data.objects.remove(pb)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('lvl/baked.blend')); print('fertig %.0fs'%(time.time()-t0))

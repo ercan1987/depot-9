@@ -72,6 +72,21 @@ var pop_done := false        ## Absprung am Coping schon genutzt
 var up_hold := 0.0
 var down_hold := 0.0
 var clean := true
+var pop_buf := 0.0           ## Absprung kurz vor der Landung gedrückt
+var popped := false          ## in dieser Luftphase schon abgesprungen
+var rolled := false          ## einfach über eine Kante gerollt (dann zählt ein später Absprung noch)
+var ghost := 0.0             ## Flug durch den Turbolüfter: keine Kollision
+var vent_v := 0.0
+var hold := false            ## steht im Aufzug
+var safe_p := Vector3.ZERO
+var safe_t := 0.0
+var fall := ""               ## Art des Sturzes
+var fall_v := Vector3.ZERO
+var boost := {}              ## aktive Boni: Name -> Restzeit
+var _off := Vector3.ZERO     ## sanfter Ausgleich von Positionssprüngen (nur Bild)
+var _vu := Vector3.UP
+var _vf := Vector3.RIGHT
+var _su := Vector3.UP        ## gemittelte Bodenneigung
 # Für ruckelfreie Darstellung zwischen den Physik-Schritten
 var _p0 := Vector3.ZERO
 var _u0 := Vector3.UP
@@ -86,12 +101,13 @@ func reset_stats() -> void:
 	stats = {tricks = 0, grind_len = 0.0, max_air = 0.0, bails = 0}
 
 func spawn(p: Vector3, d: Vector3) -> void:
-	position = p; fwd = d.normalized(); up = Vector3.UP; vel = fwd * 1.5; st = S.GROUND; switch = false; manual = 0; trick = {}; grace = -1; bal = 0; crouching = false; crouch_t = 0; rail = null; rail_cool = 0; idle = 0; steer = 0; spin_v = 0; dir_lock = 0; _snap_vis()
+	safe_p = p; position = p; fwd = d.normalized(); up = Vector3.UP; vel = fwd * 1.5; st = S.GROUND; switch = false; manual = 0; trick = {}; grace = -1; ghost = 0; vent_v = 0; hold = false; pop_buf = 0; popped = false; rolled = false; bal = 0; crouching = false; crouch_t = 0; rail = null; rail_cool = 0; idle = 0; steer = 0; spin_v = 0; dir_lock = 0; _snap_vis()
 
 ## Blickrichtung des Boards (Nase), unabhängig von der Fahrtrichtung
 func nose() -> Vector3: return -fwd if switch else fwd
 
-func _snap_vis() -> void: _p0 = position; _p1 = position; _u0 = up; _u1 = up; _f0 = nose(); _f1 = _f0
+func _snap_vis() -> void: _off = Vector3.ZERO; _vu = up; _vf = nose(); _su = up; _p0 = position; _p1 = position; _u0 = up; _u1 = up; _f0 = nose(); _f1 = _f0
+func has(b: String) -> bool: return boost.get(b, 0.0) > 0
 
 ## Geglättete Lage für Bild und Kamera: [Position, Hoch, Nase]
 func vis() -> Array:
@@ -111,11 +127,13 @@ func is_ramp(h: Dictionary) -> bool:
 
 func _physics_process(dt: float) -> void:
 	if not active or level == null: return
-	_p0 = _p1; _u0 = _u1; _f0 = _f1
+	_p0 = _p1; _u0 = _u1; _f0 = _f1; var pa := position; var va := vel; var sta := st
+	for k: String in boost: boost[k] = maxf(0, boost[k] - dt)
+	pop_buf = maxf(0, pop_buf - dt)
 	rail_cool = maxf(0, rail_cool - dt); land_t += dt; revert_t = maxf(0, revert_t - dt); dir_lock = maxf(0, dir_lock - dt)
 	if inp.dir8() != lock_dir: dir_lock = 0
 	up_hold = up_hold + dt if inp.dir.y < -.6 else 0.0; down_hold = down_hold + dt if inp.dir.y > .5 else 0.0
-	_jump_input(dt)
+	_jump_input(dt); _vent_check()
 	match st:
 		S.GROUND: _ground(dt)
 		S.AIR: _air(dt)
@@ -125,17 +143,43 @@ func _physics_process(dt: float) -> void:
 		S.WALL: _wall(dt)
 		S.BAIL:
 			bail_t += dt
-			if bail_t > 1.6 or (bail_t > .75 and (inp.jump_down or inp.flip_press)): event.emit("recover", null)
-	_confine(); _p1 = position; _u1 = up; _f1 = nose()
-	if position.y < -12 or position.length() > 140: event.emit("oob", null)
+			pass   # Ablauf steuert die Figur (rig.gd)
+	_confine(); _smooth(dt, pa, va, sta)
+	if position.y < -12 or position.length() > 170: event.emit("oob", null)
 
-## Letzte Sicherung gegen Durchrutschen an Wandecken
+## Bild glätten: Sprünge der Position und der Neigung laufen weich nach, die Physik bleibt direkt
+func _smooth(dt: float, pa: Vector3, va: Vector3, sta: int) -> void:
+	if st == S.BAIL: _p1 = position; _u1 = up; _f1 = nose(); return
+	var jump := (position - pa) - (va + vel) * .5 * dt
+	if jump.length() > 2.6 or sta == S.BAIL: _off = Vector3.ZERO
+	elif jump.length() > .010: _off -= jump
+	_off *= exp(-dt * (17.0 if st in [S.GRIND, S.LIP, S.WALL] else 15.0)); _off = _off.limit_length(.9)
+	var tu := _su if st == S.GROUND and up.y > .2 else up; var k := 1.0 - exp(-dt * (24.0 if st in [S.GROUND, S.GRIND] else 38.0)); var f := nose()
+	_vu = _vu.lerp(tu, k).normalized() if _vu.dot(tu) > -.9 else tu
+	if _vf.dot(f) < -.6 or sta == S.BAIL: _vf = f
+	_vf = _vf.lerp(f, 1.0 - exp(-dt * (26.0 if st == S.GROUND else 44.0))).normalized()
+	_p1 = position + _off; _u1 = _vu; _f1 = _vf
+
+## Letzte Sicherung gegen Durchrutschen an Wandecken, je nach Ebene
 func _confine() -> void:
-	var lo := Vector2(-31.9, -18.9) if position.x < 32.0 else Vector2(32.0, -21.9); var hi := Vector2(32.6, 18.9) if position.x < 32.0 else Vector2(71.9, 21.9)
+	if ghost > 0 or st == S.BAIL: return
+	var lo: Vector2; var hi: Vector2
+	if position.y < -1.3 and position.x < 38.4: lo = Vector2(-30.9, -18.4); hi = Vector2(38.5, 18.4) if position.z < -15.2 else Vector2(30.95, 18.4)
+	elif Level.on_roof(position): lo = Vector2(-32.5, -19.95); hi = Vector2(99, 19.95)
+	elif position.x < 32.0: lo = Vector2(-31.9, -18.9); hi = Vector2(32.6, 18.9)
+	else: lo = Vector2(32.0, -21.9); hi = Vector2(71.9, 21.9)
 	if position.x < lo.x: position.x = lo.x; vel.x = maxf(vel.x, 0)
 	elif position.x > hi.x: position.x = hi.x; vel.x = minf(vel.x, 0)
 	if position.z < lo.y: position.z = lo.y; vel.z = maxf(vel.z, 0)
 	elif position.z > hi.y: position.z = hi.y; vel.z = minf(vel.z, 0)
+
+func _vent_check() -> void:
+	if st != S.GROUND and not (st == S.AIR and vel.y < 0): return
+	for v in level.vents:
+		if v.cool > 0 or absf(position.y - v.pos.y) > .5 or Vector2(position.x - v.pos.x, position.z - v.pos.z).length() > .95: continue
+		var to: Vector3 = v.to; var t1 := sqrt(2.0 * (v.top - position.y) / G); var t2 := sqrt(2.0 * (v.top - to.y) / G); var T := t1 + t2
+		v.cool = 2.5; _to_air(); popped = true; vel = Vector3((to.x - position.x) / T, G * t1, (to.z - position.z) / T); ghost = T - .22; vent_v = v.v; position.y += .05; up = Vector3.UP
+		var h := Vector3(vel.x, 0, vel.z).normalized(); fwd = h if h.length() > .5 else fwd; switch = false; Sfx.play("vent", 1); event.emit("vent", v.name); return
 
 # ================================================================ Boden
 func _jump_input(dt: float) -> void:
@@ -144,22 +188,26 @@ func _jump_input(dt: float) -> void:
 		crouching = false; var p := clampf(crouch_t / .28, 0, 1); crouch_t = 0
 		if st == S.GROUND: _ollie(p)
 		elif st == S.VERT and air_t < .22 and not pop_done: _pop(p)     # knapp zu spät losgelassen zählt noch
+		elif st == S.AIR and rolled and not popped and air_t < .16: vel.y = maxf(vel.y, 0); position.y += .02; popped = true; Sfx.play("ollie", 0, randf_range(.95, 1.06)); event.emit("ollie", p); vel.y += lerpf(OLLIE_MIN, OLLIE_MAX, p) * _jump_k()
+		elif st == S.AIR: pop_buf = .16
 		elif st == S.GRIND: _leave_rail(lerpf(OLLIE_MIN, OLLIE_MAX, .25 + .6 * p) * .85, true)
 		elif st == S.LIP: _drop_in()
 		elif st == S.WALL:
 			vel += wall_n * 3.4 + Vector3.UP * 4.6; combo.add("Wallie", 150); _to_air(); Sfx.play("ollie")
+
+func _jump_k() -> float: return 1.42 if has("Jump") else 1.0
 
 func on_ramp() -> bool: return surf.begins_with("ramp") and up.y < .985
 
 func _ollie(p: float) -> void:
 	if on_ramp() and vel.y > .25: _pop(p); return      # in der Rampe: Schwung fürs Coping statt Absprung in die Mitte
 	var j := lerpf(OLLIE_MIN, OLLIE_MAX, p); Sfx.play("ollie", 0, randf_range(.95, 1.06)); event.emit("ollie", p); manual = 0
-	vel += (up * .35 + Vector3.UP * .65).normalized() * j; position += up * .03; _to_air()
+	vel += (up * .35 + Vector3.UP * .65).normalized() * j * _jump_k(); position += up * .03; _to_air(); popped = true; rolled = false
 
 ## Extra-Höhe am Coping
 func _pop(p: float) -> void:
 	if pop_done: return
-	pop_done = true; Sfx.play("ollie", -2, randf_range(1.0, 1.1)); event.emit("boost", p); var j := lerpf(2.6, 4.2, p)
+	pop_done = true; Sfx.play("ollie", -2, randf_range(1.0, 1.1)); event.emit("boost", p); var j := lerpf(2.6, 4.2, p) * _jump_k()
 	if st == S.VERT: vel.y += j
 	else: vel += (Vector3.UP - up * up.y).normalized() * j
 
@@ -180,14 +228,14 @@ func _auto_pop() -> void:
 	inp.hold_buffers(); var c := clampf(crouch_t / .28, .45, 1); crouching = false; crouch_t = 0; _ollie(c)
 
 func _to_air() -> void:
-	st = S.AIR; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = false; manual = 0; clean = true
+	st = S.AIR; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = false; manual = 0; clean = true; popped = false; rolled = false
 
 func _ground(dt: float) -> void:
 	var sp := vel.dot(fwd)
 	if sp < -.25: fwd = -fwd; switch = not switch; sp = -sp
 	var want: float = inp.dir.x
-	steer = lerpf(steer, want, 1.0 - exp(-dt * 15.0))
-	var turn := lerpf(3.5, 2.05, clampf(sp / 11.0, 0, 1)) * (.55 if manual else 1.0) * (1.3 if down_hold > .1 and manual == 0 else 1.0) * lerpf(.45, 1.0, clampf(up.y * 1.6 - .3, 0, 1))
+	steer = move_toward(lerpf(steer, want, 1.0 - exp(-dt * 7.5)), want, dt * 2.6) if absf(want) > absf(steer) or want * steer < 0 else lerpf(steer, want, 1.0 - exp(-dt * 13.0))
+	var turn := lerpf(3.7, 2.35, clampf(sp / 11.0, 0, 1)) * (.55 if manual else 1.0) * (1.3 if down_hold > .1 and manual == 0 else 1.0) * lerpf(.45, 1.0, clampf(up.y * 1.6 - .3, 0, 1))
 	fwd = fwd.rotated(up, -steer * turn * dt * clampf(sp / 1.5 + .55, 0, 1)).normalized(); _line_help(dt, want, sp)
 	# Kräfte
 	var slope := Vector3.DOWN - up * Vector3.DOWN.dot(up); var a := slope.dot(fwd) * G_SLOPE; sp += a * dt
@@ -198,13 +246,17 @@ func _ground(dt: float) -> void:
 	elif brake: sp = maxf(0, sp - 9.5 * dt) if flat else sp - signf(sp) * 3.0 * dt
 	elif flat or up.y > .8:
 		var tgt := CROUCH if crouching else CRUISE
+		if has("Turbo"): tgt *= 1.32
 		if land_t < .12: tgt = 0.0
 		if sp < tgt: sp += (7.0 if not crouching else 5.5) * clampf((tgt - sp) / 2.2, .12, 1) * dt; push_t += dt
 		else: sp -= (sp - tgt) * .22 * dt
+	if hold: sp *= exp(-dt * 9.0)
 	sp = clampf(sp - sp * .012 * dt, -VMAX, VMAX)
 	if absf(sp) < .02: sp = 0
 	vel = fwd * sp; idle = idle + dt if sp < .4 else 0.0
 	if not on_ramp() or vel.y < 0: pop_done = false
+	if pop_buf > 0 and land_t > .02 and not on_ramp(): pop_buf = 0; _ollie(.7)
+	if st != S.GROUND: return
 	_manual_input(); _auto_pop()
 	if st != S.GROUND: return
 	# Hindernisse
@@ -223,8 +275,14 @@ func _ground(dt: float) -> void:
 		position = p1; _launch(sp); return
 	position = h.position; surf = h.collider.get_meta("surf", "concrete")
 	up = up.slerp(n, 1.0 - exp(-dt * 26.0)).normalized() if up.angle_to(n) > .001 else n
+	# Neigung aus Vorder- und Hinterachse mitteln: keine Knicke an Facetten und Stufen
+	var a1 := position + fwd * .30; var a2 := position - fwd * .30; var h1 := ray(a1 + up * .30, a1 - up * .30); var h2 := ray(a2 + up * .30, a2 - up * .30)
+	if h1 and h2: var ax: Vector3 = (h1.position - h2.position).normalized(); _su = (n - ax * n.dot(ax)).normalized()
+	else: _su = n
 	fwd = (fwd - up * fwd.dot(up)).normalized(); vel = fwd * sp
 	# Combo abschließen, wenn kein Manual folgt
+	safe_t += dt
+	if safe_t > .25 and up.y > .97 and not level.on_lift(position): safe_t = 0; safe_p = position - fwd * .3
 	if grace >= 0:
 		grace -= dt
 		if grace < 0 and manual == 0: _bank()
@@ -240,7 +298,7 @@ func _launch(sp: float) -> void:
 			st = S.VERT; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = true; clean = true; up = vert_n; fwd = (fwd - up * fwd.dot(up)).normalized(); vel = t * rail_v + Vector3.UP * clampf(vel.y, 3.4, 9.0); event.emit("vert", null); return
 		if r: # Ausstieg auf das Deck
 			vel = Vector3.UP * minf(vel.y, 4.2) + -r[0].inward(r[1]) * 2.6
-	_to_air()
+	_to_air(); rolled = true
 
 ## Spurhilfe: hält in Rampen die Falllinie und in der Halfpipe die Längsrichtung, solange man nicht lenkt
 func _line_help(dt: float, want: float, sp: float) -> void:
@@ -248,12 +306,15 @@ func _line_help(dt: float, want: float, sp: float) -> void:
 	var tgt := Vector3.ZERO; var rate := 0.0
 	if on_ramp():
 		tgt = Vector3.UP - up * up.y; rate = 4.2 * clampf(1.0 - up.y, 0, .8) + .6
-	elif absf(position.x) < 3.2 and position.z > 9.8 and position.z < 18.2: tgt = Vector3.RIGHT; rate = 2.6
+	else:
+		for q: Array in Level.PIPES:
+			var d: Vector3 = position - q[0]
+			if absf(d.x) < q[1].x and absf(d.z) < q[1].y and absf(d.y) < 1.0 and absf(d.dot(q[2])) < q[3]: tgt = q[2]; rate = 2.6; break
 	if tgt.length() < .05: return
 	tgt = tgt.normalized(); tgt = tgt if tgt.dot(fwd) > 0 else -tgt
 	if tgt.dot(fwd) < .70: return
 	# leicht zur Mitte der Halfpipe zurückführen
-	if absf(position.x) < 5.6 and position.z > 9.6 and position.z < 18.4: tgt = (tgt + (Vector3(0, 0, 14.0 - position.z) * .05)).normalized()
+	if absf(position.x) < 5.6 and position.z > 9.6 and position.z < 18.4 and position.y < 3.0 and position.y > -.5: tgt = (tgt + (Vector3(0, 0, 14.0 - position.z) * .05)).normalized()
 	var an := fwd.signed_angle_to(tgt, up); fwd = fwd.rotated(up, clampf(an, -rate * dt, rate * dt)).normalized()
 
 func _bank() -> void:
@@ -268,12 +329,12 @@ func _hit_crate(w: Dictionary) -> bool:
 
 func _bump(n: Vector3, sp: float) -> void:
 	n = (n - up * n.dot(up)).normalized(); var head := -fwd.dot(n)
-	if head > .92 and sp > 11.5: bail(); return
-	if head > .7:
-		vel = n * minf(sp * .3, 2.2); fwd = -fwd if head > .93 else (fwd - n * fwd.dot(n) + n * .4).normalized()
-		if head > .93: switch = not switch
+	if head > .94 and sp > 11.8: bail("vorn"); return
+	if head > .90:
+		vel = n * minf(sp * .34, 2.8); fwd = -fwd; switch = not switch
 		if sp > 2.5: Sfx.play("bump", -4)
-	else: fwd = (fwd - n * fwd.dot(n) * 1.08).normalized(); vel = fwd * sp * (1.0 - head * .22)
+	else: fwd = (fwd - n * fwd.dot(n) * 1.06).normalized(); vel = fwd * sp * (1.0 - head * head * .38); _off -= Vector3.ZERO
+	if head > .5 and head <= .9 and sp > 5.0: Sfx.play("bump", -10)
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	if manual and sp > 2.5: manual = 0; _bank()
 
@@ -285,7 +346,7 @@ func _manual_input() -> void:
 func _manual(dt: float, sp: float) -> void:
 	bal_t += dt; combo.grow(95 * dt * (1 + sp * .06))
 	if _balance(dt, inp.dir.y * manual, .50):
-		if sp > 2.0: bail()
+		if sp > 2.0: bail("hinten" if manual > 0 else "vorn")
 		else: manual = 0; _bank()
 	elif sp < 1.0: manual = 0; _bank()
 
@@ -294,7 +355,8 @@ func _balance(dt: float, input: float, k: float) -> bool:
 	if bal_lock:
 		if absf(input) < .3 or bal_t > .55: bal_lock = false
 		else: input = 0.0
-	var d := k * (.7 + bal_t * .17)
+	if has("Balance"): bal = lerpf(bal, 0.0, 1.0 - exp(-dt * 6.0)); bal_v = 0.0; return false
+	var d := k * (.7 + bal_t * .17 + minf(combo.items.size(), 14) * .035)
 	bal_v += (bal * 3.4 * d + sin(bal_t * 2.7 + bal_t * bal_t * .31) * .9 * d + input * 5.6) * dt; bal_v *= exp(-dt * 2.0); bal += bal_v * dt
 	return absf(bal) >= 1.0
 
@@ -321,9 +383,10 @@ func _spin_input(dt: float, axis: Vector3) -> void:
 	var a := -spin_v * dt; fwd = fwd.rotated(axis, a).normalized(); spin_acc += a
 
 func _air(dt: float) -> void:
-	air_t += dt; vel.y -= G * dt; stats.max_air = maxf(stats.max_air, air_t)
+	air_t += dt; vel.y -= G * dt * (.80 if has("Jump") and ghost <= 0 else 1.0); stats.max_air = maxf(stats.max_air, air_t)
 	_spin_input(dt, up); _tricks(dt)
 	up = up.slerp(Vector3.UP, 1.0 - exp(-dt * 4.0)).normalized(); fwd = (fwd - up * fwd.dot(up)).normalized()
+	if ghost > 0: ghost -= dt; position += vel * dt; return
 	if _try_grind(): return
 	var p1 := position + vel * dt; var h2 := Vector3(vel.x, 0, vel.z); var hv := h2.length()
 	if hv > .3:
@@ -333,7 +396,7 @@ func _air(dt: float) -> void:
 			elif inp.grind_held and vel.dot(w.normal) > -hv * .85 and hv > 3.0 and air_t > .08: _start_wall(w); return
 			else:
 				vel -= w.normal * vel.dot(w.normal) * 1.2; p1 = position + vel * dt
-				if hv > 9.5 and h2.normalized().dot(w.normal) < -.9: bail(); return
+				if hv > 10.5 and h2.normalized().dot(w.normal) < -.93: bail("vorn"); return
 		elif w and is_ramp(w) and w.normal.dot(vel) < 0 and w.normal.y < .5: _land(w); return
 	var h := ray(position + Vector3.UP * .45, p1 - Vector3.UP * .015)
 	if h and h.normal.dot(vel) < 0 and (h.normal.y > .25 or is_ramp(h)):
@@ -351,9 +414,10 @@ func _land(h: Dictionary) -> void:
 
 func _touch(d: Vector3, f: Vector3, n: Vector3, sp: float, imp: float) -> void:
 	var c := f.dot(d)
-	if _trick_open() or (absf(c) < LAND_COS and sp > 1.5): up = n; vel = d * sp; bail(); return
+	if _trick_open() or (absf(c) < LAND_COS and sp > 1.5): up = n; vel = d * sp + Vector3.DOWN * minf(imp, 5.0) * .2; bail("trick" if _trick_open() else "quer"); return
 	if c < 0: switch = not switch
 	if from_vert: sp = maxf(sp, 7.0)
+	if vent_v > 0: sp = vent_v; vent_v = 0
 	up = n; fwd = d; vel = d * sp; st = S.GROUND; land_t = 0; land_imp = clampf(imp / 9.0, .15, 1); steer = 0; spin_v = 0; pop_done = false; dir_lock = 0
 	var fresh := combo.items.size() > combo_from; var half := int(round(absf(spin_acc) / PI)); combo.spin(half, combo_from); clean = absf(c) > CLEAN_COS
 	if not clean and combo.active(): combo.grow(-combo.items[-1].pts * .3); event.emit("sloppy", null)
@@ -425,7 +489,7 @@ func _lip_near(r: float) -> Array:
 
 func _vert(dt: float) -> void:
 	air_t += dt; vel.y -= G_VERT * dt; stats.max_air = maxf(stats.max_air, air_t); _spin_input(dt, vert_n); _tricks(dt)
-	if not rail.closed and absf(rail_v) < 3.6 or rail.name == "Halfpipe":   # am Rampenende abbremsen statt rausfallen
+	if not rail.closed and absf(rail_v) < 3.6 or rail.name in ["Halfpipe", "Kanal"]:   # am Rampenende abbremsen statt rausfallen
 		if (rail_d < .9 and rail_v < 0) or (rail_d > rail.length - .9 and rail_v > 0): rail_v = 0
 	if not rail.closed and (rail_d + rail_v * dt < .1 or rail_d + rail_v * dt > rail.length - .1):
 		# seitlich raus: als normaler Sprung weiter
@@ -434,16 +498,19 @@ func _vert(dt: float) -> void:
 	if old.dot(vert_n) < .99999: fwd = Quaternion(old, vert_n) * fwd
 	up = vert_n; fwd = (fwd - up * fwd.dot(up)).normalized(); var t := rail.dir(rail_d); vel = t * rail_v + Vector3.UP * vel.y
 	position = Vector3(c.x + vert_n.x * .05, position.y + vel.y * dt, c.z + vert_n.z * .05)
+	if vel.y > 0:
+		var lid := ray(position + vert_n * .4, position + vert_n * .4 + Vector3.UP * (.55 + vel.y * dt))
+		if lid: vel.y *= -.05
 	if inp.grind_buf > 0 and rail_cool <= 0 and absf(position.y - c.y) < .9 and vel.y < 3.2 and air_t > .06:
 		if absf(fwd.dot(t)) > .72 and absf(rail_v) > 1.0: _start_grind(rail, rail_d); return
 		_start_lip(); return
 	if (inp.grind_buf > 0 or inp.grind_held) and rail_cool <= 0 and air_t > .05 and vel.y < 5.0 and _try_grind(true): return
 	if vel.y < 0 and position.y < c.y - .03:
 		var d := vel.normalized(); var sp := vel.length(); last_rail = ""; _touch(d, fwd, vert_n, sp, 2.5); 
-		if st == S.GROUND: surf = "ramp_wood" if rail.name == "Halfpipe" else "ramp_concrete"
+		if st == S.GROUND: surf = "ramp_wood" if rail.name in ["Halfpipe", "Kellerwand West", "Kellerwand Ost", "Dachboden-Quarter", "Traufe Süd", "Traufe Nord"] else "ramp_concrete"
 
 func _start_lip() -> void:
-	st = S.LIP; inp.grind_buf = 0; lip_name = Tricks.LIP[inp.dir8()]; bal = randf_range(-.1, .1); bal_v = 0; bal_t = 0; bal_lock = true; _spin_bank(); trick = {}; combo.add(lip_name, 400); stats.tricks += 1; var c := rail.at(rail_d); position = c + vert_n * .02; vel = Vector3.ZERO; Sfx.play("grind_hit"); event.emit("lip", rail)
+	st = S.LIP; inp.grind_buf = 0; lip_name = Tricks.LIP[inp.dir8()]; bal = randf_range(-.1, .1); bal_v = 0; bal_t = 0; bal_lock = true; _spin_bank(); trick = {}; combo.add(lip_name, 400 * combo.rail_factor(rail.group), false, rail.group); stats.tricks += 1; var c := rail.at(rail_d); position = c + vert_n * .02; vel = Vector3.ZERO; Sfx.play("grind_hit"); event.emit("lip", rail)
 	up = (vert_n * .22 + Vector3.UP).normalized(); fwd = rail.dir(rail_d) if lip_name == "Axle Stall" else vert_n; fwd = (fwd - up * fwd.dot(up)).normalized()
 	if lip_name != "Axle Stall": position += vert_n * .20
 
@@ -452,7 +519,7 @@ func _spin_bank() -> void:
 
 func _lip(dt: float) -> void:
 	bal_t += dt; combo.grow(260 * dt)
-	if _balance(dt, inp.dir.x, .5): bail(); return
+	if _balance(dt, inp.dir.x, .5): bail("seite"); return
 	if not inp.grind_held and bal_t > .35: _drop_in()
 
 func _drop_in() -> void:
@@ -473,7 +540,7 @@ func _try_grind(vert := false) -> bool:
 	_start_grind(best, bt); return true
 
 func _start_grind(r: Level.Rail, d: float) -> void:
-	if not trick.is_empty() and trick.get("dur", 0.0) > 0 and trick.dur < 50 and trick.t < trick.dur * .3: bail(); return
+	if not trick.is_empty() and trick.get("dur", 0.0) > 0 and trick.dur < 50 and trick.t < trick.dur * .3: bail("trick"); return
 	var t := r.dir(d); var hv := Vector3(vel.x, 0, vel.z); var along := vel.dot(t)
 	if absf(along) < .6: along = signf(fwd.dot(t) + .001) * hv.length() * .5
 	_spin_bank(); trick = {}; rail = r; rail_d = d; rail_sign = signf(along) if along != 0 else 1.0; rail_v = maxf(absf(along), maxf(hv.length() * .8, 3.6)); inp.grind_buf = 0
@@ -482,17 +549,20 @@ func _start_grind(r: Level.Rail, d: float) -> void:
 	elif grind_dir == 0 and absf(side) < .6: g = ["Boardslide", 175, 1.57 * signf(fwd.dot(right_of(t * rail_sign)) + .001) * -1, 0.0]
 	if side < -.6: switch = not switch
 	trick = {name = g[0], t = 0.0, dur = 0.0, grind = true, yaw = g[2], pitch = g[3], dark = sp != {}}
-	st = S.GRIND; up = Vector3.UP; fwd = t * rail_sign; bal = randf_range(-.09, .09); bal_v = 0; bal_lock = true; bal_t = maxf(0.0, bal_t * .35 if last_rail == r.name else 0.0); combo.add(g[0], g[1]); stats.tricks += 1; last_rail = r.name; position = r.at(d); launch_rail = true
+	st = S.GRIND; up = Vector3.UP; fwd = t * rail_sign; bal = randf_range(-.09, .09); bal_v = 0; bal_lock = true; bal_t = maxf(0.0, bal_t * .6 if last_rail == r.name else 0.0); grind_k = combo.rail_factor(r.group); combo.add(g[0], g[1] * grind_k, false, r.group); stats.tricks += 1; last_rail = r.name; grind_from = d; grind_len = 0.0; position = r.at(d); launch_rail = true
 	Sfx.play("grind_hit" if r.kind != "wood" else "land", 0, randf_range(.9, 1.1)); event.emit("grind", r)
 
+var grind_k := 1.0
+var grind_from := 0.0
+var grind_len := 0.0
 func right_of(d: Vector3) -> Vector3: return d.cross(Vector3.UP)
 
 func _grind(dt: float) -> void:
 	trick.t += dt; bal_t += dt; var t := rail.dir(rail_d) * rail_sign; rail_v += -t.y * G * .55 * dt; rail_v = maxf(rail_v - rail_v * .05 * dt, 1.2); rail_d += rail_sign * rail_v * dt; stats.grind_len += rail_v * dt
-	combo.grow((130 + rail_v * 12) * dt); vel = t * rail_v
+	grind_len += rail_v * dt; combo.grow((130 + rail_v * 12) * dt * grind_k * clampf(1.6 - grind_len / 45.0, .15, 1.0)); vel = t * rail_v; combo.wear(rail.group, dt)
 	if not rail.closed and (rail_d <= 0 or rail_d >= rail.length): position = rail.at(clampf(rail_d, 0, rail.length)); _leave_rail(.7, false); return
 	position = rail.at(rail_d); fwd = Vector3(t.x, t.y, t.z).normalized(); up = (Vector3.UP - fwd * fwd.y).normalized()
-	if _balance(dt, inp.dir.x, .46): bail(); return
+	if _balance(dt, inp.dir.x, .46): bail("seite"); return
 
 func _leave_rail(j: float, jump: bool) -> void:
 	var t := rail.dir(rail_d) * rail_sign; vel = t * rail_v; vel.y = maxf(vel.y, 0) + j
@@ -515,12 +585,14 @@ func _wall(dt: float) -> void:
 	if g and g.normal.y > .5: vel.y = 0; vel += wall_n * .8; position += wall_n * .3; _to_air()
 
 # ================================================================ Sturz
-func bail() -> void:
+func bail(how := "") -> void:
 	if st == S.BAIL: return
+	fall_v = vel; var hs := Vector2(vel.x, vel.z).length()
+	fall = how if how != "" else "vorn"
+	if fall in ["quer", "trick"]: fall = "laufen" if hs < 7.4 and absf(vel.y) < 4.5 and up.y > .9 and randf() < .55 else ("seite" if fall == "quer" else ["vorn", "hinten"].pick_random())
 	st = S.BAIL; bail_t = 0; combo.fail(); manual = 0; grace = -1; trick = {}; stats.bails += 1; Sfx.play("bail"); event.emit("bail", null)
 
-func get_up(p: Vector3) -> void:
-	p.x = clampf(p.x, -31.5, 71.5); var zm := 18.5 if p.x < 32.5 else 21.5; p.z = clampf(p.z, -zm, zm)
-	var h := ray(p + Vector3.UP * 1.0, p - Vector3.UP * 6); var q: Vector3 = h.position if h and h.normal.y > .5 else p; var d := Vector3(fwd.x, 0, fwd.z)
+func get_up(p: Vector3, d := Vector3.ZERO) -> void:
+	if d.length() < .2: d = Vector3(fwd.x, 0, fwd.z)
 	if d.length() < .2: d = Vector3.RIGHT
-	spawn(q, d); vel = d.normalized() * 1.0
+	spawn(p, d); vel = d.normalized() * 1.2

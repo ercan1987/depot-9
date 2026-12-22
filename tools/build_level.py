@@ -1,16 +1,16 @@
 import numpy as np, math, json, sys, os
 from geo import *
 rng=np.random.default_rng(9)
-L=Lvl(); X0,X1,Z=-32.,32.,19.
+L=Lvl(); K=X(L); X0,X1,Z=-32.,32.,19.
+# ---- Ebenen: Keller, Halle, Galerie, Dachboden, Dach
+CY,CC,GY,AY,RY=-5.2,-1.5,5.0,8.35,13.35
+HRA=(-24.5,-10.,14.9,18.3); HPI=(1.5,6.5,-12.4,-9.2); HLI=(1.,5.,-18.9,-15.1); HYA=(38.5,52.5,-18.3,-15.3); HOLES=[HRA,HPI,HLI]
 ry=lambda z:13-5*abs(z)/19
 # ================= HALLE: Boden mit versenktem Becken
 PX0,PX1,PZ,PD,PB=13.,25.,5.,1.0,2.6
 FD=18
-L.flat(-30.2,PX0,-13.5,Z,0,'floor',dens=FD)
-L.flat(-30.2,-26,-Z,-13.5,0,'floor',dens=FD)
-L.flat(0,PX0,-Z,-13.5,0,'floor',dens=FD)
-L.flat(PX0,PX1,-Z,-PZ,0,'floor',dens=FD); L.flat(PX0,PX1,PZ,Z,0,'floor',dens=FD)
-L.flat(PX1,32.5,-Z,Z,0,'floor',dens=FD)
+K.floor(-30.2,PX0,-13.5,Z,0,'floor',HOLES,dens=FD); K.floor(-30.2,-26,-Z,-13.5,0,'floor',dens=FD); K.floor(0,PX0,-Z,-13.5,0,'floor',HOLES,dens=FD)
+K.floor(PX0,PX1,-Z,-PZ,0,'floor',dens=FD); K.floor(PX0,PX1,PZ,Z,0,'floor',dens=FD); K.floor(PX1,32.5,-Z,Z,0,'floor',dens=FD)
 a,b,c,d=PX0+PB,PX1-PB,-PZ+PB,PZ-PB
 L.flat(a,b,c,d,-PD,'concrete',dens=FD)
 L.quad((PX0,0,PZ),(PX1,0,PZ),(b,-PD,d),(a,-PD,d),'concrete',dens=FD)
@@ -55,18 +55,20 @@ def gable(xw,inn,gate):
     for s in((-Z,-4),(4,Z)): face(s[0],s[1],0,c(.9),'concwall'); face(s[0],s[1],.9,ry)
     if gate: face(-4,4,4.5,c(6))
     else: face(-4,4,0,c(6))
-    face(-4,0,10,ry); face(0,4,10,ry)
+    tp=11.2 if gate else 10.
+    face(-4,0,tp,ry); face(0,4,tp,ry)
     xx=sorted((xw,o)); m=(xw+o)/2
-    ops=[(6,10)]+([(0,4.5)] if gate else [])
+    ops=[(6,tp)]+([(0,4.5)] if gate else [])
     for y0,y1 in ops:
         if y0>0: L.quad((xx[0],y0,-4),(xx[0],y0,4),(xx[1],y0,4),(xx[1],y0,-4),'concwall',dens=8)
         L.quad((xx[0],y1,-4),(xx[1],y1,-4),(xx[1],y1,4),(xx[0],y1,4),'concwall',dens=6)
         L.quad((xx[0],y0,-4),(xx[1],y0,-4),(xx[1],y1,-4),(xx[0],y1,-4),'brick',dens=7)
         L.quad((xx[1],y0,4),(xx[0],y0,4),(xx[0],y1,4),(xx[1],y1,4),'brick',dens=7)
     for k in range(9):
-        zz=-4+k; w=.1 if k%2==0 else .05; L.box(m-.04,m+.04,6,10,zz-w/2,zz+w/2,'girder',skip='tb',dens=4,solid=False)
-    for k in range(6):
-        yy=6+k*.8; L.box(m-.035,m+.035,yy-.03,yy+.03,-4,4,'girder',skip='ns',dens=4,solid=False)
+        zz=-4+k; w=.1 if k%2==0 else .05; L.box(m-.04,m+.04,6,(AY-.1 if gate and -3.2<zz<.8 else tp),zz-w/2,zz+w/2,'girder',skip='tb',dens=4,solid=False)
+    for k in range(6 if not gate else 7):
+        yy=6+k*(.8 if not gate else (tp-6)/6)
+        for zc0,zc1 in(((-4,4),) if not gate or yy<AY-.05 or yy>tp-.1 else ((-4,-3.),(1.,4))): L.box(m-.035,m+.035,yy-.03,yy+.03,zc0,zc1,'girder',skip='ns',dens=4,solid=False)
     if gate:
         for s in(-1,1): L.box(xw-.12,xw+.0,0,4.6,s*4-.16,s*4+.16,'girder',skip='b',dens=8)
         L.box(xw-.35,xw,4.5,5.1,-4.2,4.2,'steel',dens=8)
@@ -74,22 +76,30 @@ gable(X0,1,False); gable(X1,-1,True)
 # ================= Dach
 for s in(-1,1):
     for z0,z1 in((0,4.2),(10.5,19.8)):
-        for x0,x1 in((X0-.6,0),(0,X1+.6)):
-            p=[(x0,ry(z0),s*z0),(x1,ry(z0),s*z0),(x1,ry(z1),s*z1),(x0,ry(z1),s*z1)]
-            if s<0: p=[p[1],p[0],p[3],p[2]]
-            q=[(a,b+.16,c) for a,b,c in p]
-            L.quad(*p,'planks',dens=5,solid=False,uvrot=True); L.quad(*[q[i] for i in(1,0,3,2)],'roof',dens=3,solid=False)
+        for hx0,hx1,hz0,hz1 in holes(X0-.6,X1+.6,z0,z1,[(HLI[0],HLI[1],-HLI[3],-HLI[2])] if s<0 else []):
+            nx=max(1,math.ceil((hx1-hx0)/16.))
+            for k in range(nx):
+                x0,x1=hx0+(hx1-hx0)*k/nx,hx0+(hx1-hx0)*(k+1)/nx; p=[(x0,ry(hz0),s*hz0),(x1,ry(hz0),s*hz0),(x1,ry(hz1),s*hz1),(x0,ry(hz1),s*hz1)]
+                L.grp=0; K.q(*p,(0,-1,0),'planks',dens=5,uvrot=True); L.grp=1; K.q(*[(a,b+.16,c) for a,b,c in p],(0,1,0),'roof',dens=9); L.grp=0
     # Oberlichtband
     for i in range(65):
         x=X0+i; w=.12 if i%8==0 else .05
-        L.beam((x,ry(4.2)+.05,s*4.2),(x,ry(10.5)+.05,s*10.5),w,.09,'girder',dens=3,solid=False)
-    for z in(4.2,6.3,8.4,10.5): L.beam((X0,ry(z),s*z),(X1,ry(z),s*z),.1,.16,'girder',dens=3,solid=False)
+        za=8.4 if s>0 and i in(47,48) else 4.2; L.beam((x,ry(za)+.05,s*za),(x,ry(10.5)+.05,s*10.5),w,.09,'girder',dens=3,solid=False)
+    for z in(4.2,6.3,8.4,10.5):
+        for xa,xb in(((X0,14.),(17.,X1)) if s>0 and z==6.3 else ((X0,X1),)): L.beam((xa,ry(z),s*z),(xb,ry(z),s*z),.1,.16,'girder',dens=3,solid=False)
     for i in range(64):
         for k in range(3):
             if rng.random()<.13:
+                if s>0 and 13<X0+i<18 and k<2: continue
                 z0,z1=4.2+k*2.1,6.3+k*2.1; x0=X0+i; p=[(x0,ry(z0)+.12,s*z0),(x0+1,ry(z0)+.12,s*z0),(x0+1,ry(z1)+.12,s*z1),(x0,ry(z1)+.12,s*z1)]
                 if s<0: p=[p[1],p[0],p[3],p[2]]
                 L.quad(*p,'roof',dens=4,solid=False); L.quad(*[(a,b+.03,c) for a,b,c in(p[1],p[0],p[3],p[2])],'roof',dens=3,solid=False)
+                for e in range(4):
+                    u,v=p[e],p[(e+1)%4]; mm=[(u[0]+v[0])/2-(x0+.5),0,(u[2]+v[2])/2-s*(z0+z1)/2]; K.q(u,v,(v[0],v[1]+.03,v[2]),(u[0],u[1]+.03,u[2]),mm,'roof',dens=2,solid=False)
+for s in(-1,1):
+    for hx0,hx1,hz0,hz1 in holes(X0-.6,X1+.6,4.2,10.5,[(14.,17.,4.2,8.4)] if s>0 else []):
+        p=[(hx0,ry(hz0)+.16,s*hz0),(hx1,ry(hz0)+.16,s*hz0),(hx1,ry(hz1)+.16,s*hz1),(hx0,ry(hz1)+.16,s*hz1)]
+        K.q(*p,(0,1,0),'glass',vis=False,light=False,surf='glass'); K.q(*[(a,b-.1,c) for a,b,c in p],(0,-1,0),'glass',vis=False,light=False,surf='glass')
 for x in(X0-.62,X1+.62):
     for s in(-1,1): L.beam((x,ry(19.8)+.06,s*19.8),(x,ry(0)+.06,0),.06,.34,'planks',dens=4,solid=False,caps=True)
 # Binder
@@ -97,13 +107,13 @@ for i in range(1,8):
     x=X0+i*8; g=dict(dens=5,solid=False); r=lambda z:ry(z)-.22
     L.beam((x,8,-Z),(x,8,Z),.22,.24,'girder',**g)
     for s in(-1,1):
-        L.beam((x,r(19),s*19),(x,r(0),0),.2,.22,'girder',**g)
-        zs=[0,4.75,9.5,14.25,19]
-        for k in range(4):
-            if k: L.beam((x,8,s*zs[k]),(x,r(zs[k]),s*zs[k]),.12,.12,'girder',**g)
-            L.beam((x,8,s*zs[k]),(x,r(zs[k+1]),s*zs[k+1]),.1,.1,'girder',**g) if k<3 else None
-    L.beam((x,8,0),(x,r(0),0),.14,.14,'girder',**g)
-for z in(-14.25,14.25,0): L.beam((X0,8.18,z),(X1,8.18,z),.14,.14,'girder',dens=3,solid=False)
+        L.beam((x,r(19),s*19),(x,r(0),0),.2,.22,'girder',**g); zs=[6.35,10.6,14.8,19] if s<0 else [1.7,6.2,10.5,14.8,19]
+        for k in range(len(zs)-1):
+            L.beam((x,8,s*zs[k]),(x,r(zs[k]),s*zs[k]),.12,.12,'girder',**g)
+            if k<len(zs)-2: L.beam((x,8,s*zs[k]),(x,r(zs[k+1]),s*zs[k+1]),.1,.1,'girder',**g)
+    L.beam((x,11.25,-6.4),(x,11.25,6.4),.12,.16,'girder',**g)
+for z in(-14.25,14.25):
+    for xa,xb in(((X0,-21.6),(-18.4,18.4),(21.6,X1)) if z<0 else ((X0,X1),)): L.beam((xa,8.18,z),(xb,8.18,z),.14,.14,'girder',dens=3,solid=False)
 # ================= Roll-in (Start) und Quarterpipes West
 n=22; t=np.linspace(0,1,n); yy=3*(1-(t*t*(3-2*t))); xx=-28+7.5*t
 P=np.array([[(x,y,6),(x,y,-6)] for x,y in zip(xx,yy)]); L.patch(P,'plywood',dens=16,uvrot=True)
@@ -175,7 +185,7 @@ for z,y in((-18.7,7.6),(-18.4,7.25)): L.tube([(X0,y,z),(X1,y,z)],.09,'rust' if z
 # ================= Gleis + Flachwagen
 def track(x0,x1,zc,y=0.0):
     for s in(-1,1): L.box(x0,x1,y,y+.012,zc+s*.7175-.035,zc+s*.7175+.035,'steel',skip='b',dens=5,solid=False)
-track(3.,27.5,-15.6)
+track(6.2,27.5,-15.6)
 def wheels(x,zc,r=.42):
     for s in(-1,1):
         z=zc+s*.72; an=np.linspace(0,2*np.pi,25)
@@ -221,7 +231,7 @@ def crane(x0,x1,y0,y1,z,name):
         if x0+.4<x<x1-.4:
             y=y0+(y1-y0)*(x-x0)/(x1-x0)
             for s in(-1,1): L.tube([(x,y-.29,z+s*.13),(x,8,z+s*.13)],.016,'steel',seg=6,dens=6)
-crane(-29.6,-6.2,3.55,3.1,13.4,'Kranbahn West'); crane(6.2,29.6,3.1,3.55,14.6,'Kranbahn Ost')
+crane(-29.6,-6.2,3.55,3.1,13.4,'Kranbahn West'); crane(6.2,29.6,3.1,3.55,14.4,'Kranbahn Ost')
 # ================= Street-Elemente in der Halle
 ledge(-19,-12,7.2,8.0,0,.5,'Betonbank Süd'); ledge(-19,-12,-9.6,-8.8,0,.5,'Betonbank Nord')
 handrail([(-4,.52,7.4),(4.2,.52,7.4)],'Flatbar',[((-3.7,.52,7.4),0),((.1,.52,7.4),0),((3.9,.52,7.4),0)])
@@ -232,8 +242,8 @@ handrail([(12.5,.5,-8.6),(20.5,.5,-8.6)],'Flatbar Ost',[((12.8,.5,-8.6),0),((16.
 YX0,YX1,YZ=32.5,72.,22.; YD=9
 pcx,pcz,phx,phz,prc,pR,pDp=50.,-7.,9.,6.,3.9,2.4,2.7
 hx0,hx1,hzz0,hzz1=39.,61.,-15.,1.
-L.flat(YX0,hx0,-YZ,YZ,0,'asphalt',dens=YD); L.flat(hx1,YX1,-YZ,YZ,0,'asphalt',dens=YD)
-L.flat(hx0,hx1,-YZ,hzz0,0,'asphalt',dens=YD); L.flat(hx0,hx1,hzz1,YZ,0,'asphalt',dens=YD)
+K.floor(YX0,hx0,-YZ,YZ,0,'asphalt',[HYA],dens=YD,split=30); L.flat(hx1,YX1,-YZ,YZ,0,'asphalt',dens=YD)
+K.floor(hx0,hx1,-YZ,hzz0,0,'asphalt',[HYA],dens=YD,split=30); L.flat(hx0,hx1,hzz1,YZ,0,'asphalt',dens=YD)
 def outline(off,cs=12,ss=6):
     # abgerundetes Rechteck gegen den Uhrzeigersinn (von oben gesehen, z nach unten) + Normalen nach innen
     ix,iz=phx-prc,phz-prc; r=prc-off; pts=[];out=[]
@@ -320,6 +330,7 @@ for i in range(6): L.rail('Betonleitwand',[(42.02+i*1.56,.84,-19.2),(43.5+i*1.56
 L.rail('Betonleitwand',[(42.,.85,-19.2),(51.3,.85,-19.2)],'ledge')
 L.box(42,51.3,0,.8,-19.42,-18.98,'concwall',vis=False,light=False,skip='b')
 ledge(62.6,66.4,8.5,9.4,0,.48,'Hofbank')
+exec(open('level_ext.py').read())
 # ================= Decals (Farbe auf Boden/Wand)
 def decal(name,a,b,c,d,dens=12): L.quad(a,b,c,d,'decal_'+name,uv=np.array([[(0,0),(0,1)],[(1,0),(1,1)]],float),solid=False,dens=dens)
 def wd_n(name,x,y,w,h,z=-Z+.02): decal(name,(x,y,z),(x+w,y,z),(x+w,y+h,z),(x,y+h,z))
@@ -331,13 +342,14 @@ wd_w('depot',0,3.35,7.4,2.3); wd_n('graf1',4.4,1.0,5.2,2.2); wd_n('graf2',14,1.6
 wd_e('neun',-12,4.2,4.6,3.2); wd_e('graf2',12,4.0,5.6,1.8); fl('haz',12.35,12.95,-5,5); fl('haz',25.05,25.65,-5,5); fl('pfeil',-17.5,-12.5,-1.4,1.4); fl('oel',9.8,12.6,4,7); fl('oel',-24,-20.6,8,11.4); fl('oel',2,4.4,-9,-6.4); fl('zahl',26.2,30.8,-2.2,2.2)
 decal('graf5',(46,.9,-YZ+.02),(54,.9,-YZ+.02),(54,3.1,-YZ+.02),(46,3.1,-YZ+.02),dens=8); decal('graf1',(YX1-.02,.8,16),(YX1-.02,.8,21),(YX1-.02,3.0,21),(YX1-.02,3.0,16),dens=8)
 decal('graf4',(52,.35,10.86),(47,.35,10.86),(47,2.35,10.86),(52,2.35,10.86),dens=8) if False else decal('graf4',(47,.4,10.87),(52,.4,10.87),(52,2.4,10.87),(47,2.4,10.87),dens=8)
+L.grp=1; exec(open('decal_ext.py').read()); L.grp=0
 # ================= Spielobjekte
 B=lambda *a:[list(a[:3]),list(a[3:])]
 game=dict(start=dict(pos=[-30,3,0],dir=[1,0,0]),yard_start=dict(pos=[36,0,2],dir=[1,0,0]),
  letters=[['D',[-6.25,4.0,13.4]],['E',[-14,1.95,-13.5]],['P',[0,3.1,0]],['O',[29.6,5.6,-11]],['T',[50,2.0,-12.8]]],
  tape=[53,4.7,17.6],
  cash=[[-16,1.2,7.6],[-16,1.2,-9.2],[0,1.3,7.4],[17,1.4,-14.2],[21,1.4,-14.2],[-29.8,4.6,11],[-29.8,4.6,-12],[19,1.4,0],[-5.4,4.2,15.5],[5.4,4.2,12],[29.8,4.8,12],[-11,3.2,-18.4],[-1.3,1.9,-16.3],[18,3.9,14.6],[-18,3.9,13.4],[49,3.4,10.84],[41,1.6,-9.5],[59,1.8,-4.5],[67.6,4.2,-4],[46.5,1.5,-19.2],[64.5,1.2,8.9],[70.6,3.4,2]],
- crates=[[-19.6,1.15,-17.6],[-8.2,1.15,-14.6],[25.6,0,-17.2],[24.6,0,16.8],[-22.6,0,16.6]],
+ crates=[[-19.6,1.15,-17.6],[-8.2,1.15,-14.6],[25.6,0,-17.2],[25.6,0,12.4],[-25.6,0,13.2]],
  gate=dict(x=32.25,z0=-4,z1=4,h=4.5),
  gaps=[dict(name='Torsprung',pts=1000,a=B(28,2,-14,32,9,-5),b=B(28,2,5,32,9,14),both=True),
   dict(name='Beckensprung',pts=500,a=B(9,-1.2,-6,16,3,6),b=B(22.4,-1.2,-6,29,4,6),both=True),
@@ -350,12 +362,14 @@ game=dict(start=dict(pos=[-30,3,0],dir=[1,0,0]),yard_start=dict(pos=[36,0,2],dir
   dict(name='Zugdach',pts=1000,a=B(37,.8,16,42.5,5,19),b=B(43,2.8,16,53,5,19),both=False),
   dict(name='Kupplungssprung',pts=800,a=B(49,2.8,16,52.8,6,19),b=B(53.2,2.8,16,58,6,19),both=False),
   dict(name='Bowl-Transfer',pts=900,a=B(40,-3,-14,47,2,0),b=B(53,-3,-14,60,2,0),both=True)])
+exec(open('game_ext.py').read())
 if __name__=='__main__':
-    SIZE=2048; pack(L,SIZE)
+    pack(L,2048,0); pack(L,2048,1)
     os.makedirs('lvl',exist_ok=True)
     # Für Blender + Godot: gemeinsames Rohformat
     np.savez_compressed('lvl/patches.npz',n=len(L.p),**{f'P{i}':p['P'] for i,p in enumerate(L.p)},**{f'u{i}':p['uv'] for i,p in enumerate(L.p)},**{f'l{i}':p.get('uv2',np.zeros(p['P'].shape[:2]+(2,))) for i,p in enumerate(L.p)})
-    json.dump([dict(mat=p['mat'],vis=bool(p['vis'])) for p in L.p],open('lvl/patches.json','w'))
+    zone=lambda p:'k' if p['grp']==1 and p['P'][...,1].max()<1.0 and abs(p['P'][...,1].min()+.02)>.004 else 'a'
+    json.dump([dict(mat=p['mat'],vis=bool(p['vis']),grp=p['grp'],zone=zone(p)) for p in L.p],open('lvl/patches.json','w'))
     by={}
     for s,T in L.col: by.setdefault(s,[]).append(T)
     cj={}

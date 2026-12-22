@@ -35,10 +35,6 @@
   "arm": "power_box_01_arm_1k.jpg",
   "nor": "power_box_01_nor_gl_1k.jpg"
  },
- "cardboard_box_01": {
-  "diff": "cardboard_box_01_diff_1k.jpg",
-  "nor": "cardboard_box_01_nor_gl_1k.jpg"
- },
  "cement_bag": {
   "diff": "cement_bag_diff_1k.jpg",
   "nor": "cement_bag_nor_gl_1k.jpg"
@@ -130,5 +126,28 @@
   "diff": "street_lamp_01_diff_1k.jpg",
   "arm": "street_lamp_01_arm_1k.jpg",
   "nor": "street_lamp_01_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_body": {
+  "diff": "korean_fire_extinguisher_01_body_diff_1k.jpg",
+  "arm": "korean_fire_extinguisher_01_body_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_body_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_glass": {
+  "diff": "korean_fire_extinguisher_01_glass_diff_1k.jpg",
+  "arm": "korean_fire_extinguisher_01_glass_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_glass_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_paper": {
+  "arm": "korean_fire_extinguisher_01_paper_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_paper_nor_gl_1k.jpg"
+ },
+ "wooden_crate_02": {
+  "diff": "wooden_crate_02_diff_1k.jpg",
+  "arm": "wooden_crate_02_arm_1k.jpg",
+  "nor": "wooden_crate_02_nor_gl_1k.jpg"
+ },
+ "cardboard_box_01": {
+  "diff": "cardboard_box_01_diff_1k.jpg",
+  "nor": "cardboard_box_01_nor_gl_1k.jpg"
  }
 }

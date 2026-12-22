@@ -64,6 +64,14 @@ pano_yard={
 "type": "sampler2D",
 "value": "res://assets/pano_yard.png"
 }
+pano_cellar={
+"type": "sampler2D",
+"value": "res://assets/pano_cellar.png"
+}
+pano_roof={
+"type": "sampler2D",
+"value": "res://assets/pano_roof.png"
+}
 amb_px={
 "type": "vec3",
 "value": Vector3(0.05, 0.05, 0.05)
