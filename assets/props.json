@@ -1,0 +1,134 @@
+{
+ "hanging_industrial_lamp": {
+  "diff": "hanging_industrial_lamp_diff_1k.jpg",
+  "arm": "hanging_industrial_lamp_arm_1k.jpg",
+  "nor": "hanging_industrial_lamp_nor_gl_1k.jpg"
+ },
+ "hanging_industrial_lamp_glass": {
+  "nor": "hanging_industrial_lamp_glass_nor_gl_1k.jpg"
+ },
+ "Barrel_01": {
+  "diff": "Barrel_01_explosive_diff_1k.jpg",
+  "nor": "Barrel_01_explosive_nor_gl_1k.jpg"
+ },
+ "barrel_03": {
+  "diff": "barrel_03_diff_1k.jpg",
+  "arm": "barrel_03_arm_1k.jpg",
+  "nor": "barrel_03_nor_gl_1k.jpg"
+ },
+ "military_crate_m_01": {
+  "diff": "old_military_crate_diff_1k.jpg",
+  "arm": "old_military_crate_arm_1k.jpg",
+  "nor": "old_military_crate_nor_gl_1k.jpg"
+ },
+ "old_tyre": {
+  "diff": "old_tyre_diff_1k.jpg",
+  "nor": "old_tyre_nor_gl_1k.jpg"
+ },
+ "utility_box_01": {
+  "diff": "utility_box_01_diff_1k.jpg",
+  "arm": "utility_box_01_arm_1k.jpg",
+  "nor": "utility_box_01_nor_gl_1k.jpg"
+ },
+ "power_box_01": {
+  "diff": "power_box_01_diff_1k.jpg",
+  "arm": "power_box_01_arm_1k.jpg",
+  "nor": "power_box_01_nor_gl_1k.jpg"
+ },
+ "cardboard_box_01": {
+  "diff": "cardboard_box_01_diff_1k.jpg",
+  "nor": "cardboard_box_01_nor_gl_1k.jpg"
+ },
+ "cement_bag": {
+  "diff": "cement_bag_diff_1k.jpg",
+  "nor": "cement_bag_nor_gl_1k.jpg"
+ },
+ "metal_trash_can_rust": {
+  "diff": "metal_trash_can_rust_diff_1k.jpg",
+  "arm": "metal_trash_can_rust_arm_1k.jpg",
+  "nor": "metal_trash_can_rust_nor_gl_1k.jpg"
+ },
+ "metal_trash_can_rust_001": {
+  "diff": "metal_trash_can_rust_diff_1k.jpg",
+  "arm": "metal_trash_can_rust_arm_1k.jpg",
+  "nor": "metal_trash_can_rust_nor_gl_1k.jpg"
+ },
+ "plastic_crate_01": {
+  "diff": "plastic_crate_01_diff_1k.jpg",
+  "arm": "plastic_crate_01_arm_1k.jpg",
+  "nor": "plastic_crate_01_nor_gl_1k.jpg"
+ },
+ "spray_paint_bottles": {
+  "diff": "spray_paint_bottles_diff_1k.jpg",
+  "arm": "spray_paint_bottles_arm_1k.jpg",
+  "nor": "spray_paint_bottles_nor_gl_1k.jpg"
+ },
+ "spray_paint_bottles_dirty": {
+  "diff": "spray_paint_bottles_dirty_diff_1k.jpg",
+  "arm": "spray_paint_bottles_dirty_arm_1k.jpg",
+  "nor": "spray_paint_bottles_dirty_nor_gl_1k.jpg"
+ },
+ "trashbag": {
+  "diff": "trashbag_diff_1k.jpg",
+  "nor": "trashbag_nor_gl_1k.jpg"
+ },
+ "overhead_crane_trim": {
+  "diff": "overhead_crane_trim_diff_1k.jpg",
+  "arm": "overhead_crane_trim_arm_1k.jpg",
+  "nor": "overhead_crane_trim_nor_gl_1k.jpg"
+ },
+ "overhead_crane": {
+  "diff": "overhead_crane_diff_1k.jpg",
+  "arm": "overhead_crane_arm_1k.jpg",
+  "nor": "overhead_crane_nor_gl_1k.jpg"
+ },
+ "concrete_road_barrier": {
+  "diff": "concrete_road_barrier_diff_1k.jpg",
+  "nor": "concrete_road_barrier_nor_gl_1k.jpg"
+ },
+ "covered_car_001": {
+  "diff": "covered_car_diff_1k.jpg",
+  "arm": "covered_car_arm_1k.jpg",
+  "nor": "covered_car_nor_gl_1k.jpg"
+ },
+ "covered_car": {
+  "diff": "covered_car_diff_1k.jpg",
+  "arm": "covered_car_arm_1k.jpg",
+  "nor": "covered_car_nor_gl_1k.jpg"
+ },
+ "rollershutter_door_graffiti": {
+  "diff": "rollershutter_door_graffiti_diff_1k.jpg",
+  "arm": "rollershutter_door_arm_1k.jpg",
+  "nor": "rollershutter_door_nor_gl_1k.jpg"
+ },
+ "rollershutter_door": {
+  "diff": "rollershutter_door_diff_1k.jpg",
+  "arm": "rollershutter_door_arm_1k.jpg",
+  "nor": "rollershutter_door_nor_gl_1k.jpg"
+ },
+ "modular_fire_escape_01": {
+  "diff": "modular_fire_escape_01_diff_1k.jpg",
+  "arm": "modular_fire_escape_01_arm_1k.jpg",
+  "nor": "modular_fire_escape_01_nor_gl_1k.jpg"
+ },
+ "modular_fire_escape_02": {
+  "diff": "modular_fire_escape_02_diff_1k.jpg",
+  "arm": "modular_fire_escape_02_arm_1k.jpg",
+  "nor": "modular_fire_escape_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_01": {
+  "diff": "street_lamp_01_diff_1k.jpg",
+  "arm": "street_lamp_01_arm_1k.jpg",
+  "nor": "street_lamp_01_nor_gl_1k.jpg"
+ },
+ "street_lamp_01_glass": {
+  "diff": "street_lamp_01_diff_1k.jpg",
+  "arm": "street_lamp_01_arm_1k.jpg",
+  "nor": "street_lamp_01_nor_gl_1k.jpg"
+ },
+ "street_lamp_01_bulb": {
+  "diff": "street_lamp_01_diff_1k.jpg",
+  "arm": "street_lamp_01_arm_1k.jpg",
+  "nor": "street_lamp_01_nor_gl_1k.jpg"
+ }
+}

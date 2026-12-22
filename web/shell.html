@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Depot 9</title>
+<meta name="claude:search" content="Depot 9 ist ein 3D-Skateboardspiel für den Browser: Eine Skaterin oder ein Skater fährt durch eine alte, sonnendurchflutete Lokhalle mit Quarterpipes, Halfpipe, Funbox, Rails und einem Hof mit Bowl. Man macht Flips, Grabs, Grinds und Manuals, baut Combos im 2-Minuten-Run und erfüllt zehn Ziele. Arcade-Skaten im Stil der Klassiker um das Jahr 2000, fotorealistischer Look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#0d0b0a;color:#f2e8cc;overflow:hidden;touch-action:none;font:18px/1.4 "Barlow Condensed",system-ui,sans-serif}
+#canvas{display:block;width:100%;height:100%;outline:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:7vmin;box-sizing:border-box;background:linear-gradient(115deg,#0d0b0a 38%,#3a2413 62%,#b3622a 63%,#e08a3c 70%,#5b3216 71%,#120d0a 100%);transition:opacity .6s}
+#load h1{font:400 clamp(64px,17vmin,170px)/.95 Impact,"Anton","Arial Narrow",sans-serif;margin:0;letter-spacing:.01em}
+#load p{margin:.6em 0 1.1em;font-size:clamp(17px,2.6vmin,24px);max-width:34em}
+#track{height:10px;background:#ffffff22;max-width:520px;width:100%}
+#fill{height:100%;width:0;background:#ff8c29;transition:width .15s}
+#stat{margin-top:.5em;min-height:1.4em}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Dieser Browser unterstützt kein Canvas.</canvas>
+<div id="load"><h1>DEPOT 9</h1><p>Skaten in der alten Lokhalle. Tastatur, Gamepad oder Touch.</p><div id="track"><div id="fill"></div></div><div id="stat">Lädt …</div></div>
+<script src="$GODOT_URL"></script>
+<script>
+{
+const cfg = $GODOT_CONFIG, el = id => document.getElementById(id), stat = el('stat');
+const total = Object.values(cfg.fileSizes || {}).reduce((a, b) => a + b, 0) || 53e6;
+const fail = m => { stat.textContent = 'Start nicht möglich: ' + (m && m.message || m); console.error(m); };
+const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+if (missing.length) fail('Dem Browser fehlt ' + missing.join(', '));
+else new Engine(cfg).startGame({ onProgress: c => {
+	const p = Math.min(1, c / total); el('fill').style.width = p * 100 + '%';
+	stat.textContent = p < 1 ? 'Lädt … ' + Math.round(c / 1048576) + ' von ' + Math.round(total / 1048576) + ' MB' : 'Halle wird aufgeschlossen …';
+} }).then(() => { const l = el('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 650); el('canvas').focus(); }, fail);
+addEventListener('pointerdown', () => el('canvas').focus());
+addEventListener('keydown', e => { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+}
+</script>
+</body>
+</html>

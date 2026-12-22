@@ -1,0 +1,64 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/depot.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/cam.gd" id="3"]
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sky.jpg" id="5"]
+
+[sub_resource type="ShaderMaterial" id="m"]
+shader = ExtResource("4")
+shader_parameter/pano = ExtResource("5")
+shader_parameter/yaw = -0.2148
+shader_parameter/gain = 1.75
+
+[sub_resource type="Sky" id="s"]
+sky_material = SubResource("m")
+process_mode = 1
+radiance_size = 0
+
+[sub_resource type="Environment" id="e"]
+background_mode = 2
+sky = SubResource("s")
+ambient_light_source = 1
+ambient_light_energy = 0.0
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 2.2
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 1.05
+glow_bloom = 0.02
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_light_color = Color(0.62, 0.55, 0.46, 1)
+fog_light_energy = 0.28
+fog_density = 0.0045
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.04
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Level" parent="." instance=ExtResource("2")]
+
+[node name="Env" type="WorldEnvironment" parent="."]
+environment = SubResource("e")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+light_color = Color(1, 1, 1, 1)
+light_energy = 1.0
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 0.6
+shadow_blur = 1.4
+directional_shadow_mode = 0
+directional_shadow_max_distance = 22.0
+
+[node name="Cam" type="Camera3D" parent="."]
+near = 0.12
+far = 400.0
+fov = 68.0
+script = ExtResource("3")
