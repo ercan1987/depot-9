@@ -25,3 +25,16 @@ vec3 env_sample(vec3 p, vec3 r, float rough) {
 	if (p.x < 32.3) { vec3 d = normalize(box_fix(p, r, vec3(-32.0, 0.0, -19.0), vec3(32.0, 11.0, 19.0), vec3(0.0, 3.0, 5.6))); e = textureLod(pano_hall, dir_uv(d), lod).rgb; return e * e * 4.0; }
 	e = textureLod(pano_yard, dir_uv(r), lod).rgb; return e * e * 8.0;
 }
+// Schatten des Skaters: eigene kleine Tiefenkarte entlang der Sonne statt Echtzeitlicht (spart den zweiten Zeichendurchgang)
+global uniform sampler2D sh_map : filter_nearest, repeat_disable, hint_default_white;
+global uniform vec3 sh_c; global uniform vec3 sh_x; global uniform vec3 sh_y;
+global uniform float gate_glow;
+const float SH_SIZE = 5.0; const float SH_DEEP = 5.0;
+float skater_shadow(vec3 p, float bias) {
+	vec3 d = p - sh_c; float z = 0.5 - dot(d, sun_dir) / SH_DEEP; vec2 q = vec2(dot(d, sh_x), -dot(d, sh_y)) / SH_SIZE;
+	if (abs(q.x) > 0.49 || abs(q.y) > 0.49 || z < 0.0) return 1.0;
+	float rad = 0.0022 + clamp(z - 0.5, 0.0, 1.5) * 0.013; float s = 0.0; z -= bias / SH_DEEP;
+	for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 12.0) * rad; float t = textureLod(sh_map, q + 0.5 + o, 0.0).r; s += t > 0.99 || t > z ? 1.0 : 0.0; }
+	return s / 12.0;
+}
+vec3 gate_light(vec3 p, vec3 n) { if (gate_glow <= 0.0) return vec3(0.0); vec3 d = vec3(31.0, 2.6, 0.0) - p; float r = length(d); float f = clamp(1.0 - pow(r / 13.0, 4.0), 0.0, 1.0); return vec3(0.85, 0.93, 1.0) * gate_glow * f * f / max(r, 0.5) * clamp(dot(n, d / r), 0.0, 1.0); }

@@ -4,7 +4,6 @@ extends Node3D
 const RUN := 180.0
 @onready var level: Level = $Level
 @onready var cam: ChaseCam = $Cam
-@onready var sun: DirectionalLight3D = $Sun
 @onready var env: WorldEnvironment = $Env
 var hud: Hud
 var inp := Controls.new()
@@ -40,6 +39,11 @@ var q_t := 0.0
 var q_n := 0
 var q_lvl := 0
 var q_bad := 0
+var q_from := 0.0
+var q_hold := 0.0
+var shade: SubViewport
+var shade_cam: Camera3D
+var scale0 := 1.0
 
 func _ready() -> void:
 	randomize(); process_mode = Node.PROCESS_MODE_ALWAYS
@@ -55,7 +59,7 @@ func _ready() -> void:
 		{id = "crates", text = "Zerschlage 10 Holzkisten"}, {id = "gap", text = "Zugdach: aufs Dach des Güterwagens"}, {id = "tapes", text = "Finde alle 6 Mixtapes", kind = "tape"}, {id = "wheels", text = "Finde alle 6 Goldrollen", kind = "wheel"},
 		{id = "cans", text = "Finde alle 14 Spraydosen", kind = "can"}, {id = "cash", text = "Hol dir alle Geldbündel", kind = "cash"}, {id = "secrets", text = "Entdecke alle 8 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 26 Gaps", kind = "gap"}]
 	level.sk = sk; level.lift_msg.connect(func(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % t, Color(.7, .9, 1)))
-	sun.look_at_from_position(sun_dir * 20, Vector3.ZERO); _load(); _sun_items(); fx.warm.call_deferred(Vector3(4, 1.2, -4)); _spawn(false);  sk.active = false; hud.show_title()
+	_shadow_map(); _load(); _sun_items(); fx.warm.call_deferred(Vector3(4, 1.2, -4)); _spawn(false);  sk.active = false; hud.show_title()
 
 func _spawn(yard: bool) -> void:
 	var s: Dictionary = level.data["yard_start" if yard else "start"]; rig.stop_ragdoll(); sk.spawn(Vector3(s.pos[0], s.pos[1], s.pos[2]), Vector3(s.dir[0], 0, s.dir[2]))
@@ -107,11 +111,26 @@ func _light(dt: float) -> void:
 	var v := 0.0
 	for o: Vector3 in [Vector3.ZERO, Vector3(.15, .4, 0), Vector3(-.15, -.3, 0)]:
 		if _sunny(c + o): v += 1.0 / 3
+	shade_cam.position = c + sun_dir * 2.5; RenderingServer.global_shader_parameter_set("sh_c", c)
 	sun_vis = lerpf(sun_vis, v, 1.0 - exp(-dt * 16.0)); RenderingServer.global_shader_parameter_set("sun_vis", sun_vis)
 	var g := sk.ray(c + Vector3.UP * .2, c - Vector3.UP * 5) if sk.up.y > .5 else sk.ray(c, c - sk.up * 3)
 	blob.visible = not g.is_empty()
 	if g:
 		var n: Vector3 = g.normal; blob.position = g.position + n * .012; var x := n.cross(Vector3(.1, .2, 1)).normalized(); blob.basis = Basis(x, n, x.cross(n)); var d: float = c.distance_to(g.position); (blob.mesh as PlaneMesh).material.set_shader_parameter("k", clampf(.72 - (d - .8) * .22, .06, .72) * (1.0 - .55 * sun_vis)); blob.scale = Vector3.ONE * clampf(.9 + (d - .8) * .12, .85, 1.5)
+
+## Kleine Tiefenkarte: nur Skater und Board, aus Sicht der Sonne (Ebene 10)
+func _shadow_map() -> void:
+	shade = SubViewport.new(); shade.size = Vector2i(512, 512); shade.render_target_update_mode = SubViewport.UPDATE_ALWAYS; shade.positional_shadow_atlas_size = 0; shade.msaa_3d = Viewport.MSAA_DISABLED; add_child(shade)
+	shade_cam = Camera3D.new(); shade_cam.projection = Camera3D.PROJECTION_ORTHOGONAL; shade_cam.size = 5.0; shade_cam.near = .02; shade_cam.far = 5.0; shade_cam.cull_mask = 1 << 9
+	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.WHITE; shade_cam.environment = e; shade.add_child(shade_cam)
+	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); shade_cam.current = true
+	RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y); RenderingServer.global_shader_parameter_set("sh_map", shade.get_texture())
+	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/tiefe.gdshader")
+	for n: Node3D in [rig.body, rig.board]:
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):   # Schattenfiguren: gleiche Netze am selben Skelett, für die Spielkamera unsichtbar
+			if String(mi.name).left(4) in ["Eyes", "Eyel", "Eyeb"]: continue
+			var q := MeshInstance3D.new(); q.mesh = mi.mesh; q.skin = mi.skin; q.transform = Transform3D.IDENTITY; q.custom_aabb = mi.custom_aabb; q.layers = 1 << 9; q.material_override = sm; mi.add_child(q); q.skeleton = q.get_path_to(rig.skel) if mi.skin else NodePath()
+	cam.cull_mask &= ~(1 << 9)
 
 ## Direkte Sonne? Glas und unsichtbare Grenzen liegen auf Ebene 2 und zählen nicht
 func _sunny(p: Vector3) -> bool:
@@ -281,19 +300,24 @@ func _load() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://depot9.json"))
 	if d is Dictionary: got = d.get("got", {}); best_score = int(d.get("score", 0)); best_combo = int(d.get("combo", 0)); found = d.get("found", {})
 
-## Passt die Auflösung an, wenn das Gerät nicht mitkommt
+## Passt die Auflösung an, wenn das Gerät nicht mitkommt. Bringt eine Stufe nichts (Browser drosselt, Prozessor bremst), geht es zurück
 func _quality(dt: float) -> void:
-	if not OS.has_feature("web") or mode == "pause": return
-	q_t += dt; q_n += 1
+	if not OS.has_feature("web"): return
+	var v := get_viewport(); var w := DisplayServer.window_get_size(); var s0 := minf(1.0, sqrt(2.6e6 / maxf(1.0, w.x * w.y)))   # höchstens rund 2,6 Megapixel
+	if not is_equal_approx(s0, scale0): scale0 = s0; _apply_quality(v)
+	if mode == "pause": return
+	q_t += dt; q_n += 1; q_hold -= dt
 	if q_t < 2.5: return
 	var fps := q_n / q_t; q_t = 0; q_n = 0
-	if fps < 9: q_bad = 0; return   # Tab im Hintergrund: der Browser drosselt selbst, kein Grund für weniger Schärfe
-	q_bad = q_bad + 1 if fps < 48 else 0
-	if q_bad >= 2 and q_lvl < 4:
-		q_bad = 0
-		q_lvl += 1; var v := get_viewport(); v.scaling_3d_scale = [1.0, .85, .72, .60, .50][q_lvl]
-		if q_lvl == 1: v.msaa_3d = Viewport.MSAA_2X
-		if q_lvl == 3: v.msaa_3d = Viewport.MSAA_DISABLED; env.environment.glow_enabled = false
+	if fps < 9: q_bad = 0; q_from = 0.0; return   # Tab im Hintergrund: der Browser drosselt selbst
+	if q_from > 0.0:   # Wirkung der letzten Stufe prüfen
+		if fps < q_from * 1.08 and fps < 52: q_lvl -= 1; q_hold = 45.0; _apply_quality(v)
+		q_from = 0.0; return
+	q_bad = q_bad + 1 if fps < 52 else 0
+	if q_bad >= 2 and q_lvl < 4 and q_hold <= 0: q_bad = 0; q_from = fps; q_lvl += 1; _apply_quality(v)
+
+func _apply_quality(v: Viewport) -> void:
+	v.scaling_3d_scale = scale0 * [1.0, .82, .68, .56, .46][q_lvl]; v.msaa_3d = Viewport.MSAA_2X if q_lvl < 3 else Viewport.MSAA_DISABLED; env.environment.glow_enabled = q_lvl < 4
 
 ## Einmalig: Welche Kisten und Sammelobjekte liegen in direkter Sonne?
 func _sun_items() -> void:

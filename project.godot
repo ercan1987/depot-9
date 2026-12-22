@@ -37,10 +37,7 @@ common/physics_interpolation=false
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/anisotropic_filtering_level=3
-lights_and_shadows/directional_shadow/size=2048
-lights_and_shadows/directional_shadow/size.mobile=1024
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
-anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d=1
 
 [autoload]
 
@@ -99,6 +96,26 @@ amb_nz={
 wind={
 "type": "float",
 "value": 0.2
+}
+sh_map={
+"type": "sampler2D",
+"value": ""
+}
+sh_c={
+"type": "vec3",
+"value": Vector3(0, -100, 0)
+}
+sh_x={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+sh_y={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+gate_glow={
+"type": "float",
+"value": 0.0
 }
 sun_vis={
 "type": "float",

@@ -59,7 +59,6 @@ var gate: Node3D
 var gate_body: StaticBody3D
 var gate_open := false
 var gate_t := 0.0
-var gate_light: OmniLight3D
 var crates: Array[Dictionary] = []
 var pickups: Array[Dictionary] = []
 var grime: Texture2D
@@ -181,14 +180,13 @@ func _gate() -> void:
 	var m := ShaderMaterial.new(); m.shader = dyn_shader; m.set_shader_parameter("albedo_tex", load("res://assets/tex/shutter_c.jpg")); m.set_shader_parameter("normal_tex", load("res://assets/tex/shutter_n.jpg")); m.set_shader_parameter("has_normal", 1.0); m.set_shader_parameter("rough", 0.6)
 	q.material = m; gate.position = Vector3(GATE_X, 2.27, 0); mi.rotation.y = -PI / 2; gate.add_child(mi)
 	gate_body = StaticBody3D.new(); gate_body.set_meta("surf", "metal"); var cs := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(.12, 4.6, 8); cs.shape = b; gate_body.add_child(cs); gate_body.position = Vector3(GATE_X, 2.3, 0); add_child(gate_body)
-	gate_light = OmniLight3D.new(); gate_light.position = Vector3(31.0, 2.6, 0); gate_light.omni_range = 13; gate_light.light_color = Color(.85, .93, 1); gate_light.light_energy = 0; gate_light.visible = false; add_child(gate_light)
 
 func open_gate() -> bool:
 	if gate_open: return false
-	gate_open = true; gate_light.visible = true; Sfx.play("gate"); return true
+	gate_open = true; Sfx.play("gate"); return true
 
 func reset() -> void:
-	gate_open = false; gate_t = 0; gate.position.y = 2.27; gate_light.visible = false
+	gate_open = false; gate_t = 0; gate.position.y = 2.27; RenderingServer.global_shader_parameter_set("gate_glow", 0.0)
 	if gate_body.get_parent() == null: add_child(gate_body)
 	for c in crates:
 		if c.broken: c.broken = false; c.node.visible = true; add_child(c.body)
@@ -197,7 +195,7 @@ func reset() -> void:
 
 func _process(dt: float) -> void:
 	if gate_open and gate_t < 1.0:
-		gate_t = minf(gate_t + dt / 3.2, 1.0); gate.position.y = 2.27 + 4.4 * smoothstep(0, 1, gate_t); gate_light.light_energy = gate_t * 0.55
+		gate_t = minf(gate_t + dt / 3.2, 1.0); gate.position.y = 2.27 + 4.4 * smoothstep(0, 1, gate_t); RenderingServer.global_shader_parameter_set("gate_glow", gate_t * .55)
 		gate.visible = gate_t < 1.0
 		if gate_t > 0.55 and gate_body.get_parent(): remove_child(gate_body)
 	elif not gate_open: gate.visible = true
