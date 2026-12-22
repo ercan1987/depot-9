@@ -33,6 +33,7 @@ var ended := false
 var q_t := 0.0
 var q_n := 0
 var q_lvl := 0
+var q_bad := 0
 
 func _ready() -> void:
 	randomize(); process_mode = Node.PROCESS_MODE_ALWAYS
@@ -221,7 +222,10 @@ func _quality(dt: float) -> void:
 	q_t += dt; q_n += 1
 	if q_t < 2.5: return
 	var fps := q_n / q_t; q_t = 0; q_n = 0
-	if fps < 48 and q_lvl < 4:
+	if fps < 9: q_bad = 0; return   # Tab im Hintergrund: der Browser drosselt selbst, kein Grund für weniger Schärfe
+	q_bad = q_bad + 1 if fps < 48 else 0
+	if q_bad >= 2 and q_lvl < 4:
+		q_bad = 0
 		q_lvl += 1; var v := get_viewport(); v.scaling_3d_scale = [1.0, .85, .72, .60, .50][q_lvl]
 		if q_lvl == 1: v.msaa_3d = Viewport.MSAA_2X
 		if q_lvl == 3: v.msaa_3d = Viewport.MSAA_DISABLED; env.environment.glow_enabled = false
