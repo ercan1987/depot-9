@@ -12,11 +12,19 @@ uniform float cut = 0.0;
 uniform float sss = 0.0;
 uniform float fuzz = 0.0;
 uniform vec3 emit = vec3(0.0);
+uniform float cloth = 0.0;
+global uniform float wind;
 instance uniform float blink = 0.0;
 global uniform vec3 amb_px; global uniform vec3 amb_nx; global uniform vec3 amb_py; global uniform vec3 amb_ny; global uniform vec3 amb_pz; global uniform vec3 amb_nz;
 global uniform float sun_vis;
 varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	if (cloth > 0.0) {   // Shirt-Saum, Ärmel und Hosenbeine flattern im Fahrtwind
+		float shirt = UV.y < 0.415 ? (UV.x < 0.72 ? smoothstep(0.20, 0.385, UV.y) : 0.45) : smoothstep(0.80, 0.98, UV.y) * 0.55;
+		float a = sin(TIME * 17.0 + VERTEX.x * 21.0 + VERTEX.y * 13.0) + 0.6 * sin(TIME * 27.0 + VERTEX.z * 33.0 - VERTEX.y * 17.0);
+		VERTEX += NORMAL * shirt * wind * (0.009 * a + 0.010);
+	}
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 cube(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? amb_px : amb_nx) + q.y * (n.y > 0.0 ? amb_py : amb_ny) + q.z * (n.z > 0.0 ? amb_pz : amb_nz); }
 void fragment() {
 	vec4 a = texture(albedo_tex, UV) * tint; if (cut > 0.0) { ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = cut; }
@@ -25,7 +33,7 @@ void fragment() {
 	NORMAL = nv; vec3 nw = normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz);
 	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos); float nvv = clamp(dot(nw, V), 0.0, 1.0); float fr = pow(1.0 - nvv, 5.0);
 	vec3 amb = cube(nw); vec3 f0 = mix(vec3(0.04), a.rgb, metal);
-	EMISSION = a.rgb * (1.0 - metal) * amb + env_sample(wpos, reflect(-V, nw), rough) * (f0 + (max(vec3(1.0 - rough), f0) - f0) * fr) * clamp(dot(amb, vec3(3.0)), 0.0, 1.0) + fuzz * amb * a.rgb * pow(1.0 - nvv, 3.0) * 2.0 + emit;
+	EMISSION = a.rgb * (1.0 - metal) * amb + env_sample(wpos, reflect(-V, nw), rough) * (f0 + (max(vec3(1.0 - rough), f0) - f0) * fr) * clamp(dot(amb, vec3(3.0)), 0.0, 1.0) + fuzz * amb * a.rgb * pow(1.0 - nvv, 3.0) * 2.0 + vec3(0.085, 0.092, 0.105) * pow(1.0 - nvv, 3.0) * (0.35 + a.rgb) + emit;
 	ALBEDO = a.rgb * (1.0 - metal * 0.8); ROUGHNESS = rough;
 	if (blink > 0.0 && fract(TIME * 9.0) < blink) discard;
 }

@@ -2,23 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwnl1s3qa8sex"
-path="res://.godot/imported/tape.png-d1a41ddbd32d0d5868fc3a9f7b654571.ctex"
+uid="uid://c1setvtumjss6"
+path="res://.godot/imported/items_planks_c.jpg-6cb85ad83613e5dcc1a1370b1a99a25f.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "c31a460cf3ecd17645c8a1febcd34d09"
 }
 
 [deps]
 
-source_file="res://assets/tex/tape.png"
-dest_files=["res://.godot/imported/tape.png-d1a41ddbd32d0d5868fc3a9f7b654571.ctex"]
+source_file="res://assets/items_planks_c.jpg"
+dest_files=["res://.godot/imported/items_planks_c.jpg-6cb85ad83613e5dcc1a1370b1a99a25f.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

@@ -168,7 +168,7 @@ func reset() -> void:
 	if gate_body.get_parent() == null: add_child(gate_body)
 	for c in crates:
 		if c.broken: c.broken = false; c.node.visible = true; add_child(c.body)
-	for p in pickups: p.taken = false; p.node.visible = true
+	for p in pickups: p.taken = false; p.k = 0.0; p.node.scale = Vector3.ONE; p.node.position = p.pos; p.node.visible = true
 
 func _process(dt: float) -> void:
 	if gate_open and gate_t < 1.0:
@@ -176,31 +176,53 @@ func _process(dt: float) -> void:
 		gate.visible = gate_t < 1.0
 		if gate_t > 0.55 and gate_body.get_parent(): remove_child(gate_body)
 	elif not gate_open: gate.visible = true
-	var t := Time.get_ticks_msec() * 0.001
+	var t := Time.get_ticks_msec() * 0.001; var cam3 := get_viewport().get_camera_3d(); var cp := cam3.global_position if cam3 else Vector3.ZERO   # Buchstaben und Kassette schwingen um die Blickrichtung, bleiben also lesbar
 	for p in pickups:
-		if not p.taken: p.node.rotation.y = t * 2.0 + p.pos.x; p.node.position.y = p.pos.y + sin(t * 2.4 + p.pos.z) * 0.07
+		if not p.taken: p.node.rotation = Vector3(0, t * 2.1 + p.pos.x if p.kind == "cash" else atan2(cp.x - p.pos.x, cp.z - p.pos.z) + sin(t * 1.5 + p.pos.x) * .85, sin(t * 1.7 + p.pos.x) * .10); p.node.position.y = p.pos.y + sin(t * 2.4 + p.pos.z) * 0.07
+		elif p.node.visible:   # Einsammeln: kurz aufblähen, wirbeln, nach oben wegschrumpfen
+			p.k += dt / .42; var k: float = p.k; p.node.rotation.y += dt * 26.0; p.node.position.y += dt * 2.4 * k; p.node.scale = Vector3.ONE * maxf(1.0 + sin(minf(k * 2.2, 1.0) * PI) * .55 if k < .45 else (1.0 - (k - .45) / .55) * 1.05, .01)
+			if k >= 1.0: p.node.visible = false
 
 # ---------- Holzkisten zum Zerschlagen
-func _crates() -> void:
-	var tex: Texture2D = load("res://assets/tex/crate_c.jpg")
-	for c: Array in data.crates:
-		var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE * .82; n.mesh = b; var p := Vector3(c[0], c[1] + .41, c[2]); n.position = p; n.rotation.y = p.x
-		var m := dyn_material(tex, .85); m.set_shader_parameter("tint", Color(1.5, 1.35, 1.1)); b.material = _static_amb(m, p); add_child(n)
-		var sb := StaticBody3D.new(); sb.set_meta("surf", "crate"); sb.set_meta("crate", crates.size()); var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = b.size * 1.05; cs.shape = bs; sb.add_child(cs); sb.position = p; sb.rotation.y = p.x; add_child(sb)
-		crates.append({node = n, body = sb, broken = false, pos = p})
+var item_mesh := {}
+var item_mat := {}
+func _items() -> void:
+	var g: Node = (load("res://assets/items.glb") as PackedScene).instantiate()
+	for n: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = n.mesh
+		for i in m.get_surface_count():
+			var o: BaseMaterial3D = m.surface_get_material(i) as BaseMaterial3D
+			if o == null: continue
+			if not item_mat.has(o.resource_name):
+				var x := ShaderMaterial.new(); x.shader = load("res://shaders/item.gdshader"); x.set_shader_parameter("albedo_tex", o.albedo_texture); x.set_shader_parameter("tint", o.albedo_color if o.resource_name != "Wood" else Color(1.55, 1.30, 1.02)); x.set_shader_parameter("rough", o.roughness); x.set_shader_parameter("metal", o.metallic); item_mat[o.resource_name] = x
+			m.surface_set_material(i, item_mat[o.resource_name])
+		item_mesh[String(n.name)] = m
+	g.free()
 
-## Feste Objekte bekommen ihr Sondenlicht einmalig als Eigenleuchten
-func _static_amb(m: ShaderMaterial, p: Vector3) -> Material:
-	var a := ambient(p); var c := (a[0] + a[1] + a[2] * 2 + a[4] + a[5]) / 6.0; c *= 3.4 * pow(maxf(c.dot(Vector3(.3, .5, .2)), 1e-4), -.30); c += Vector3.ONE * .04
-	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_texture = m.get_shader_parameter("albedo_tex"); var t: Color = m.get_shader_parameter("tint")
-	s.albedo_color = Color(t.r * c.x, t.g * c.y, t.b * c.z); return s
+## Sondenlicht eines festen Ortes, gleiche Aufhellung wie bei der Figur
+func amb6(p: Vector3) -> PackedVector3Array:
+	var a := ambient(p); var yd := smoothstep(31.8, 33.5, p.x)
+	for i in 6: a[i] = a[i] * lerpf(2.8 * pow(maxf(a[i].dot(Vector3(.3, .5, .2)), 1e-4), -.30), 3.1, yd) + Vector3(.03, .029, .027)
+	return a
+func _lit(n: MeshInstance3D, p: Vector3, rim := Color(0, 0, 0, 0)) -> void:
+	var a := amb6(p)
+	for i in 6: n.set_instance_shader_parameter("ia%d" % i, a[i])
+	n.set_instance_shader_parameter("irim", rim)
+
+func _crates() -> void:
+	_items(); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); bm.set_shader_parameter("k", 1.25); var pm := PlaneMesh.new(); pm.size = Vector2(1.9, 1.9); pm.material = bm
+	for c: Array in data.crates:
+		var n := MeshInstance3D.new(); n.mesh = item_mesh.Crate; var p := Vector3(c[0], c[1] + .415, c[2]); n.position = p; n.rotation.y = p.x; add_child(n); _lit(n, p + Vector3.UP * .5)
+		var sh := MeshInstance3D.new(); sh.mesh = pm; sh.position.y = -.395; n.add_child(sh)
+		var sb := StaticBody3D.new(); sb.set_meta("surf", "crate"); sb.set_meta("crate", crates.size()); var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3.ONE * .82 * 1.05; cs.shape = bs; sb.add_child(cs); sb.position = p; sb.rotation.y = p.x; add_child(sb)
+		crates.append({node = n, body = sb, broken = false, pos = p})
 
 func smash(i: int, v: Vector3) -> bool:
 	var c := crates[i]
 	if c.broken: return false
 	c.broken = true; c.node.visible = false; remove_child(c.body); Sfx.play("crate")
-	for k in 9:
-		var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(randf_range(.25, .8), .03, .12); b.material = (c.node.mesh as BoxMesh).material; s.mesh = b; add_child(s); s.position = c.pos + Vector3(randf() - .5, randf() - .3, randf() - .5) * .6
+	for k in 14:
+		var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(randf_range(.2, .8), .025, randf_range(.05, .14)); b.material = item_mat.Wood; s.mesh = b; add_child(s); _lit(s, c.pos + Vector3.UP * .4); s.position = c.pos + Vector3(randf() - .5, randf() - .3, randf() - .5) * .6
 		var vel := v * .5 + Vector3(randf() - .5, randf() * .8 + .3, randf() - .5) * 5.0; var end: Vector3 = s.position + Vector3(vel.x, 0, vel.z) * .8; end.y = c.pos.y - .39; var tw := create_tween(); tw.set_parallel()
 		tw.tween_property(s, "position:x", end.x, .8); tw.tween_property(s, "position:z", end.z, .8); tw.tween_property(s, "position:y", s.position.y + vel.y * .15, .22).set_ease(Tween.EASE_OUT); tw.tween_property(s, "position:y", end.y, .45).set_delay(.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(s, "rotation", Vector3(TAU * randi_range(-1, 1), randf() * 9, 0), .67); tw.chain().tween_interval(2.0); tw.chain().tween_property(s, "scale", Vector3.ZERO, .3); tw.chain().tween_callback(s.queue_free)
@@ -212,20 +234,12 @@ func _pickups() -> void:
 	_pick("tape", data.tape, "")
 	for c: Array in data.cash: _pick("cash", c, "")
 
+const RIM := {letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5)}
 func _pick(kind: String, p: Array, letter: String) -> void:
-	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos
-	if kind == "letter":
-		var t := MeshInstance3D.new(); var m := TextMesh.new(); m.text = letter; m.font = load("res://assets/fonts/Anton.ttf"); m.font_size = 64; m.pixel_size = .013; m.depth = .13; t.mesh = m; m.material = _glow(Color(1.0, .72, .12), .9); n.add_child(t)
-	elif kind == "tape":
-		var t := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(.62, .4, .1); b.material = _glow(Color(.9, .9, .9), .8, load("res://assets/tex/tape.png")); t.mesh = b; n.add_child(t)
-	else:
-		var t := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(.46, .22, .05); b.material = _glow(Color(.75, 1.0, .7), .75, load("res://assets/tex/cash.png")); t.mesh = b; n.add_child(t)
-	pickups.append({kind = kind, letter = letter, pos = pos, node = n, taken = false})
-
-func _glow(c: Color, e: float, tex: Texture2D = null) -> Material:
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c.r * e, c.g * e, c.b * e); m.albedo_texture = tex
-	if tex: m.uv1_scale = Vector3(3, 2, 1)
-	return m
+	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos; var t := MeshInstance3D.new(); t.mesh = item_mesh["Letter_" + letter if kind == "letter" else ("Tape" if kind == "tape" else "Cash")]; n.add_child(t); _lit(t, pos, RIM[kind])
+	if kind == "tape": t.scale = Vector3.ONE * 1.25
+	var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * (2.5 if kind != "cash" else 1.25); var c: Color = RIM[kind]; c.a = .22 if kind != "cash" else .15; n.add_child(h); h.set_instance_shader_parameter("col", c)
+	pickups.append({kind = kind, letter = letter, pos = pos, node = n, mesh = t, taken = false, k = 0.0})
 
 # ---------- Staubige Lichtbahnen
 func _rays() -> void:

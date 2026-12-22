@@ -2,23 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgluhs8oo2se3"
-path="res://.godot/imported/crate_c.jpg-b22c6a620187beff1ae8d5146df1efd1.ctex"
+uid="uid://d1g4k4b2ix21m"
+path="res://.godot/imported/items_label.png-9e58f3814682aa94e63101763c95eac3.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "896c0bc1249be67d6da0b0b7af59a769"
 }
 
 [deps]
 
-source_file="res://assets/tex/crate_c.jpg"
-dest_files=["res://.godot/imported/crate_c.jpg-b22c6a620187beff1ae8d5146df1efd1.ctex"]
+source_file="res://assets/items_label.png"
+dest_files=["res://.godot/imported/items_label.png-9e58f3814682aa94e63101763c95eac3.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

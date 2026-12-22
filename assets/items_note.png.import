@@ -2,23 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnw4mwml0y45h"
-path="res://.godot/imported/cash.png-0d434e7ace1927790ba0c220ba07c5da.ctex"
+uid="uid://bq82jmc2l2n4i"
+path="res://.godot/imported/items_note.png-0ff78d594e1dfce1e2c53888a12c382e.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "c7c83cdbd43578412f7d517a27da8c92"
 }
 
 [deps]
 
-source_file="res://assets/tex/cash.png"
-dest_files=["res://.godot/imported/cash.png-0d434e7ace1927790ba0c220ba07c5da.ctex"]
+source_file="res://assets/items_note.png"
+dest_files=["res://.godot/imported/items_note.png-0ff78d594e1dfce1e2c53888a12c382e.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -40,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

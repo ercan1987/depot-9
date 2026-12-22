@@ -3,7 +3,8 @@ extends RefCounted
 ## Punkte, Multiplikator, Wiederholungsabzug, Special-Leiste
 
 signal banked(points: int, base: int, mult: int, text: String)
-signal lost
+signal lost(points: int)
+signal added(gap: bool)
 signal changed
 
 var items: Array[Dictionary] = []
@@ -19,7 +20,7 @@ func reset() -> void:
 
 func add(name: String, pts: float, gap := false) -> void:
 	var n: int = used.get(name, 0); used[name] = n + 1
-	items.append({name = name, pts = pts * (1.0 if gap else DECAY[mini(n, 4)]), gap = gap, spin = 0}); changed.emit()
+	items.append({name = name, pts = pts * (1.0 if gap else DECAY[mini(n, 4)]), gap = gap, spin = 0}); added.emit(gap); changed.emit()
 
 func grow(pts: float) -> void:
 	if items: items[-1].pts += pts
@@ -53,6 +54,6 @@ func bank() -> int:
 	var b := base(); var m := mult(); var p := b * m; score += p; best = maxi(best, p); special = clampf(special + p / 9000.0 + m * .02, 0, 1); var t := text(); items.clear(); banked.emit(p, b, m, t); changed.emit(); return p
 
 func fail() -> void:
-	var had := active(); items.clear(); special = 0
-	if had: lost.emit()
+	var had := active(); var worth := base() * mult(); items.clear(); special = 0
+	if had: lost.emit(worth)
 	changed.emit()

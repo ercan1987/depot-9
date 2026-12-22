@@ -11,6 +11,9 @@ var menu: Control
 var msgs: Array[Dictionary] = []
 var bank_t := 0.0
 var bank_p := 0
+var bank_w := ""
+var pop_t := 0.0
+var grace_max := .4
 var lost_t := 0.0
 var lost_s := ""
 var shown := 0.0
@@ -28,7 +31,7 @@ func _ready() -> void:
 	touch = TouchPad.new(); touch.hud = self; add_child(touch); menu = Control.new(); menu.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(menu); menu.draw.connect(_draw_menu); menu.gui_input.connect(_menu_input)
 
 func _process(dt: float) -> void:
-	bank_t = maxf(0, bank_t - dt); lost_t = maxf(0, lost_t - dt); letter_t = maxf(0, letter_t - dt); shown = lerpf(shown, game.combo.score, 1.0 - exp(-dt * 9.0))
+	bank_t = maxf(0, bank_t - dt); lost_t = maxf(0, lost_t - dt); pop_t = maxf(0, pop_t - dt * 5.0); letter_t = maxf(0, letter_t - dt); shown = lerpf(shown, game.combo.score, 1.0 - exp(-dt * 9.0))
 	for m in msgs: m.t -= dt
 	msgs = msgs.filter(func(m: Dictionary) -> bool: return m.t > 0); view.queue_redraw(); view.visible = game.mode in ["run", "free", "pause"]; touch.visible = touch.on and game.mode in ["run", "free"]
 	if menu.visible: menu.queue_redraw()
@@ -39,7 +42,8 @@ func msg(t: String, c := CREAM) -> void:
 func gap(n: String, p: int) -> void: msg("%s  +%d" % [n.to_upper(), p], Color(.6, .9, 1))
 func goal(t: String) -> void: msgs.append({s = "ZIEL ERREICHT: " + t, c = ORANGE, t = 3.6})
 func special(n: String) -> void: msg(n.to_upper() + "!", Color(1, .85, .25))
-func banked(p: int) -> void: bank_t = 1.6; bank_p = p
+func banked(p: int, w := "") -> void: bank_t = 1.9 if w else 1.5; bank_p = p; bank_w = w
+func pop() -> void: pop_t = 1.0
 func lost() -> void: lost_t = 1.4
 func bail() -> void: msg(["ABGANG!", "AUTSCH!", "HINGELEGT!", "DAS TAT WEH!"].pick_random(), Color(1, .35, .25))
 func letter() -> void: letter_t = 2.5
@@ -80,9 +84,13 @@ func _draw_hud() -> void:
 			var i := s.find(" + ", 4 if s.begins_with("… + ") else 0)
 			if i < 0: break
 			s = "… + " + s.substr(i + 3)
-		_txt(view, fa, Vector2(W / 2, by), "%s × %d" % [_num(co.base()), co.mult()], 38, Color(1, .84, .3), 1, 9); _txt(view, fb, Vector2(W / 2, by + 34), s, sz, CREAM, 1, 7)
+		_txt(view, fa, Vector2(W / 2, by), "%s × %d" % [_num(co.base()), co.mult()], int(40 + 14 * pop_t * pop_t), Color(1, .84, .3).lerp(Color.WHITE, pop_t * .8), 1, 9); _txt(view, fb, Vector2(W / 2, by + 34), s, sz, CREAM, 1, 7)
+		if sk.grace > 0:   # Zeitfenster, in dem die Combo am Boden weiterlebt
+			grace_max = maxf(grace_max, sk.grace); var gw := 200.0 * clampf(sk.grace / grace_max, 0, 1); view.draw_rect(Rect2(W / 2 - 103, by + 45, 206, 10), Color(INK, .75)); view.draw_rect(Rect2(W / 2 - gw / 2, by + 47, gw, 6), Color(.6, .95, .5))
+		else: grace_max = .4
 	elif bank_t > 0:
-		var k := clampf(bank_t / .4, 0, 1); _txt(view, fa, Vector2(W / 2, by), "+" + _num(bank_p), int(40 + 10 * clampf((bank_t - 1.35) * 4, 0, 1)), Color(.65, 1, .55, k), 1, 9)
+		var k := clampf(bank_t / .4, 0, 1); var e := clampf(((1.9 if bank_w else 1.5) - bank_t) * 5.0, 0, 1); var ov := 1.0 + .45 * sin(e * PI) * (1.0 - e * .4); _txt(view, fa, Vector2(W / 2, by), "+" + _num(bank_p), int(42 * ov), Color(.65, 1, .55, k), 1, 9)
+		if bank_w: _txt(view, fa, Vector2(W / 2, by - 52), bank_w + "!", int((40 + mini(bank_p / 1500, 22)) * (.55 + .45 * e) * ov), Color(1, .80, .28, k), 1, 10)
 	# Balance
 	if sk.st in [Skater.S.GRIND, Skater.S.LIP]: _balance(Vector2(W / 2, H * .5 - 40), sk.bal, false)
 	elif sk.manual: _balance(Vector2(W / 2 + 150, H * .52), sk.bal * sk.manual, true)
@@ -139,6 +147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	var esc: bool = (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ESCAPE, KEY_P]) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START)
 	if esc and not menu.visible: game.pause(true); return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M: Sfx.toggle_music()
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_C and game.mode in ["run", "free"]: game.cam.pipe_on = not game.cam.pipe_on; msg("Halfpipe-Kamera: " + ("Seite" if game.cam.pipe_on else "Verfolger"))
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_R and game.mode in ["run", "free"]: game.start(game.mode == "free"); return
 	if not menu.visible: return
 	var d := 0; var ok := false
@@ -170,7 +179,7 @@ func _draw_menu() -> void:
 	if page == "ziele": _txt(menu, fa, Vector2(66, 112), "ZIELE", 76, CREAM); _goals(Vector2(72, 168), 40)
 	if page == "steuerung":
 		_txt(menu, fa, Vector2(66, 112), "STEUERUNG", 76, CREAM); var y := 158.0
-		for r: Array in [["Lenken / in der Luft drehen", "Pfeiltasten oder WASD (zusätzlich Q / E)", "Stick · LB / RB"], ["Ollie", "Leertaste halten, loslassen", "A"], ["Fliptrick", "J + Richtung (2× für Double)", "X"], ["Grab", "L + Richtung halten", "B"], ["Grind, Lip-Trick, Wallride", "K + Richtung nahe der Kante", "Y"], ["Manual / Nose Manual", "hoch-runter / runter-hoch", "Stick"], ["Balance halten", "gegen die Nadel lenken", "Stick"], ["Revert nach Vert-Landung", "Q oder E beim Aufkommen", "LB / RB"], ["Aufs Deck statt zurück in die Rampe", "am Coping hoch halten", "Stick"], ["Special (Leiste voll)", "rechts, runter + L  ·  links, rechts + J  ·  hoch, runter + L", "gleich"], ["Pause · Neustart · Musik", "Esc · R · M", "Start"]]:
+		for r: Array in [["Lenken / in der Luft drehen", "Pfeiltasten oder WASD (zusätzlich Q / E)", "Stick · LB / RB"], ["Ollie", "Leertaste antippen oder halten und loslassen", "A"], ["Fliptrick", "J + Richtung – springt am Boden von selbst ab", "X"], ["Grab", "L + Richtung halten – auch vor der Kante drückbar", "B"], ["Grind, Lip-Trick, Wallride", "K halten – springt von selbst auf die Kante", "Y"], ["Manual / Nose Manual", "Shift oder O  ·  auch hoch-runter / runter-hoch", "RT"], ["Halfpipe", "zur Wand rollen, Schwung kommt von selbst · Trick drücken", "gleich"], ["Combo weiterführen", "nach der Landung Manual oder Revert (Q / E), solange der Balken läuft", "RT · LB / RB"], ["Aufs Deck statt zurück in die Rampe", "am Coping hoch halten", "Stick"], ["Special (Leiste voll)", "rechts, runter + L  ·  links, rechts + J  ·  hoch, runter + L", "gleich"], ["Pause · Neustart · Musik · Kamera", "Esc · R · M · C", "Start"]]:
 			_txt(menu, fb, Vector2(72, y), r[0], 22, ORANGE); _txt(menu, fs, Vector2(430, y), r[1], 22, CREAM); _txt(menu, fs, Vector2(W - 60, y), r[2], 20, Color(CREAM, .7), 2); y += minf(38, (H - 270) / 11.0)
 	for i in opts.size():
 		var r := _opt_rect(i); var on := i == sel

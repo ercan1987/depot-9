@@ -11,6 +11,7 @@ var inp := Controls.new()
 var combo := Combo.new()
 var sk := Skater.new()
 var rig := Rig.new()
+var fx := Fx.new()
 var blob: MeshInstance3D
 var mode := "title"           ## title, run, free, over, pause
 var prev_mode := "run"
@@ -35,16 +36,16 @@ var q_lvl := 0
 
 func _ready() -> void:
 	randomize(); process_mode = Node.PROCESS_MODE_ALWAYS
-	for n: Node in [inp, sk, rig, level]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(inp); sk.level = level; sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); cam.sk = sk; cam.rig = rig
-	sk.event.connect(_event); combo.banked.connect(_banked); combo.lost.connect(func() -> void: hud.lost())
+	for n: Node in [inp, sk, rig, level, fx]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(inp); sk.level = level; sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); add_child(fx); cam.sk = sk; cam.rig = rig
+	sk.event.connect(_event); combo.banked.connect(_banked); combo.lost.connect(_lost); combo.added.connect(_added)
 	hud = Hud.new(); hud.game = self; add_child(hud); amb.resize(6)
 	blob = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.25, 1.25); var m := ShaderMaterial.new(); m.shader = load("res://shaders/blob.gdshader"); q.material = m; blob.mesh = q; blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(blob)
 	goals = [
 		{id = "s1", text = "Highscore: 15.000 Punkte", sc = 15000}, {id = "s2", text = "Pro-Score: 50.000 Punkte", sc = 50000}, {id = "s3", text = "Sick Score: 120.000 Punkte", sc = 120000},
 		{id = "letters", text = "Sammle D-E-P-O-T"}, {id = "tape", text = "Finde das versteckte Mixtape"}, {id = "crates", text = "Zerschlage 5 Holzkisten"},
 		{id = "crane", text = "Grinde die Kranbahn West (öffnet Tor 1)"}, {id = "combo", text = "Lande eine 20.000er-Combo"}, {id = "gap", text = "Zugdach: spring aufs Dach des Güterwagens"}, {id = "cash", text = "Hol dir alle Scheine"}]
-	sun.look_at_from_position(sun_dir * 20, Vector3.ZERO); _load(); _spawn(false); Sfx.loop("ambience", .35); sk.active = false; hud.show_title()
+	sun.look_at_from_position(sun_dir * 20, Vector3.ZERO); _load(); _sun_items(); fx.warm.call_deferred(Vector3(4, 1.2, -4)); _spawn(false); Sfx.loop("ambience", .35); sk.active = false; hud.show_title()
 
 func _spawn(yard: bool) -> void:
 	var s: Dictionary = level.data["yard_start" if yard else "start"]; rig.stop_ragdoll(); sk.spawn(Vector3(s.pos[0], s.pos[1], s.pos[2]), Vector3(s.dir[0], 0, s.dir[2]))
@@ -77,7 +78,7 @@ func _process(dt: float) -> void:
 			if time <= 0: ended = true; hud.msg("ZEIT!", Color(1, .75, .2))
 		if ended and (not combo.active() and sk.st in [Skater.S.GROUND, Skater.S.BAIL]): _over()
 		_pick(); _gaps(); _check()
-	_light(dt); _audio(); _quality(dt)
+	_light(dt); _audio(); _quality(dt); _sparks()
 	_expo(dt)
 
 func _expo(dt: float) -> void:
@@ -85,7 +86,7 @@ func _expo(dt: float) -> void:
 	var k := smoothstep(29.5, 35.5, cam.global_position.x); expo = lerpf(expo, lerpf(1.9, .80, k), 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; env.environment.fog_density = lerpf(.0045, .0015, k)
 
 func _light(dt: float) -> void:
-	var c := (rig.rag_center() if rig.rag_on else sk.position + sk.up * .8); var a := level.ambient(c); var k := 1.0 - exp(-dt * 10.0)
+	var c: Vector3 = (rig.rag_center() if rig.rag_on else sk.vis()[0] + sk.up * .8); var a := level.ambient(c); var k := 1.0 - exp(-dt * 10.0)
 	var yd := smoothstep(31.8, 33.5, c.x)
 	for i in 6:
 		var y := maxf(a[i].dot(Vector3(.3, .5, .2)), 1e-4); amb[i] = amb[i].lerp(a[i] * lerpf(2.8 * pow(y, -.30), 3.1, yd) + Vector3(.03, .029, .027), k)
@@ -121,7 +122,7 @@ func _pick() -> void:
 	var c := sk.position + sk.up * .7
 	for p in level.pickups:
 		if p.taken or c.distance_to(p.pos) > (1.25 if p.kind != "cash" else 1.35): continue
-		p.taken = true; p.node.visible = false
+		p.taken = true; var pc: Color = level.RIM[p.kind]; fx.burst(p.pos, pc); fx.ring(p.pos, pc, 2.6 if p.kind != "cash" else 1.6)
 		match p.kind:
 			"letter":
 				letters[p.letter] = true; Sfx.play("letter"); hud.letter()
@@ -161,15 +162,40 @@ func _check() -> void:
 		done("crane")
 		if level.open_gate(): hud.msg("TOR 1 ÖFFNET SICH – DER HOF IST FREI", Color(.7, .95, 1)); cam.shake = 1.0
 
-func _banked(p: int, _b: int, _m: int, _t: String) -> void:
-	hud.banked(p); combo_top = maxi(combo_top, p)
+const TIER := [[500, "SAUBER"], [2000, "STARK"], [5000, "FETT"], [12000, "BRUTAL"], [30000, "WAHNSINN"], [80000, "LEGENDÄR"]]
+const PENTA := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
+func _added(g: bool) -> void:
+	# jeder weitere Trick der Combo klingt einen Ton höher
+	hud.pop(); Sfx.play("trick", -9.0 if g else -6.0, pow(2.0, PENTA[mini(combo.items.size() - 1, 10)] / 12.0))
+
+func _banked(p: int, _b: int, m: int, _t: String) -> void:
+	var w := ""
+	for t: Array in TIER:
+		if p >= t[0]: w = t[1]
+	hud.banked(p, w); combo_top = maxi(combo_top, p)
+	if p < 1500: Sfx.play("bank_1", -8.0 if p < 500 else -5.0, 1.0 + minf(m - 1, 4) * .04)
+	elif p < 12000: Sfx.play("bank_2", -3); Sfx.play("crowd_1" if p < 5000 else "crowd_2", -11 if p < 5000 else -7, randf_range(.96, 1.05))
+	else: Sfx.play("bank_3", 0); Sfx.play("crowd_3", -4, randf_range(.97, 1.03)); cam.shake = .5
+	if p >= 5000: rig.on_event("cheer", p >= 20000); var c := sk.position + sk.up * .9; fx.burst(c, Color(1, .75, .25)); fx.ring(c, Color(1, .75, .25), 3.6)
 	if p >= 20000: done("combo")
 
+func _lost(p: int) -> void:
+	hud.lost()
+	if p >= 1500: Sfx.play("ooh", -7, randf_range(.95, 1.05))
+
+func _sparks() -> void:
+	var on := sk.st == Skater.S.GRIND and sk.rail.kind != "wood" and sk.speed() > 2.0 and not get_tree().paused
+	fx.grind(on, sk.vis()[0] + Vector3.UP * .03, sk.vel); fx.lux = clampf((amb[2].x + amb[2].y + amb[0].x + amb[4].x) * .30, .12, 1.6)
+
 func _event(k: String, v: Variant) -> void:
+	rig.on_event(k, v)
 	match k:
 		"land":
-			rig.squash = clampf(float(v) / 8.0, .15, 1.0)
 			if float(v) > 7: cam.shake = .6
+			if float(v) > 2: fx.dust(sk.position + sk.up * .06, clampf(float(v) / 7.0, .25, 1.0))
+		"landed":
+			if v: Sfx.play("clean", -5, randf_range(.97, 1.04))
+		"revert": fx.dust(sk.position + sk.up * .06, .8)
 		"bail": rig.start_ragdoll(sk.vel); cam.shake = 1.0; hud.bail()
 		"recover": var p := rig.rag_center(); rig.stop_ragdoll(); sk.get_up(p); cam.foc = sk.position + Vector3.UP; rig.set_blink(.45); get_tree().create_timer(.7).timeout.connect(func() -> void: rig.set_blink(0))
 		"oob": var y := sk.position.x > 32; _spawn(y); cam.snap(); combo.fail()
@@ -199,3 +225,11 @@ func _quality(dt: float) -> void:
 		q_lvl += 1; var v := get_viewport(); v.scaling_3d_scale = [1.0, .85, .72, .60, .50][q_lvl]
 		if q_lvl == 1: v.msaa_3d = Viewport.MSAA_2X
 		if q_lvl == 3: v.msaa_3d = Viewport.MSAA_DISABLED; env.environment.glow_enabled = false
+
+## Einmalig: Welche Kisten und Sammelobjekte liegen in direkter Sonne?
+func _sun_items() -> void:
+	await get_tree().physics_frame; await get_tree().physics_frame
+	for a: Array in [level.crates, level.pickups]:
+		for c: Dictionary in a:
+			var p: Vector3 = c.pos + Vector3.UP * (.55 if c.has("body") else 0.0); var h := sk.ray(p, p + sun_dir * 40); var v := 1.0 if (not h or h.collider.get_meta("surf", "") == "wall") and not _roof_blocks(p) else 0.0
+			(c.node if c.has("body") else c.mesh).set_instance_shader_parameter("isun", v)

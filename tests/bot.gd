@@ -30,6 +30,9 @@ const SCN := {
 	"wallride": {pos = [-10, 1.15, -17], dir = [.9, 0, -.42], v = 8, plan = [[0.0, {jump = true}], [.12, {}], [.2, {grind = true}], [.9, {}]], shots = [.45, .7], end = 2.5},
 	"pit": {pos = [8, 0, 2], dir = [1, 0, .1], v = 7, plan = [[0.0, {}]], shots = [1.0], end = 4},
 	"air900": {pos = [10, 0, 12.5], dir = [1, 0, 0], v = 9, special = 1, plan = [[0.0, {jump = true}], [2.05, {}], [2.36, {dir = [1, 0]}], [2.44, {dir = [0, 1]}], [2.50, {dir = [0, 1], grab = true}], [2.6, {}]], shots = [2.7, 3.0, 3.3], end = 6},
+	"flip": {pos = [-24, 0, 10], dir = [1, 0, 0], v = 7, plan = [[0.2, {jump = true}], [0.55, {}], [0.6, {flip = true}], [0.75, {}]], shots = [.5, .58, .64, .70, .76, .82, .9, 1.0, 1.1, 1.25, 1.4, 1.6], end = 2},
+	"grabs": {pos = [0, 0, 14], dir = [1, 0, 0], v = 8, plan = [[0.0, {jump = true}], [.75, {}], [.95, {grab = true, dir = [0, 1]}], [1.9, {}], [3.0, {jump = true}], [3.7, {}], [3.95, {grab = true, dir = [-1, -1]}], [4.8, {}]], shots = [.8, .95, 1.1, 1.4, 1.7, 2.1, 2.6, 3.6, 3.95, 4.3, 4.7, 5.2], end = 6},
+	"pipecam": {pos = [0, 0, 14], dir = [1, 0, 0], v = 8, plan = [[0.0, {jump = true}], [.75, {}], [.95, {flip = true}], [1.1, {}]], shots = [.9, 1.3, 1.9, 2.6, 3.0, 3.6], end = 5},
 	"push": {pos = [-20, 0, 3], dir = [1, 0, 0], v = 0, plan = [[0.0, {}]], shots = [.1, .6, .75, .9, 1.05, 1.25], end = 2}}
 func _ready() -> void:
 	name_ = OS.get_cmdline_user_args()[0]; var draw := not DisplayServer.get_name() == "headless"

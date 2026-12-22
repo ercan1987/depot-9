@@ -1,5 +1,5 @@
 import numpy as np, scipy.signal as S, scipy.io.wavfile as W
-SR=32000; O='/home/claude/game/assets/audio/'; R=np.random.default_rng(7)
+SR=32000; O='/home/claude/depot-9/assets/audio/'; R=np.random.default_rng(7)
 n=lambda d:int(d*SR); T=lambda d:np.arange(n(d))/SR
 def nz(d): return R.normal(0,1,n(d))
 def bp(x,a,b,o=2): return S.sosfilt(S.butter(o,[a,b],'band',fs=SR,output='sos'),x)
