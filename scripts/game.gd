@@ -83,20 +83,21 @@ func set_world(id: String) -> void:
 	for i in 4: await get_tree().process_frame
 	hud.loading("", -1.0); busy = false; hud.show_title(); _save()
 
+## Im Browser lädt fetch() selbst: GitHub Pages komprimiert das Paket, damit kommt HTTPRequest nicht zurecht
+const FETCH := """(function(u){var p=window.d9pk={n:0,ok:0,b:null};fetch(u).then(async function(r){if(!r.ok)throw r.status;var rd=r.body.getReader(),c=[];for(;;){var x=await rd.read();if(x.done)break;c.push(x.value);p.n+=x.value.length}var b=new Uint8Array(p.n),o=0;c.forEach(function(q){b.set(q,o);o+=q.length});p.b=b;p.ok=1}).catch(function(e){console.log('Paket: '+e);p.ok=-1})})(new URL('%s',location.href).href)"""
 func _fetch(file: String) -> bool:
-	var url := file
-	if OS.has_feature("web"): url = str(JavaScriptBridge.eval("new URL('%s?v=%s', location.href).href" % [file, ProjectSettings.get_setting("application/config/version", "1")]))
-	var h := HTTPRequest.new(); h.process_mode = Node.PROCESS_MODE_ALWAYS; h.use_threads = false; h.download_chunk_size = 1048576; add_child(h); var res := [false, PackedByteArray(), false]
-	h.request_completed.connect(func(r: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void: res[0] = r == HTTPRequest.RESULT_SUCCESS and code == 200; res[1] = body; res[2] = true)
-	if h.request(url) != OK: h.queue_free(); return false
-	while not res[2]:
-		await get_tree().process_frame; var tot := maxf(h.get_body_size(), PARK_BYTES if h.get_body_size() <= 0 else 1); hud.loading("LÄDT …", clampf(h.get_downloaded_bytes() / tot, 0, .99))
-	h.queue_free()
-	if not res[0]: return false
-	var f := FileAccess.open("/tmp/" + file, FileAccess.WRITE)
-	if f == null: f = FileAccess.open("user://" + file, FileAccess.WRITE)
-	var path := f.get_path_absolute(); f.store_buffer(res[1]); f.close(); return ProjectSettings.load_resource_pack(path, false)
-const PARK_BYTES := 26e6
+	if not OS.has_feature("web"): return ProjectSettings.load_resource_pack("res://docs/" + file, false)
+	JavaScriptBridge.eval(FETCH % ("%s?v=%s" % [file, ProjectSettings.get_setting("application/config/version", "1")]), true); var ok := 0
+	while ok == 0:
+		await get_tree().process_frame; ok = int(JavaScriptBridge.eval("window.d9pk.ok", true)); hud.loading("LÄDT …", clampf(float(JavaScriptBridge.eval("window.d9pk.n", true)) / PARK_BYTES, 0, .99))
+	if ok < 0: return false
+	var body: PackedByteArray = JavaScriptBridge.eval("window.d9pk.b", true); JavaScriptBridge.eval("window.d9pk=null", true)
+	if body.is_empty(): return false
+	var path := "/tmp/" + file; var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null: path = "user://" + file; f = FileAccess.open(path, FileAccess.WRITE)
+	if f == null: return false
+	f.store_buffer(body); f.close(); return ProjectSettings.load_resource_pack(path, false)
+const PARK_BYTES := 24.7e6
 
 func _spawn(yard: bool) -> void:
 	var s: Dictionary = level.data["yard_start" if yard else "start"]; rig.stop_ragdoll(); sk.spawn(Vector3(s.pos[0], s.pos[1], s.pos[2]), Vector3(s.dir[0], 0, s.dir[2]))
