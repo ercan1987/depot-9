@@ -16,10 +16,10 @@ func _ready() -> void:
 		for v in m.level.vents: v.cool = 0
 		sk.boost.clear(); sk.spawn(Vector3(q[0][0], q[0][1] + .03, q[0][2]), Vector3(q[1][0], 0, q[1][2])); sk.vel = sk.fwd * float(q[2]); m.inp.bot = {x = 1}; var t := 0.0; var bails := 0; var last := -1; var mx := -99.0; var seen := {}; var hopped := false
 		while t < q[3]:
-			await get_tree().physics_frame; t += 1.0 / 120; mx = maxf(mx, sk.position.y); seen[Level.floor_of(sk.position)] = true
+			await get_tree().physics_frame; t += 1.0 / 120; mx = maxf(mx, sk.position.y); seen[m.level.floor_of(sk.position)] = true
 			if k == "Abgrund" and not hopped: m.inp.bot = {x = 1, jump = sk.position.x < -6.9}; hopped = sk.position.x > -6.5
 			if sk.st == Skater.S.BAIL and last != Skater.S.BAIL: bails += 1
-			if a and (sk.st != last or int(t * 5) != int((t - 1.0 / 120) * 5)): print("   %.2f %s (%.1f %.2f %.1f) v%.1f %s" % [t, Skater.S.keys()[sk.st], sk.position.x, sk.position.y, sk.position.z, sk.vel.length(), Level.floor_of(sk.position)])
+			if a and (sk.st != last or int(t * 5) != int((t - 1.0 / 120) * 5)): print("   %.2f %s (%.1f %.2f %.1f) v%.1f %s" % [t, Skater.S.keys()[sk.st], sk.position.x, sk.position.y, sk.position.z, sk.vel.length(), m.level.floor_of(sk.position)])
 			last = sk.st
-		var f := Level.floor_of(sk.position); var ok: bool = seen.has(q[4]); bad += int(not ok); print("%s %-22s Ziel %-8s Ende %-8s (%.1f %.2f %.1f) max y %.1f Stürze %d" % ["ok  " if ok else "FEHLT", k, q[4], f, sk.position.x, sk.position.y, sk.position.z, mx, bails])
+		var f: String = m.level.floor_of(sk.position); var ok: bool = seen.has(q[4]); bad += int(not ok); print("%s %-22s Ziel %-8s Ende %-8s (%.1f %.2f %.1f) max y %.1f Stürze %d" % ["ok  " if ok else "FEHLT", k, q[4], f, sk.position.x, sk.position.y, sk.position.z, mx, bails])
 	print("Fehler: ", bad); get_tree().quit()

@@ -1,6 +1,7 @@
 class_name Level
 extends Node3D
 ## Baut die spielbare Welt auf: Materialien, Kollision, Rails, Lichtsonden, Tor, Kisten.
+## Diese Klasse ist zugleich Level 1 (Lokhalle); weitere Level erben und überschreiben die Weltfragen.
 
 const GATE_X := 32.3
 const TEX := {
@@ -21,15 +22,21 @@ class Rail:
 	var cum: PackedFloat32Array
 	var length := 0.0
 	var out := Vector3.ZERO     ## Richtung zur Wand (nur Copings), Null = lokal berechnen
+	var ups: PackedVector3Array  ## Achterbahn: Hochachse je Punkt
+	var box: AABB
+	var lift := Vector2(-1, -1)  ## Strecke mit Kettenzug (Schiene zieht mit)
+	var loop := Vector2(-1, -1)
 	func setup() -> void:
 		cum = PackedFloat32Array([0.0])
 		var n := pts.size() if closed else pts.size() - 1
 		for i in n:
 			length += pts[i].distance_to(pts[(i + 1) % pts.size()]); cum.append(length)
-	func seg(d: float) -> int:
-		for i in cum.size() - 1:
-			if d <= cum[i + 1]: return i
-		return cum.size() - 2
+		box = AABB(pts[0], Vector3.ZERO)
+		for p in pts: box = box.expand(p)
+		box = box.grow(2.6)
+	func seg(d: float) -> int: return clampi(cum.bsearch(d) - 1, 0, cum.size() - 2)
+	func up_at(d: float) -> Vector3:
+		d = fposmod(d, length); var i := seg(d); var t := dir(d); var u := ups[i].lerp(ups[(i + 1) % ups.size()], clampf((d - cum[i]) / maxf(cum[i + 1] - cum[i], 1e-5), 0, 1)); return (u - t * u.dot(t)).normalized()
 	func at(d: float) -> Vector3:
 		if closed: d = fposmod(d, length)
 		var i := seg(d); var l := cum[i + 1] - cum[i]
@@ -65,22 +72,107 @@ var grime: Texture2D
 var dyn_shader: Shader = preload("res://shaders/dyn.gdshader")
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/level.json"))
-	pinfo = JSON.parse_string(FileAccess.get_file_as_string("res://assets/probes.json"))
-	probes = FileAccess.get_file_as_bytes("res://assets/probes.bin").to_float32_array()
-	grime = load("res://assets/tex/grime.png")
-	_materials()
-	_collision()
-	_rails()
-	_gate()
-	_crates()
-	_boards()
-	_pickups()
-	_vents()
-	_lift()
-	_rays()
-	_glass()
+	load_data("res://assets/"); _materials(); _collision(); _borders(); _rails(); _gate(); _crates(); _boards(); _pickups(); _vents(); _lift(); _rays(); _glass()
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func load_data(dir: String) -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string(dir + "level.json")); pinfo = JSON.parse_string(FileAccess.get_file_as_string(dir + "probes.json")); probes = FileAccess.get_file_as_bytes(dir + "probes.bin").to_float32_array(); solid = FileAccess.get_file_as_bytes(dir + "collision.bin").to_float32_array(); grime = load("res://assets/tex/grime.png")
+var solid: PackedFloat32Array
+
+# ================================================================ Was dieses Level ausmacht (wird von anderen Leveln überschrieben)
+func title() -> String: return "Lokhalle"
+func subtitle() -> String: return "Fünf Ebenen, eine alte Lokhalle"
+func word() -> String: return "DEPOT"
+func floors() -> Dictionary: return {keller = "KELLER", halle = "LOKHALLE", galerie = "GALERIE", boden = "DACHBODEN", dach = "DACH", hof = "HOF"}
+func short_floors() -> Array: return ["Keller", "Halle", "Galerie", "Dachboden", "Dach", "Hof"]
+func album() -> Array: return [["tape", "Mixtapes"], ["wheel", "Goldrollen"], ["can", "Spraydosen"], ["cash", "Geldbündel"], ["secret", "Geheimorte"], ["gap", "Gaps"]]
+func tracks() -> Array: return [["Kurbelwelle", "music_1"], ["Grubenlampe", "music_2"], ["Schichtbeginn", "music_3"], ["Eisenzeit", "music_4"], ["Kellerwelle", "music_5"], ["Flesh and Blood", "music_6"], ["Fast Punk", "music_7"]]
+func audio_dir() -> String: return "res://assets/audio/"
+func goals() -> Array[Dictionary]:
+	return [{id = "s1", text = "Highscore: 25.000 Punkte", sc = 25000}, {id = "s2", text = "Pro-Score: 100.000 Punkte", sc = 100000}, {id = "s3", text = "Sick Score: 300.000 Punkte", sc = 300000},
+		{id = "letters", text = "D-E-P-O-T: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 5 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 20.000er-Combo"}, {id = "combo2", text = "Lande eine 75.000er-Combo"},
+		{id = "crane", text = "Grinde die Kranbahn West (öffnet Tor 1)"}, {id = "drop", text = "Vom Dach in den Keller in 20 Sekunden"}, {id = "window", text = "Vom Dachboden-Fenster in den Pool"},
+		{id = "crates", text = "Zerschlage 10 Holzkisten"}, {id = "gap", text = "Zugdach: aufs Dach des Güterwagens"}, {id = "tapes", text = "Finde alle 6 Mixtapes", kind = "tape"}, {id = "wheels", text = "Finde alle 6 Goldrollen", kind = "wheel"},
+		{id = "cans", text = "Finde alle 14 Spraydosen", kind = "can"}, {id = "cash", text = "Hol dir alle Geldbündel", kind = "cash"}, {id = "secrets", text = "Entdecke alle 8 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 26 Gaps", kind = "gap"}]
+## Ziele, die an Gaps hängen: Gap-Name -> Ziel
+func gap_goals() -> Dictionary: return {"Vom Fenster in den Pool": "window", "Zugdach": "gap"}
+func sun_dir() -> Vector3: return Vector3(-.284, .703, .652).normalized()
+func env_setup(e: Environment) -> void:
+	var g := func(k: String, v: Variant) -> void: RenderingServer.global_shader_parameter_set(k, v)
+	g.call("world", 0.0); g.call("sun_dir", sun_dir()); g.call("sun_col", Vector3(1.337, 1.2, 1.016))
+	for k: String in ["hall", "yard", "cellar", "roof"]: g.call("pano_" + k, load("res://assets/pano_%s.png" % k))
+	var m: ShaderMaterial = e.sky.sky_material; m.set_shader_parameter("pano", load("res://assets/sky.jpg")); m.set_shader_parameter("yaw", -.2148); m.set_shader_parameter("gain", 1.75); m.set_shader_parameter("lift", 0.0); e.fog_light_color = Color(.62, .55, .46); e.fog_light_energy = .28
+## Auge: [Belichtung, Nebeldichte, Absenkung des Horizonts] am Ort der Kamera
+func eye(cp: Vector3) -> Array:
+	var k := smoothstep(29.5, 35.5, cp.x) if not in_cellar(cp) and not on_roof(cp) else outside(cp); return [lerpf(1.9 if cp.y > -1.0 else 2.15, .80, k), lerpf(.0045, .0015, k), smoothstep(8.5, 12.5, cp.y)]
+func ambience(cp: Vector3) -> Dictionary:
+	var c := 1.0 if in_cellar(cp) else 0.0; var r := outside(cp); return {amb_cellar = c * .9, amb_roof = r * .8, ambience = clampf(1.0 - c - r, 0, 1) * .7}
+func title_cam(t: float) -> Array: var a := t * .055; return [Vector3(-4 + sin(a) * 15, 3.6 + sin(a * 1.7) * .9, 6 + cos(a * .8) * 3.0), Vector3(4 + cos(a) * 9, 1.0, -5)]
+## Letzte Sicherung an Wänden: erlaubter Bereich [min, max] in x/z
+func bounds(p: Vector3) -> Array:
+	if p.y < -1.3 and p.x < 38.4: return [Vector2(-30.9, -18.4), Vector2(38.5, 18.4) if p.z < -15.2 else Vector2(30.95, 18.4)]
+	if on_roof(p): return [Vector2(-32.5, -19.95), Vector2(99, 19.95)]
+	if p.x < 32.0: return [Vector2(-31.9, -18.9), Vector2(32.6, 18.9)]
+	return [Vector2(32.0, -21.9), Vector2(71.9, 21.9)]
+func lost(p: Vector3) -> bool: return p.y < -12 or p.length() > 170
+func guides() -> Array: return PIPES
+## Halfpipes mit Seitenkamera: Mitte, halbe Ausdehnung x/z, Höhe
+func halfpipes() -> Array: return [[Vector3(0, 0, 14), Vector2(7.2, 4.15), 7.9]]
+func wood_lips() -> Array: return ["Halfpipe", "Kellerwand West", "Kellerwand Ost", "Dachboden-Quarter", "Traufe Süd", "Traufe Nord"]
+func warm_pos() -> Vector3: return Vector3(4, 1.2, -4)
+var track: Track              ## Achterbahn, falls vorhanden
+func seat() -> Transform3D: return Transform3D.IDENTITY      ## Sitz im vorderen Wagen
+func ride_speed() -> float: return 0.0
+func ride_pos() -> float: return 0.0
+## Im Aufzug stehen bleiben, bis er abfährt
+func over_word() -> String: return "SCHICHTENDE"
+func holds() -> bool: return lift_rider and (lift_busy or (lift_t < 1.7 and sk.up_hold <= 0 and not sk.inp.jump_down))
+func leave_ride() -> void: pass
+## Je Bild: levelspezifische Ziele (g = Spiel)
+func check(g: Node) -> void:
+	if sk.st == Skater.S.GRIND and sk.rail.name == "Kranbahn West" and sk.trick.t > .45:
+		g.done("crane")
+		if open_gate(): g.hud.msg("TOR 1 ÖFFNET SICH – DER HOF IST FREI", Color(.7, .95, 1)); g.cam.shake = 1.0
+func floor_entered(g: Node, f: String) -> void:
+	if f == "dach": roof_t = g.clock
+	if f == "keller" and g.clock - roof_t < 20.0: g.done("drop"); g._bonus(3000)
+func floor_stay(g: Node, f: String) -> void: if f == "dach": roof_t = g.clock
+func counts_as_floor(f: String) -> bool: return f != "hof"
+func floor_count() -> int: return 5
+var roof_t := -99.0
+
+# ---------- bewegliche Flächen (Karussell, Gondeln …): Körper trägt meta „mv“ = Index
+class Mover:
+	var node: Node3D
+	var body: StaticBody3D
+	var t0 := Transform3D.IDENTITY
+	var t1 := Transform3D.IDENTITY
+	var fling := 1.0
+	var hold := false
+	var swing := false
+	func set_to(t: Transform3D) -> void: t0 = t1; t1 = t; node.transform = t; body.transform = t
+	func delta() -> Transform3D: return t1 * t0.affine_inverse()
+	func velocity(p: Vector3) -> Vector3: return (delta() * p - p) * 120.0
+var movers: Array[Mover] = []
+
+## Glatte Bahnkurve mit Hochachse
+class Track:
+	var pts: PackedVector3Array
+	var ups: PackedVector3Array
+	var ds := .5
+	var length := 0.0
+	func setup(d: Dictionary) -> void:
+		ds = d.ds
+		for p: Array in d.pts: pts.append(Vector3(p[0], p[1], p[2]))
+		for p: Array in d.ups: ups.append(Vector3(p[0], p[1], p[2]))
+		length = ds * pts.size()
+	func at(d: float) -> Vector3:
+		var x := fposmod(d / ds, float(pts.size())); var i := int(x); return pts[i].lerp(pts[(i + 1) % pts.size()], x - i)
+	func dir(d: float) -> Vector3: return (at(d + .35) - at(d - .35)).normalized()
+	func up(d: float) -> Vector3:
+		var x := fposmod(d / ds, float(pts.size())); var i := int(x); var t := dir(d); var u := ups[i].lerp(ups[(i + 1) % ups.size()], x - i); return (u - t * u.dot(t)).normalized()
+	## Fahrzeuglage: -Z zeigt in Fahrtrichtung
+	func frame(d: float) -> Transform3D: var t := dir(d); var u := up(d); return Transform3D(Basis(t.cross(u), u, -t), at(d))
 
 func _materials() -> void:
 	var light: Texture2D = load("res://assets/light.png"); var sun: Texture2D = load("res://assets/sun.png")
@@ -116,7 +208,7 @@ func _meshes(n: Node) -> Array:
 	return n.find_children("*", "MeshInstance3D", true, false)
 
 func _collision() -> void:
-	var f := FileAccess.get_file_as_bytes("res://assets/collision.bin").to_float32_array()
+	var f := solid
 	for s: String in data.collision:
 		var r: Array = data.collision[s]; var fa := PackedVector3Array(); fa.resize(int(r[1]) * 3); var o := int(r[0]) * 9
 		for i in fa.size(): fa[i] = Vector3(f[o + i * 3], f[o + i * 3 + 1], f[o + i * 3 + 2])
@@ -125,6 +217,7 @@ func _collision() -> void:
 		var b := StaticBody3D.new(); b.name = "Solid_" + s; b.set_meta("surf", s); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(fa); cs.shape = sh; b.add_child(cs); add_child(b)
 		if s == "glass": b.collision_layer = 2   # Glas und unsichtbare Grenzen halten kein Licht auf
 
+func _borders() -> void:
 	# Unsichtbare Begrenzung: Fensterflächen, Giebel und Luftraum über den Hofmauern
 	# [Mitte x, y, z, Größe x, y, z]
 	for q: Array in [[0, 5.6, -19.26, 65, 4.6, .5], [0, 5.6, 19.26, 65, 4.6, .5], [-32.26, 8, 0, .5, 4.2, 8.2], [32.26, 7.1, 0, .5, 2.3, 8.2], [32.26, 9.7, -3.7, .5, 3.2, .8], [32.26, 9.7, 2.5, .5, 3.2, 3.2],
@@ -139,27 +232,28 @@ func _rails() -> void:
 		if r.out is Array: R.out = Vector3(r.out[0], 0, r.out[1])
 		R.setup()
 		if r.out is String:
-			var c := Vector3(50, 0, -7); var q := R.at(0); R.pool_sign = 1.0 if R.inward(0).dot(c - q) > 0 else -1.0
+			var cc: Array = r.get("c", [50, -7]); var c := Vector3(cc[0], 0, cc[1]); var q := R.at(0); R.pool_sign = 1.0 if R.inward(0).dot(c - q) > 0 else -1.0
 		rails.append(R)
 
 func dyn_material(tex: Texture2D, rough := 0.8) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = dyn_shader; m.set_shader_parameter("albedo_tex", tex); m.set_shader_parameter("rough", rough); return m
 
 # ---------- Lichtsonden: 6-Richtungs-Umgebungslicht an beliebiger Stelle
-static func roof_y(z: float) -> float: return 13.08 - 5.0 * absf(z) / 19.0
-static func in_cellar(p: Vector3) -> bool: return p.y < -1.3 and p.x < 38.5
-static func on_roof(p: Vector3) -> bool: return p.x < 32.7 and p.y > roof_y(p.z) - .05
-static func outside(p: Vector3) -> float: return 0.0 if in_cellar(p) else (1.0 if on_roof(p) else smoothstep(31.8, 33.5, p.x))
+func roof_y(z: float) -> float: return 13.08 - 5.0 * absf(z) / 19.0
+func in_cellar(p: Vector3) -> bool: return p.y < -1.3 and p.x < 38.5
+func on_roof(p: Vector3) -> bool: return p.x < 32.7 and p.y > roof_y(p.z) - .05
+func outside(p: Vector3) -> float: return 0.0 if in_cellar(p) else (1.0 if on_roof(p) else smoothstep(31.8, 33.5, p.x))
 ## Stockwerk als Kennung
-static func floor_of(p: Vector3) -> String:
+func floor_of(p: Vector3) -> String:
 	if p.y < -1.2 and (p.x < 38.5 or (p.z < -15.0 and p.x < 47.0)): return "keller"
 	if on_roof(p): return "dach"
 	if p.x > 32.6: return "hof"
 	if p.y > 7.9: return "boden"
 	return "galerie" if p.y > 4.5 else "halle"
 
+func probe_at(p: Vector3) -> Vector3: return Vector3(p.x, maxf(p.y, 14.4), p.z) if on_roof(p) else p
 func ambient(p: Vector3) -> PackedVector3Array:
-	if on_roof(p): p.y = maxf(p.y, 14.4)
+	p = probe_at(p)
 	var nx := int(pinfo.nx); var ny := int(pinfo.ny); var nz := int(pinfo.nz); var ys: Array = pinfo.ys
 	var fx := clampf((p.x - pinfo.x0) / pinfo.dx, 0, nx - 1.001); var fz := clampf((p.z - pinfo.z0) / pinfo.dz, 0, nz - 1.001); var iy := 0
 	while iy < ny - 2 and p.y > ys[iy + 1]: iy += 1
@@ -186,15 +280,19 @@ func open_gate() -> bool:
 	gate_open = true; Sfx.play("gate"); return true
 
 func reset() -> void:
-	gate_open = false; gate_t = 0; gate.position.y = 2.27; RenderingServer.global_shader_parameter_set("gate_glow", 0.0)
-	if gate_body.get_parent() == null: add_child(gate_body)
+	reset_extra(); RenderingServer.global_shader_parameter_set("gate_glow", 0.0)
 	for c in crates:
 		if c.broken: c.broken = false; c.node.visible = true; add_child(c.body)
-	lift_i = 1; lift_y = stops[1]; lift_t = 0.0; lift_dir = 1; lift_busy = false; _lift_pose()
 	for p in pickups: p.taken = false; p.back = 0.0; p.k = 0.0; p.node.scale = Vector3.ONE; p.node.position = p.pos; p.node.visible = true
 
+func reset_extra() -> void:
+	gate_open = false; gate_t = 0; gate.position.y = 2.27; roof_t = -99.0
+	if gate_body.get_parent() == null: add_child(gate_body)
+	lift_i = 1; lift_y = stops[1]; lift_t = 0.0; lift_dir = 1; lift_busy = false; _lift_pose()
+
 func _process(dt: float) -> void:
-	if gate_open and gate_t < 1.0:
+	if gate == null: pass
+	elif gate_open and gate_t < 1.0:
 		gate_t = minf(gate_t + dt / 3.2, 1.0); gate.position.y = 2.27 + 4.4 * smoothstep(0, 1, gate_t); RenderingServer.global_shader_parameter_set("gate_glow", gate_t * .55)
 		gate.visible = gate_t < 1.0
 		if gate_t > 0.55 and gate_body.get_parent(): remove_child(gate_body)
@@ -211,34 +309,40 @@ func _process(dt: float) -> void:
 		if not p.taken:
 			p.node.visible = p.near
 			if not p.near: continue
-			var face := atan2(cp.x - p.pos.x, cp.z - p.pos.z); var ry: float = t * 2.1 + p.pos.x if p.kind in ["cash", "can"] else face + sin(t * 1.5 + p.pos.x) * .85
+			var face := atan2(cp.x - p.pos.x, cp.z - p.pos.z); var ry: float = t * 2.1 + p.pos.x if p.kind in ["cash", "can", "apfel"] else face + sin(t * 1.5 + p.pos.x) * .85
 			p.node.rotation = Vector3(0, ry, sin(t * 1.7 + p.pos.x) * .10); p.node.position.y = p.pos.y + sin(t * 2.4 + p.pos.z) * 0.07
 		elif p.node.visible:   # Einsammeln: kurz aufblähen, wirbeln, nach oben wegschrumpfen
 			p.k += dt / .42; var k: float = p.k; p.node.rotation.y += dt * 26.0; p.node.position.y += dt * 2.4 * k; p.node.scale = Vector3.ONE * maxf(1.0 + sin(minf(k * 2.2, 1.0) * PI) * .55 if k < .45 else (1.0 - (k - .45) / .55) * 1.05, .01)
 			if k >= 1.0: p.node.visible = false
 	for v in vents:
-		v.fan.rotation.y += dt * (30.0 if v.cool > 0 else 11.0); v.cool = maxf(0, v.cool - dt); var on: bool = cp.distance_squared_to(v.pos) < 900.0
-		v.node.visible = on
-		if v.steam.emitting != on: v.steam.emitting = on
+		v.cool = maxf(0, v.cool - dt); var on: bool = cp.distance_squared_to(v.pos) < 900.0; v.node.visible = on or v.has("far")
+		if v.has("fan"): v.fan.rotation.y += dt * (30.0 if v.cool > 0 else 11.0)
+		if v.has("steam") and v.steam.emitting != on: v.steam.emitting = on
 
 var near_t := 0.0
 var sk: Skater
+var game: Node
+func sounds(_live: bool) -> void: pass
 
 # ---------- Holzkisten zum Zerschlagen
 var item_mesh := {}
 var item_mat := {}
-func _items() -> void:
-	var g: Node = (load("res://assets/items.glb") as PackedScene).instantiate()
+func _items(path: String) -> void:
+	var g: Node = (load(path) as PackedScene).instantiate()
 	for n: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
 		var m: Mesh = n.mesh
 		for i in m.get_surface_count():
+			var had := m.surface_get_material(i) as ShaderMaterial   # beim zweiten Betreten schon umgestellt
+			if had: item_mat[had.resource_name] = had
 			var o: BaseMaterial3D = m.surface_get_material(i) as BaseMaterial3D
 			if o == null: continue
-			if not item_mat.has(o.resource_name):
-				var x := ShaderMaterial.new(); x.shader = load("res://shaders/item.gdshader"); x.set_shader_parameter("albedo_tex", o.albedo_texture); x.set_shader_parameter("tint", o.albedo_color if o.resource_name != "Wood" else Color(1.55, 1.30, 1.02)); x.set_shader_parameter("rough", o.roughness); x.set_shader_parameter("metal", o.metallic); item_mat[o.resource_name] = x
+			if not item_mat.has(o.resource_name): item_mat[o.resource_name] = _item_material(o)
 			m.surface_set_material(i, item_mat[o.resource_name])
 		item_mesh[String(n.name)] = m
 	g.free()
+
+func _item_material(o: BaseMaterial3D) -> ShaderMaterial:
+	var x := ShaderMaterial.new(); x.resource_name = o.resource_name; x.shader = load("res://shaders/item.gdshader"); x.set_shader_parameter("albedo_tex", o.albedo_texture); x.set_shader_parameter("tint", o.albedo_color if o.resource_name != "Wood" else Color(1.55, 1.30, 1.02)); x.set_shader_parameter("rough", o.roughness); x.set_shader_parameter("metal", o.metallic); return x
 
 ## Sondenlicht eines festen Ortes, gleiche Aufhellung wie bei der Figur
 func amb6(p: Vector3) -> PackedVector3Array:
@@ -251,7 +355,7 @@ func _lit(n: MeshInstance3D, p: Vector3, rim := Color(0, 0, 0, 0)) -> void:
 	n.set_instance_shader_parameter("irim", rim)
 
 func _crates() -> void:
-	_items(); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); bm.set_shader_parameter("k", 1.25); var pm := PlaneMesh.new(); pm.size = Vector2(1.9, 1.9); pm.material = bm
+	_items("res://assets/items.glb"); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); bm.set_shader_parameter("k", 1.25); var pm := PlaneMesh.new(); pm.size = Vector2(1.9, 1.9); pm.material = bm
 	for c: Array in data.crates:
 		var n := MeshInstance3D.new(); n.mesh = item_mesh.Crate; var p := Vector3(c[0], c[1] + .415, c[2]); n.position = p; n.rotation.y = p.x; add_child(n); _lit(n, p + Vector3.UP * .5)
 		var sh := MeshInstance3D.new(); sh.mesh = pm; sh.position.y = -.395; n.add_child(sh)
@@ -334,7 +438,7 @@ func _lift_pose() -> void:
 		lift_lit = lift_y
 		for m in lift_parts: _lit(m, lift_body.position + Vector3(0, 1.0 if lift_y < 8 else 1.8, 0))
 
-func on_lift(p: Vector3) -> bool: return absf(p.x - data.lift.x) < data.lift.w * .5 and absf(p.z - data.lift.z) < data.lift.d * .5 and absf(p.y - lift_y) < .45
+func on_lift(p: Vector3) -> bool: return not stops.is_empty() and absf(p.x - data.lift.x) < data.lift.w * .5 and absf(p.z - data.lift.z) < data.lift.d * .5 and absf(p.y - lift_y) < .45
 
 func _physics_process(dt: float) -> void:
 	if sk == null or stops.is_empty(): return
@@ -362,13 +466,14 @@ func _physics_process(dt: float) -> void:
 			if lift_call > .5: lift_i = best; lift_busy = true; lift_t = 0; lift_call = 0
 
 # ---------- Sammelobjekte
-const RIM := {letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
-const MESH := {tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
+const RIM := {ticket = Color(1.0, .75, .25, .9), teddy = Color(1.0, .8, .35, .9), apfel = Color(1.0, .22, .25, .75), letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
+const MESH := {ticket = "Ticket", teddy = "Teddy", apfel = "Apfel", tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
+const KEY := {apfel = "apples"}
 func _pickups() -> void:
 	for l: Array in data.letters: _pick("letter", l[1], l[0])
-	for k: String in ["tape", "wheel", "can", "clock"]:
+	for k: String in ["tape", "wheel", "can", "clock", "ticket", "teddy", "apfel"]:
 		var i := 0
-		for p: Array in data[k + "s"]: _pick(k, p, str(i)); i += 1
+		for p: Array in data.get(KEY.get(k, k + "s"), []): _pick(k, p, str(i)); i += 1
 	var n := 0
 	for c: Array in data.cash: _pick("cash", c, str(n)); n += 1
 	for q: Array in data.tokens: _pick(q[0], q[1], "")
@@ -376,7 +481,7 @@ func _pickups() -> void:
 func _pick(kind: String, p: Array, id: String) -> void:
 	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos; var t := MeshInstance3D.new(); t.mesh = item_mesh["Letter_" + id if kind == "letter" else MESH.get(kind, "Token_" + kind)]; n.add_child(t); _lit(t, pos, RIM[kind])
 	if kind == "tape": t.scale = Vector3.ONE * 1.25
-	elif kind in ["can", "clock", "wheel"]: t.scale = Vector3.ONE * 1.45
+	elif kind in ["can", "clock", "wheel", "ticket", "teddy", "apfel"]: t.scale = Vector3.ONE * (1.45 if kind != "ticket" else 1.7)
 	var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * (2.5 if kind not in ["cash", "can"] else 1.25); var c: Color = RIM[kind]; c.a = .22 if kind != "cash" else .15; n.add_child(h); h.set_instance_shader_parameter("col", c)
 	pickups.append({kind = kind, letter = id, pos = pos, node = n, mesh = t, halo = h, taken = false, k = 0.0, back = 0.0, near = true})
 

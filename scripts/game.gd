@@ -1,8 +1,8 @@
 extends Node3D
-## Spielablauf: Titel, 2-Minuten-Run, Ziele, Gaps, Sammeln, Licht am Skater
+## Spielablauf: Titel, Levelauswahl, 3-Minuten-Run, Ziele, Gaps, Sammeln, Licht am Skater
 
 const RUN := 180.0
-@onready var level: Level = $Level
+var level: Level
 @onready var cam: ChaseCam = $Cam
 @onready var env: WorldEnvironment = $Env
 var hud: Hud
@@ -24,7 +24,6 @@ var found := {}                ## dauerhaft: „tape:0“, „secret:Vogelnest�
 var floors := {}               ## in diesem Run besuchte Ebenen
 var floor_now := ""
 var floor_t := 0.0
-var roof_t := -99.0
 var clock := 0.0
 var gap_a := {}
 var gap_cool := {}
@@ -47,28 +46,66 @@ var scale0 := 1.0
 
 func _ready() -> void:
 	randomize(); process_mode = Node.PROCESS_MODE_ALWAYS
+	level = $Level; sk.level = level; level.sk = sk; level.game = self
 	for n: Node in [inp, sk, rig, level, fx]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(inp); sk.level = level; sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); add_child(fx); cam.sk = sk; cam.rig = rig
+	add_child(inp); sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); add_child(fx); cam.sk = sk; cam.rig = rig
 	sk.event.connect(_event); combo.banked.connect(_banked); combo.lost.connect(_lost); combo.added.connect(_added)
 	hud = Hud.new(); hud.game = self; add_child(hud); amb.resize(6)
 	blob = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.25, 1.25); var m := ShaderMaterial.new(); m.shader = load("res://shaders/blob.gdshader"); q.material = m; blob.mesh = q; blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(blob)
-	goals = [
-		{id = "s1", text = "Highscore: 25.000 Punkte", sc = 25000}, {id = "s2", text = "Pro-Score: 100.000 Punkte", sc = 100000}, {id = "s3", text = "Sick Score: 300.000 Punkte", sc = 300000},
-		{id = "letters", text = "D-E-P-O-T: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 5 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 20.000er-Combo"}, {id = "combo2", text = "Lande eine 75.000er-Combo"},
-		{id = "crane", text = "Grinde die Kranbahn West (öffnet Tor 1)"}, {id = "drop", text = "Vom Dach in den Keller in 20 Sekunden"}, {id = "window", text = "Vom Dachboden-Fenster in den Pool"},
-		{id = "crates", text = "Zerschlage 10 Holzkisten"}, {id = "gap", text = "Zugdach: aufs Dach des Güterwagens"}, {id = "tapes", text = "Finde alle 6 Mixtapes", kind = "tape"}, {id = "wheels", text = "Finde alle 6 Goldrollen", kind = "wheel"},
-		{id = "cans", text = "Finde alle 14 Spraydosen", kind = "can"}, {id = "cash", text = "Hol dir alle Geldbündel", kind = "cash"}, {id = "secrets", text = "Entdecke alle 8 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 26 Gaps", kind = "gap"}]
-	level.sk = sk; level.lift_msg.connect(func(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % t, Color(.7, .9, 1)))
-	_shadow_map(); _load(); _sun_items(); fx.warm.call_deferred(Vector3(4, 1.2, -4)); _spawn(false);  sk.active = false; hud.show_title()
+	_shadow_map(); _load(); _attach(level); hud.show_title()
+
+# ================================================================ Level wechseln
+const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal"}
+var world := "halle"
+var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
+var busy := false
+
+func _attach(l: Level) -> void:
+	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sun_dir = l.sun_dir(); l.env_setup(env.environment)
+	if not l.lift_msg.is_connected(_lift_msg): l.lift_msg.connect(_lift_msg)
+	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y)
+	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
+	Sfx.use(l.tracks(), l.audio_dir()); _sun_items(); fx.warm.call_deferred(l.warm_pos()); cam.level = l; _spawn(false); sk.active = false; cam.title = true
+func _lift_msg(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % t, Color(.7, .9, 1))
+
+## Anderes Level laden; im Browser wird das Paket erst jetzt geholt
+func set_world(id: String) -> void:
+	if busy or id == world: return
+	_save(); combo.reset(); combo_top = 0; busy = true; hud.loading("LÄDT …", 0.0)
+	if id == "park" and not ResourceLoader.exists("res://assets/park/level.glb"):
+		if not await _fetch("park.pck"): hud.loading("", -1.0); hud.msg("Laden fehlgeschlagen"); busy = false; hud.show_title(); return
+	hud.loading("BAUT AUF …", 1.0)
+	for i in 3: await get_tree().process_frame
+	var l: Level
+	if id == "park": l = Park.new()
+	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
+	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l)
+	for i in 4: await get_tree().process_frame
+	hud.loading("", -1.0); busy = false; hud.show_title(); _save()
+
+func _fetch(file: String) -> bool:
+	var url := file
+	if OS.has_feature("web"): url = str(JavaScriptBridge.eval("new URL('%s?v=%s', location.href).href" % [file, ProjectSettings.get_setting("application/config/version", "1")]))
+	var h := HTTPRequest.new(); h.process_mode = Node.PROCESS_MODE_ALWAYS; h.use_threads = false; h.download_chunk_size = 1048576; add_child(h); var res := [false, PackedByteArray(), false]
+	h.request_completed.connect(func(r: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void: res[0] = r == HTTPRequest.RESULT_SUCCESS and code == 200; res[1] = body; res[2] = true)
+	if h.request(url) != OK: h.queue_free(); return false
+	while not res[2]:
+		await get_tree().process_frame; var tot := maxf(h.get_body_size(), PARK_BYTES if h.get_body_size() <= 0 else 1); hud.loading("LÄDT …", clampf(h.get_downloaded_bytes() / tot, 0, .99))
+	h.queue_free()
+	if not res[0]: return false
+	var f := FileAccess.open("/tmp/" + file, FileAccess.WRITE)
+	if f == null: f = FileAccess.open("user://" + file, FileAccess.WRITE)
+	var path := f.get_path_absolute(); f.store_buffer(res[1]); f.close(); return ProjectSettings.load_resource_pack(path, false)
+const PARK_BYTES := 26e6
 
 func _spawn(yard: bool) -> void:
 	var s: Dictionary = level.data["yard_start" if yard else "start"]; rig.stop_ragdoll(); sk.spawn(Vector3(s.pos[0], s.pos[1], s.pos[2]), Vector3(s.dir[0], 0, s.dir[2]))
 
 func start(free: bool) -> void:
-	get_tree().paused = false; mode = "free" if free else "run"; time = RUN; ended = false; combo.reset(); sk.reset_stats(); level.reset(); letters.clear(); cash = 0; broken = 0; floors.clear(); floor_now = ""; roof_t = -99.0; clock = 0.0; sk.boost.clear(); gap_a.clear(); gap_n.clear(); combo_top = 0; _spawn(false); cam.snap(); sk.active = true; inp.enabled = true; count = 0; hud.start_run(); Sfx.play("horn", -8)
+	get_tree().paused = false; mode = "free" if free else "run"; time = RUN; ended = false; combo.reset(); sk.reset_stats(); level.reset(); letters.clear(); cash = 0; broken = 0; floors.clear(); floor_now = ""; clock = 0.0; sk.boost.clear(); gap_a.clear(); gap_n.clear(); combo_top = 0; _spawn(false); cam.snap(); sk.active = true; inp.enabled = true; count = 0; hud.start_run(); Sfx.play("horn", -8)
 	if Sfx.music_on and not Sfx.music.playing: Sfx.next_track()
 	if not Sfx.track_changed.is_connected(hud.song): Sfx.track_changed.connect(hud.song)
-	if Sfx.track >= 0 and Sfx.music.playing: hud.song(Sfx.TITLES[Sfx.order[Sfx.track % Sfx.order.size()]])
+	if Sfx.track >= 0 and Sfx.music.playing: hud.song(Sfx.now())
 	if free: level.open_gate()
 
 func pause(on: bool) -> void:
@@ -92,19 +129,19 @@ func _process(dt: float) -> void:
 			var o := int(time); time = maxf(0, time - dt)
 			if time < 10 and int(time) != o: Sfx.play("beep", -4)
 			if time <= 0: ended = true; hud.msg("ZEIT!", Color(1, .75, .2))
-		if ended and (not combo.active() and sk.st in [Skater.S.GROUND, Skater.S.BAIL]): _over()
-		clock += dt; combo.tick(dt); combo.boost = 2.0 if sk.has("X2") else 1.0; sk.hold = level.lift_rider and (level.lift_busy or (level.lift_t < 1.7 and sk.up_hold <= 0 and not inp.jump_down))
+		if ended and (not combo.active() and sk.st in [Skater.S.GROUND, Skater.S.BAIL]) or ended and sk.st == Skater.S.RIDE and sk.ride_t > 60: _over()
+		clock += dt; combo.tick(dt); combo.boost = 2.0 if sk.has("X2") else 1.0; sk.hold = level.holds()
 		_pick(); _gaps(); _check(); _places(dt)
 	_light(dt); _audio(); _quality(dt); _sparks()
 	_expo(dt)
 
 func _expo(dt: float) -> void:
-	# Auge gewöhnt sich beim Wechsel Halle <-> Hof an die Helligkeit
-	var cp := cam.global_position; var k := smoothstep(29.5, 35.5, cp.x) if not Level.in_cellar(cp) and not Level.on_roof(cp) else Level.outside(cp); expo = lerpf(expo, lerpf(1.9 if cp.y > -1.0 else 2.15, .80, k), 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; env.environment.fog_density = lerpf(.0045, .0015, k); (env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("lift", smoothstep(8.5, 12.5, cp.y))
+	# Auge gewöhnt sich beim Wechsel drinnen <-> draußen an die Helligkeit
+	var e := level.eye(cam.global_position); expo = lerpf(expo, e[0], 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; env.environment.fog_density = e[1]; (env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("lift", e[2])
 
 func _light(dt: float) -> void:
 	var c: Vector3 = (rig.rag_center() if rig.rag_on else sk.vis()[0] + sk.up * .8); var a := level.ambient(c); var k := 1.0 - exp(-dt * 10.0)
-	var yd := Level.outside(c)
+	var yd := level.outside(c)
 	for i in 6:
 		var y := maxf(a[i].dot(Vector3(.3, .5, .2)), 1e-4); amb[i] = amb[i].lerp(a[i] * lerpf(2.8 * pow(y, -.30), 3.1, yd) + Vector3(.03, .029, .027), k)
 	for i in 6: RenderingServer.global_shader_parameter_set(["amb_px", "amb_nx", "amb_py", "amb_ny", "amb_pz", "amb_nz"][i], amb[i])
@@ -136,16 +173,17 @@ func _shadow_map() -> void:
 func _sunny(p: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(p, p + sun_dir * 45, 1); q.hit_back_faces = true; return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
-var amb_c := 0.0
-var amb_r := 0.0
 func _audio() -> void:
 	var sp := sk.speed(); var live := mode in ["run", "free"]; var gr := live and sk.st == Skater.S.GROUND and sp > .25; var sf := "roll_asphalt" if sk.surf == "asphalt" else ("roll_wood" if sk.surf in ["wood", "ramp_wood"] else ("roll_metal" if sk.surf == "metal" else "roll_concrete"))
 	for n: String in ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal"]: Sfx.loop(n, clampf(sp / 11.0, .05, 1) * .95 if gr and n == sf else 0.0, .70 + sp / 20.0)
 	var gn := ""
 	if live and (sk.st == Skater.S.GRIND or sk.st == Skater.S.WALL): gn = "grind_wood" if sk.st == Skater.S.WALL else ("grind_ledge" if sk.rail.kind == "ledge" else ("grind_wood" if sk.rail.kind == "wood" else "grind_metal"))
 	for n: String in ["grind_metal", "grind_ledge", "grind_wood"]: Sfx.loop(n, .80 if n == gn else 0.0, .82 + sp / 26.0)
-	Sfx.loop("lift", .8 * clampf(1.0 - sk.position.distance_to(level.lift_body.position) / 22.0, 0, 1) if live and level.lift_busy else 0.0)
-	var cp := cam.global_position; var kc := 1.0 if Level.in_cellar(cp) else 0.0; var kr := Level.outside(cp); amb_c = lerpf(amb_c, kc, .04); amb_r = lerpf(amb_r, kr, .04); Sfx.loop("amb_cellar", amb_c * .9); Sfx.loop("amb_roof", amb_r * .8); Sfx.loop("ambience", clampf(1.0 - amb_c - amb_r, 0, 1) * .7)
+	Sfx.loop("lift", .8 * clampf(1.0 - sk.position.distance_to(level.lift_body.position) / 22.0, 0, 1) if live and level.lift_body and level.lift_busy else 0.0)
+	var a := level.ambience(cam.global_position)
+	for n: String in Sfx.AMB: amb_v[n] = lerpf(amb_v.get(n, 0.0), a.get(n, 0.0) if mode != "pause" else 0.0, .05); Sfx.loop(n, amb_v[n])
+	level.sounds(live)
+var amb_v := {}
 
 const POWER := {X2 = ["DOPPELTE PUNKTE", 20.0], Turbo = ["TURBO", 14.0], Jump = ["MONDSPRUNG", 16.0], Balance = ["PERFEKTE BALANCE", 18.0]}
 func _pick() -> void:
@@ -156,8 +194,11 @@ func _pick() -> void:
 		p.taken = true; p.node.visible = true; var pc: Color = level.RIM[p.kind]; fx.burst(p.pos, pc); fx.ring(p.pos, pc, 2.6 if p.kind != "cash" else 1.6)
 		match p.kind:
 			"letter":
-				letters[p.letter] = true; Sfx.play("letter"); hud.letter(); _bonus(250)
-				if letters.size() == 5: done("letters"); _bonus(5000); hud.msg("D-E-P-O-T KOMPLETT  +5.000", Color(1, .75, .2))
+				letters[p.letter] = true; Sfx.play("letter"); hud.letter(); _bonus(250); var wd := level.word()
+				if letters.size() == wd.length(): done("letters"); _bonus(5000); hud.msg("-".join(wd.split("")) + " KOMPLETT  +5.000", Color(1, .75, .2))
+			"ticket": Sfx.play("tape"); _collect("ticket", p.letter, "FREIFAHRT", 1000)
+			"teddy": Sfx.play("wheel"); _collect("teddy", p.letter, "GOLDTEDDY", 2500)
+			"apfel": Sfx.play("can"); _collect("apfel", p.letter, "LIEBESAPFEL", 500)
 			"tape": Sfx.play("tape"); _collect("tape", p.letter, "MIXTAPE", 1000)
 			"wheel": Sfx.play("wheel"); _collect("wheel", p.letter, "GOLDROLLE", 2500)
 			"can": Sfx.play("can"); _collect("can", p.letter, "SPRAYDOSE", 500)
@@ -179,7 +220,7 @@ func count_of(kind: String) -> int:
 	var n := 0
 	for k: String in found: n += int(k.begins_with(kind + ":"))
 	return n
-func total_of(kind: String) -> int: return level.data[{tape = "tapes", wheel = "wheels", can = "cans", cash = "cash", secret = "secrets", gap = "gaps"}[kind]].size()
+func total_of(kind: String) -> int: return level.data[{tape = "tapes", wheel = "wheels", can = "cans", cash = "cash", secret = "secrets", gap = "gaps", ticket = "tickets", teddy = "teddys", apfel = "apples"}[kind]].size()
 
 ## Dauerhafter Fund fürs Album
 func _collect(kind: String, id: String, label: String, pts: int) -> void:
@@ -191,21 +232,18 @@ func _collect(kind: String, id: String, label: String, pts: int) -> void:
 			if g.get("kind", "") == kind and count_of(kind) >= total_of(kind): done(g.id)
 		if kind != "cash": _save()
 
-const FLOOR := {keller = "KELLER", halle = "LOKHALLE", galerie = "GALERIE", boden = "DACHBODEN", dach = "DACH", hof = "HOF"}
 func _places(dt: float) -> void:
 	cash_t -= dt
 	if cash_t < 0: cash_run = 0
-	if sk.st == Skater.S.BAIL: return
-	var f := Level.floor_of(sk.position); floor_t = floor_t + dt if f == floor_now else 0.0
+	if sk.st == Skater.S.BAIL or sk.st == Skater.S.RIDE: return
+	var f := level.floor_of(sk.position); floor_t = floor_t + dt if f == floor_now else 0.0
 	if f != floor_now and sk.st == Skater.S.GROUND:
-		floor_now = f; hud.floor_name(FLOOR[f])
-		if f == "dach": roof_t = clock
-		if f == "keller" and clock - roof_t < 20.0: done("drop"); _bonus(3000)
-		if f != "hof" and not floors.has(f):
+		floor_now = f; hud.floor_name(level.floors()[f]); level.floor_entered(self, f)
+		if level.counts_as_floor(f) and not floors.has(f):
 			if not floors.is_empty(): _bonus(500)
 			floors[f] = true
-			if floors.size() == 5: done("floors"); _bonus(5000); hud.msg("ALLE 5 EBENEN  +5.000", Color(1, .75, .2)); Sfx.play("goal")
-	if f == "dach": roof_t = clock
+			if floors.size() == level.floor_count(): done("floors"); _bonus(5000); hud.msg("ALLE %d EBENEN  +5.000" % level.floor_count(), Color(1, .75, .2)); Sfx.play("goal")
+	level.floor_stay(self, f)
 	if sk.st == Skater.S.GROUND or sk.st == Skater.S.GRIND:
 		for q: Dictionary in level.data.secrets:
 			if _in(q.b) and not found.has("secret:" + q.name):
@@ -222,6 +260,7 @@ func _gaps() -> void:
 		gap_a.clear()
 		for i in level.data.gaps.size():
 			var g: Dictionary = level.data.gaps[i]
+			if g.get("ride", false) != sk.launch_ride or g.has("special"): continue
 			if g.get("rail", false) and not sk.launch_rail and g.name != "Halfpipe-Ausstieg": continue
 			if _in(g.a): gap_a[i] = "b"
 			elif g.both and _in(g.b): gap_a[i] = "a"
@@ -230,18 +269,20 @@ func _gaps() -> void:
 			var g: Dictionary = level.data.gaps[i]
 			if g.name == "Halfpipe-Ausstieg" and sk.st != Skater.S.GRIND: continue
 			if _in(g[gap_a[i]]) and now - gap_cool.get(i, -9999) > 2500:
-				var rep: int = gap_n.get(i, 0); gap_n[i] = rep + 1; var gp: float = g.pts * [1.0, .6, .3, .1][mini(rep, 3)]; gap_cool[i] = now; combo.add(g.name, gp, true); hud.gap(g.name, int(gp)); Sfx.play("gap"); _collect("gap", g.name, "", 0)
-				if g.name == "Vom Fenster in den Pool": done("window")
-				if sk.st == Skater.S.GROUND: sk.grace = maxf(sk.grace, .16)
-				if g.name == "Zugdach": done("gap")
+				gap_done(i)
 	_was_air = air
+
+## Gap geschafft: Punkte (bei Wiederholung weniger), Album, zugehöriges Ziel
+func gap_done(i: int) -> void:
+	var g: Dictionary = level.data.gaps[i]; var rep: int = gap_n.get(i, 0); gap_n[i] = rep + 1; var gp: float = g.pts * [1.0, .6, .3, .1][mini(rep, 3)]; gap_cool[i] = Time.get_ticks_msec(); combo.add(g.name, gp, true); hud.gap(g.name, int(gp)); Sfx.play("gap"); _collect("gap", g.name, "", 0)
+	if sk.st == Skater.S.GROUND: sk.grace = maxf(sk.grace, .16)
+	var gg := level.gap_goals()
+	if gg.has(g.name): done(gg[g.name])
 
 func _check() -> void:
 	for g in goals:
 		if g.has("sc") and combo.score >= g.sc: done(g.id)
-	if sk.st == Skater.S.GRIND and sk.rail.name == "Kranbahn West" and sk.trick.t > .45:
-		done("crane")
-		if level.open_gate(): hud.msg("TOR 1 ÖFFNET SICH – DER HOF IST FREI", Color(.7, .95, 1)); cam.shake = 1.0
+	level.check(self)
 
 const TIER := [[500, "SAUBER"], [2000, "STARK"], [5000, "FETT"], [12000, "BRUTAL"], [30000, "WAHNSINN"], [80000, "LEGENDÄR"]]
 const PENTA := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
@@ -272,6 +313,8 @@ func _sparks() -> void:
 func _event(k: String, v: Variant) -> void:
 	rig.on_event(k, v)
 	match k:
+		"ride": hud.msg("FESTHALTEN!  L = Hände hoch · Leertaste = Absprung", Color(1, .85, .4)); cam.shake = .3
+		"leap": hud.msg("ABSPRUNG!", Color(1, .7, .3)); cam.shake = .6; Sfx.play("crowd_2", -4)
 		"land":
 			if float(v) > 7: cam.shake = .6
 			if float(v) > 2: fx.dust(sk.position + sk.up * .06, clampf(float(v) / 7.0, .25, 1.0))
@@ -291,14 +334,16 @@ func _event(k: String, v: Variant) -> void:
 		"sloppy": hud.msg("wacklig", Color(1, .6, .4))
 
 func _save() -> void:
-	var f := FileAccess.open("user://depot9.json", FileAccess.WRITE)
-	if f: best_score = maxi(best_score, combo.score); best_combo = maxi(best_combo, combo_top); f.store_string(JSON.stringify({got = got, score = best_score, combo = best_combo, found = found}))
+	best_score = maxi(best_score, combo.score); best_combo = maxi(best_combo, combo_top); worlds[world] = {got = got, score = best_score, combo = best_combo, found = found}; var f := FileAccess.open("user://depot9.json", FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({worlds = worlds}))
 var best_score := 0
 var best_combo := 0
 func _load() -> void:
 	if not FileAccess.file_exists("user://depot9.json"): return
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://depot9.json"))
-	if d is Dictionary: got = d.get("got", {}); best_score = int(d.get("score", 0)); best_combo = int(d.get("combo", 0)); found = d.get("found", {})
+	if not d is Dictionary: return
+	if d.has("worlds"): worlds = d.worlds
+	else: worlds = {halle = {got = d.get("got", {}), score = d.get("score", 0), combo = d.get("combo", 0), found = d.get("found", {})}}   # Stand aus älteren Versionen
 
 ## Passt die Auflösung an, wenn das Gerät nicht mitkommt. Bringt eine Stufe nichts (Browser drosselt, Prozessor bremst), geht es zurück
 func _quality(dt: float) -> void:

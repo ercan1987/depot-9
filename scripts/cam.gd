@@ -4,6 +4,11 @@ extends Camera3D
 
 var sk: Skater
 var rig: Rig
+var level: Level
+var tr := 0.0                  ## Anteil der Achterbahnkamera
+var tr_eye := Vector3.ZERO
+var tr_at := Vector3.ZERO
+var tr_up := Vector3.UP
 var dir := Vector3.RIGHT
 var pos := Vector3.ZERO
 var foc := Vector3.ZERO
@@ -28,7 +33,7 @@ func snap() -> void:
 func _process(dt: float) -> void:
 	if sk == null: return
 	if title:
-		tt += dt; var a := tt * .055; var c := Vector3(-4 + sin(a) * 15, 3.6 + sin(a * 1.7) * .9, 6 + cos(a * .8) * 3.0); look_at_from_position(c, Vector3(4 + cos(a) * 9, 1.0, -5)); fov = 66; return
+		tt += dt; var tc := level.title_cam(tt); look_at_from_position(tc[0], tc[1]); fov = 66; return
 	dt = minf(dt, .05); shake = maxf(0, shake - dt * 2.5); tt += dt; var want := dir; var d := 3.6; var h := 1.45; var fp: Vector3 = sk.vis()[0]; var fup := .95; var rate := 4.6
 	match sk.st:
 		Skater.S.VERT, Skater.S.LIP: want = -sk.vert_n; d = 4.9; h = 1.3 if sk.vel.y > 0 else 2.3; rate = 3.4; fup = .7
@@ -52,31 +57,46 @@ func _process(dt: float) -> void:
 	if sk.st == Skater.S.BAIL: foc = foc.lerp(tf, 1.0 - exp(-dt * 9.0)); fy = foc.y
 	else: foc = Vector3(tf.x, fy, tf.z)
 	var want_p := foc - dir * dist + Vector3.UP * (hgt - .35); var full := foc.distance_to(want_p); var u := (want_p - foc) / full; var sd := dir.cross(Vector3.UP) * .22; var fr: Array[float] = []
+	var free_ride: bool = sk.mover >= 0 and level.movers[sk.mover].hold   # in Gondel und Schiff stören vorbeiziehende Streben nicht
 	for o: Vector3 in [Vector3.ZERO, sd, -sd, Vector3.UP * .24]:
-		var q := sk.ray(foc + o * .3, want_p + o + u * .25); fr.append(clampf((foc + o * .3).distance_to(q.position) - .30, .75, full) if q else full)
+		var q := sk.ray(foc + o * .3, want_p + o + u * .25, 3) if not free_ride else {}; fr.append(clampf((foc + o * .3).distance_to(q.position) - .30, .75, full) if q else full)
 	# dünne Stangen (nur ein Strahl getroffen) ignorieren, Wände weich heranfahren
 	fr.sort(); var free: float = fr[1] / full; cd = lerpf(cd, free, 1.0 - exp(-dt * (15.0 if free < cd else 2.6)))
 	want_p = foc + u * full * cd
-	var g := sk.ray(want_p + Vector3.UP * .9, want_p - Vector3.UP * .45); var need := 0.0
+	var g := sk.ray(want_p + Vector3.UP * .9, want_p - Vector3.UP * .45, 3); var need := 0.0
 	if g and g.normal.y > .3: need = clampf(g.position.y + .38 - want_p.y, 0.0, 1.4)
 	lift = lerpf(lift, need, 1.0 - exp(-dt * (13.0 if need > lift else 4.0))); want_p.y += lift
 	pos = want_p; var look := foc + dir * .8 + Vector3.UP * .12
 	if shake > 0: look += Vector3(sin(tt * 91), cos(tt * 77), 0) * shake * .05
-	pos = pos.lerp(pipe_eye, pw); look = look.lerp(pipe_tgt, pw)
-	if pos.distance_to(look) > .2: look_at_from_position(pos, look)
+	pos = pos.lerp(pipe_eye, pw); look = look.lerp(pipe_tgt, pw); var tw := _coaster(dt); pos = pos.lerp(tr_eye, tw); look = look.lerp(tr_at, tw); var cu := Vector3.UP.lerp(tr_up, tw).normalized() if tw > 0 else Vector3.UP
+	if pos.distance_to(look) > .2 and absf((look - pos).normalized().dot(cu)) < .995: look_at_from_position(pos, look, cu)
 	roll = lerpf(roll, -lead * .035 * clampf(sk.speed() / 8.0, 0, 1), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, roll * (1.0 - pw))
-	fov = lerpf(fov, lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 1.0 - exp(-dt * 3.0))
+	fov = lerpf(fov, lerpf(lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 66.0 + clampf(sk.speed() - 6, 0, 16) * 1.3, tw), 1.0 - exp(-dt * 3.0))
 
 ## Halfpipe: ruhige Seitenansicht mit beiden Copings im Bild (Taste C wechselt); liefert das Mischgewicht
+## Achterbahn (Mitfahrt oder Grind): Kamera läuft auf derselben Kurve hinterher und legt sich mit in die Kurve
+func _coaster(dt: float) -> float:
+	var on := level.track != null and (sk.st == Skater.S.RIDE or (sk.st == Skater.S.GRIND and not sk.rail.ups.is_empty())); tr = clampf(tr + (dt * 2.6 if on else -dt * 2.2), 0, 1)
+	if on:
+		var sg := 1.0 if sk.st == Skater.S.RIDE else sk.rail_sign; var d := level.ride_pos() if sk.st == Skater.S.RIDE else sk.rail_d / sk.rail.length * level.track.length; var back := 2.9 if sk.st == Skater.S.RIDE else 4.4; var hi := 1.95 if sk.st == Skater.S.RIDE else 2.25; var k := level.track; var u := k.up(d - sg * back * .5)
+		tr_eye = k.at(d - sg * back) + k.up(d - sg * back) * hi; tr_at = k.at(d + sg * 3.2) + k.up(d + sg * 3.2) * .75; tr_up = u
+	return smoothstep(0, 1, tr)
+
+var pipe_c := Vector3.ZERO
 var pipe := 0.0
 var pipe_on := true
 var pipe_eye := Vector3.ZERO
 var pipe_tgt := Vector3.ZERO
 func _pipe(dt: float) -> float:
-	var p: Vector3 = sk.vis()[0]; var inside := pipe_on and p.y > -.5 and p.y < 7.9 and absf(p.x) < 7.2 and p.z > 9.9 and p.z < 18.2 and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
+	var p: Vector3 = sk.vis()[0]; var hc := Vector3.ZERO; var hp := false
+	for q: Array in level.halfpipes():
+		var e: Vector3 = p - q[0]
+		if e.y > -.5 and e.y < q[2] and absf(e.x) < q[1].x and absf(e.z) < q[1].y: hp = true; hc = q[0]
+	if not hp: hc = pipe_c
+	pipe_c = hc; var inside := pipe_on and hp and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
 	if sk.st == Skater.S.BAIL and pipe > .5: inside = true; p = rig.rag_center()
 	pipe = clampf(pipe + (dt * 1.9 if inside else -dt * 1.6), 0, 1)
 	if pipe <= 0: pipe_eye = Vector3.ZERO; return 0.0
-	var side := Vector3(p.x * .62, 1.9 + maxf(p.y - 1.6, 0) * .62, clampf(p.z - 6.6, 5.9, 9.2)); var tgt := Vector3(p.x * .88, clampf(p.y * .84 + .75, 1.1, 6.4), lerpf(14.0, p.z, .6))
+	p -= hc; var side := hc + Vector3(p.x * .62, 1.9 + maxf(p.y - 1.6, 0) * .62, clampf(p.z - 6.6, -8.1, -4.8)); var tgt := hc + Vector3(p.x * .88, clampf(p.y * .84 + .75, 1.1, 6.4), p.z * .6)
 	if pipe_eye == Vector3.ZERO: pipe_eye = side; pipe_tgt = tgt
 	pipe_eye = pipe_eye.lerp(side, 1.0 - exp(-dt * 6.0)); pipe_tgt = pipe_tgt.lerp(tgt, 1.0 - exp(-dt * 10.0)); return smoothstep(0, 1, pipe)

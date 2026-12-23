@@ -15,10 +15,14 @@ uniform float grime = 0.35;
 uniform float spec = 0.5;
 uniform float metal = 0.0;
 uniform vec3 emit = vec3(0.0);
+uniform float flick = 0.0;   // Glühbirnen: einzelne flackern
 varying vec3 wpos;
 varying vec3 wn;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
+	if (flick > 0.0) {
+		vec3 c0 = floor(wpos * 2.2); float h = fract(sin(dot(c0, vec3(12.98, 78.23, 37.7))) * 43758.5); float on = h < 0.07 ? 0.05 : (h < 0.16 ? step(0.35, fract(sin(floor(TIME * 9.0) * 12.9 + h * 91.0) * 437.5)) : 1.0); ALBEDO = emit * (0.25 + 0.75 * on);
+	} else {
 	vec3 a = texture(albedo_tex, UV).rgb * tint;
 	// große, langsame Verschmutzung gegen sichtbare Kachelung
 	vec3 an = abs(wn);
@@ -46,4 +50,5 @@ void fragment() {
 		c += sun_col * vsun * skater_shadow(wpos, 0.03) * (a * (1.0 - metal) * nfac + min(a2 / (d * d), 12.0) * 0.04);
 	}
 	ALBEDO = c;
+	}
 }

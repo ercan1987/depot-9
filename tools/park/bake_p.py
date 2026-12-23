@@ -1,0 +1,71 @@
+import sys,time; from scene_p import *; from scene_p import S0
+Q=float(sys.argv[1]) if len(sys.argv)>1 else 1.0
+setup(); s=bpy.context.scene; s.cycles.use_denoising=False; t0=time.time(); S0.SKIP=('birne','neon')
+LV=[level(True,which='level',grp=g)[0] for g in(0,1)]; DE=[level(True,which='decal',grp=g)[0] for g in(0,1)]
+pr=props_p(); bpy.ops.object.select_all(action='DESELECT')
+for o in pr:
+    for c in list(o.data.color_attributes): o.data.color_attributes.remove(c)
+    o.select_set(True); o.data.uv_layers[0].name='UVMap'
+bpy.context.view_layer.objects.active=pr[0]; bpy.ops.object.join(); pr=bpy.context.view_layer.objects.active; pr.name='Props'; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+print('Props Tris',sum(len(p.vertices)-2 for p in pr.data.polygons))
+KA=cards_p(); PX=proxy_p()
+gx=np.arange(-58,59,4.); gy=np.array([-4.2,-2.6,.9,2.7,6.4,8.1,10.4,13.4,19.,27.]); gz=np.arange(-44,45,4.); V=[];F=[]
+D=[np.array(d,float) for d in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))]
+for y in gy:
+    for z in gz:
+        for x in gx:
+            for d in D:
+                u=np.array([0,1.,0]) if abs(d[1])<.5 else np.array([1.,0,0]); r=np.cross(u,d); c=np.array([x,y,z])+d*.02; o=len(V)
+                for a,b in((-1,-1),(1,-1),(1,1),(-1,1)): p=c+r*a*.01+u*b*.01; V.append((p[0],-p[2],p[1]))
+                F.append((o,o+1,o+2,o+3))
+me=bpy.data.meshes.new('Sonden'); me.from_pydata(V,[],F); pb=bpy.data.objects.new('Sonden',me); s.collection.objects.link(pb)
+w=bpy.data.materials.new('grau'); w.use_nodes=True; w.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1); w.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=0; me.materials.append(w)
+for de in DE: de.data.materials.clear(); de.data.materials.append(w.copy())
+for o in(*DE,pb): o.visible_diffuse=o.visible_glossy=o.visible_shadow=o.visible_transmission=False
+PX.visible_camera=PX.visible_diffuse=PX.visible_glossy=False
+sky_p(); sn=sun_p(); lamps_p(); bg=s.world.node_tree.nodes['Background']; L=[o for o in bpy.data.objects if o.type=='LIGHT' and o!=sn]
+# Sonne auf den Pflanzen: Strahltest
+dg=bpy.context.evaluated_depsgraph_get(); hid=[o for o,_ in KA]+[pb,*DE]
+for o in hid: o.hide_set(True)
+bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); rs=np.random.default_rng(2); sd=gb(SUNP); cs={}
+for o,C in KA:
+    cs[o.name]=[]; memo={}
+    for x,y,z,h in C:
+        if (x,y,z) not in memo:
+            k=0
+            for _ in range(6): q=np.array([x,y,z])+rs.normal(0,.22,3)*h*np.array([1,.6,1]); q[1]=max(q[1],.15 if y>0 else q[1]); k+=not s.ray_cast(dg,gb(q),sd)[0]
+            memo[(x,y,z)]=k/6
+        cs[o.name].append([x,y,z,memo[(x,y,z)]])
+json.dump(cs,open('lvl/karten.json','w'))
+for o in hid: o.hide_set(False)
+def target(size,g):
+    im=bpy.data.images.new('LM%d_%d'%(size,g),size,size,float_buffer=True,alpha=True)
+    for o in(LV[g],DE[g]):
+        o.data.uv_layers.active=o.data.uv_layers['Light']
+        for m in o.data.materials:
+            n=m.node_tree.nodes.new('ShaderNodeTexImage'); n.image=im
+            for k in m.node_tree.nodes: k.select=False
+            n.select=True; m.node_tree.nodes.active=n
+    return im
+def bk(o,flt,spp,vc=False,clear=True):
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; s.cycles.samples=max(1,int(spp*Q))
+    bpy.ops.object.bake(type='DIFFUSE',pass_filter=set(flt),target='VERTEX_COLORS' if vc else 'IMAGE_TEXTURES',margin=0,use_clear=clear); print(o.name,flt,spp,'%.0fs'%(time.time()-t0),flush=True)
+def grab(im): a=np.empty(im.size[0]*im.size[1]*4,'f'); im.pixels.foreach_get(a); return a.reshape(im.size[1],im.size[0],4)[::-1].copy()
+def vcol(o):
+    if not o.data.color_attributes: o.data.color_attributes.new('L','FLOAT_COLOR','POINT')
+    o.data.color_attributes.active_color_index=0
+def vget(o): c=o.data.color_attributes[0]; a=np.empty(len(c.data)*4,'f'); c.data.foreach_get('color',a); return a.reshape(-1,4)[:,:3].copy()
+def state(on):
+    sn.hide_render=not on; bg.inputs[1].default_value=0 if on else 1.0
+    for l in L: l.hide_render=on
+vcol(pr); vcol(pb); R={}; im=[target(2048,g) for g in(0,1)]
+state(False)
+for g in(0,1): bk(LV[g],('DIRECT','INDIRECT'),150); bk(DE[g],('DIRECT','INDIRECT'),150,clear=False); R['A%d'%g]=grab(im[g])
+bk(pr,('DIRECT','INDIRECT'),128,True); R['pA']=vget(pr); bk(pb,('DIRECT','INDIRECT'),96,True); R['gA']=vget(pb)
+state(True)
+for g in(0,1): bk(LV[g],('INDIRECT',),110); bk(DE[g],('INDIRECT',),110,clear=False); R['B%d'%g]=grab(im[g])
+bk(pr,('INDIRECT',),96,True); R['pB']=vget(pr); bk(pb,('INDIRECT',),96,True); R['gB']=vget(pb); bk(pr,('DIRECT',),32,True); R['pC']=vget(pr)
+for g in(0,1): i4=target(4096 if g==0 else 2048,g); bk(LV[g],('DIRECT',),14); bk(DE[g],('DIRECT',),14,clear=False); R['C%d'%g]=grab(i4)[...,:3].max(2)
+np.savez('lvl/bake.npz',gx=gx,gy=gy,gz=gz,**{k:v.astype(np.float16) for k,v in R.items()})
+bpy.data.objects.remove(pb); PX.visible_camera=False
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('lvl/baked.blend')); print('fertig %.0fs'%(time.time()-t0))

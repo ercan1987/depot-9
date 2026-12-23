@@ -176,8 +176,16 @@ func _targets(dt: float) -> void:
 		Skater.S.GRIND: _grind_pose(tr); cl = .1; cr = .1
 		Skater.S.LIP:
 			var b := sk.bal; var f := smoothstep(.35, .9, absf(b)); t.py = .58; t.tilt = .44; t.hls = .50; t.hrs = .50; t.hld = .08 + b * .32 + sin(time * 10.0) * .24 * f; t.hrd = .12 - b * .32 + cos(time * 9.4) * .24 * f; t.roll = b * .42; t.bp = 0.0 if sk.lip_name == "Axle Stall" else .18; t.pz = .05; t.head = -.35
+		Skater.S.RIDE: _ride_pose(); cl = lerpf(1.15, .15, sk.hands); cr = cl
 		Skater.S.WALL: t.py = .58; t.tilt = .40; t.hls = .55; t.hrs = .52; t.hld = .05; t.hrd = .22; t.roll = .12; t.head = .1
 	curl_l = lerpf(curl_l, cl, 1.0 - exp(-dt * 12.0)); curl_r = lerpf(curl_r, cr, 1.0 - exp(-dt * 12.0))
+
+## In der Achterbahn: sitzen, Bügel greifen oder Hände hoch, von den Kurven hin und her geworfen
+func _ride_pose() -> void:
+	var h := sk.hands; var v := sk.level.ride_speed(); var sh := clampf(v / 20.0, 0, 1)
+	t.px = 0.0; t.pz = .10; t.py = .30 + n1(21, .05) * .016 * sh; t.yaw = PI / 2; t.tilt = 0.0; t.twist = 0.0; t.bend = lerpf(.16, -.08, h) + n1(24, .02) * .10 * sh; t.side = clampf(acc.x * .010, -.30, .30) + n1(22, .02) * .08 * sh
+	for s in ["l", "r"]: t["fb" + s] = 0.0; t["f" + s + "yaw"] = PI / 2; t["f" + s + "z"] = -.52; t["f" + s + "y"] = -.02; t["h" + s + "s"] = lerpf(.03, .22 + n1(26, .03) * .22 * sh, h); t["h" + s + "d"] = lerpf(-.24, .50 + n1(27, .025) * .14, h); t["h" + s + "f"] = lerpf(.44, .06 - sh * .16, h)
+	t.flx = -.13; t.frx = .13; t.look = clampf(-acc.x * .010, -.4, .4); t.head = .10
 
 ## Fliptrick: antreten – Beine anziehen – Board suchen – fangen
 func _flip_pose(u: float) -> void:
@@ -262,6 +270,7 @@ func _process(dt: float) -> void:
 	off.z += board_roll if sk.st == Skater.S.GROUND and sk.speed() < .5 else 0.0
 	var bt := Transform3D(bb * spinb, off + pivot - (bb * spinb) * pivot)
 	bt = Transform3D(whole, piv - whole * piv) * bt
+	if sk.st == Skater.S.RIDE: bt = Transform3D(Basis(Vector3.RIGHT, -PI * .5 + .14), Vector3(0, .62, .50))
 	if board_in > 0:   # nach einem Sturz springt das Board unter die Füße zurück
 		board_in = maxf(0, board_in - dt / .30); var bg := global_transform * bt; var w := smoothstep(0, 1, 1.0 - board_in); var bm := board_t0.interpolate_with(bg, w); bm.origin.y += sin(w * PI) * .25; board.global_transform = bm
 		if board_in <= 0: board.top_level = false; board.transform = bt

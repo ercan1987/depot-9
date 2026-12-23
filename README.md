@@ -2,7 +2,11 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000. Eine alte Lokhalle auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof. Godot 4.8, Compatibility-Renderer (läuft im Browser).
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit zwei Leveln (Auswahl im Hauptmenü):
+1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
+2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
+
+ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 Öffnen: `project.godot` in Godot 4.8 laden, F5.
 
 ## Aufbau
@@ -17,7 +21,9 @@
 | `scripts/fx.gd` | Funken, Staub, Sammel-Effekte |
 | `scripts/cam.gd` | Verfolger- und Halfpipe-Kamera |
 | `scripts/combo.gd` | Punkte, Multiplikator, Special-Leiste |
-| `scripts/level.gd` | Materialien, Kollision, Rails, Tor, Sammelobjekte |
+| `scripts/level.gd` | Grundlage aller Level und die Lokhalle: Materialien, Kollision, Rails, Tor, Sammelobjekte |
+| `scripts/park.gd` | Freizeitpark: Achterbahn, Riesenrad, Karussell, Schiffschaukel, Autoscooter, Gespenster |
+| `assets/park/` | Alle Daten des Freizeitparks, im Browser ein eigenes Paket (`docs/park.pck`) |
 | `scripts/game.gd` | Run, Ziele, Gaps |
 | `scripts/hud.gd` | Anzeige und Menüs |
 | `assets/level.json` | Startpunkte, Rails, Gaps, Sammelobjekte (von Hand änderbar) |
@@ -35,6 +41,7 @@
 | Grind, Lip-Trick, Wallride (springt selbst auf die Kante) | K halten | Y |
 | Manual | Shift / O | RT |
 | Revert | Q / E nach der Landung | LB / RB |
+| Achterbahn: Hände hoch / abspringen | L halten / Leertaste | B / A |
 | Halfpipe-Kamera wechseln | C | – |
 | Nächster Titel / Musik an, aus | N / M | – |
 | Pause / Neustart | Esc / R | Start / – |
@@ -43,6 +50,12 @@
 Rampen, Stiegen, Aufzug (Keller, Halle, Galerie, Dach) und Turbolüfter verbinden die Ebenen. Aufzug und Lüfter lösen beim Drauffahren aus.
 Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Album gespeichert. D-E-P-O-T, Uhren und Turbo-, Sprung-, Balance- und X2-Marken gelten für den laufenden Run.
 
+## Freizeitpark
+- **Achterbahn „Donnerpfeil“**: am Bahnsteig zum ersten Wagen rollen. Während der Fahrt bringen Hände hoch Punkte, mit der Leertaste springt man samt Board ab. Auf den Schienen kann man auch grinden, durch den Looping hindurch.
+- **Riesenrad**: hält an, sobald man unten wartet; in der Gondel stehen bleiben und oben abspringen.
+- **Karussell** schleudert nach außen, die **Schiffschaukel** wirft auf den Hochsteg, **Trampoline** und **Hau den Lukas** verbinden die Ebenen.
+- Freifahrten, Goldteddys, Liebesäpfel, Geldbündel, Geheimorte und Gaps landen im Album, getrennt von der Lokhalle.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -50,23 +63,28 @@ Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, dan
 Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `novice`: fährt wie ein Anfänger, zählt Landungen und Stürze
 - `tour`: prüft, ob alle Verbindungen zwischen den Ebenen befahrbar sind
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen
+- `tourp`: dasselbe für den Freizeitpark samt Fahrgeschäften
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park` für den Park)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`)
+- `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus), dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und das Paket *Park* als `docs/park.pck` (`godot --headless --export-pack Park docs/park.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser das alte Park-Paket. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
 Rampen, Wände, Rails: `tools/build_level.py` und `tools/level_ext.py` (Keller, Dachboden, Dach), danach `bake.py`, `post.py`, `pano.py`, `assets.py`. Das Licht ist fest eingebacken, deshalb braucht neue Geometrie einen neuen Bake.
+
+Freizeitpark: `tools/park/` (`park_build.py` → `bake_p.py` → `post_p.py` → `pano_p.py` → `assets_p.py`, Fahrgeschäfte in `rides_p.py`, Klänge in `music/`).
 
 ## Herkunft der Inhalte
 Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spiel erstellt.
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: fünf eigene Titel (`tools/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: neun eigene Titel und der Karussellwalzer (`tools/music/`, `tools/park/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 

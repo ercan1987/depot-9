@@ -3,7 +3,10 @@ extends Node
 
 signal track_changed(title: String)
 const LOOPS := ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal", "grind_metal", "grind_ledge", "grind_wood", "lift", "ambience", "amb_cellar", "amb_roof"]
-const TITLES := ["Kurbelwelle", "Grubenlampe", "Schichtbeginn", "Eisenzeit", "Kellerwelle", "Flesh and Blood", "Fast Punk"]
+const AMB := ["ambience", "amb_cellar", "amb_roof", "amb_park", "amb_geist"]
+const PARK := ["bahn", "kette", "orgel", "scooter", "amb_park", "amb_geist"]   ## Schleifen, die erst mit dem Freizeitpark geladen werden
+var titles: Array = []         ## je Level: [Titel, Datei]
+var mdir := ""
 const STEPS := [1.0, .75, .5, .25, 0.0]
 var pool: Array[AudioStreamPlayer] = []
 var cache := {}                ## Name -> Liste der Varianten
@@ -23,22 +26,38 @@ var music_on: bool:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 22: var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
-	for n: String in LOOPS:
-		var p := AudioStreamPlayer.new(); var s: AudioStreamWAV = load("res://assets/audio/%s.wav" % n); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate); p.stream = s; p.volume_db = -60; add_child(p); loops[n] = p; loop_v[n] = 0.0
+	for n: String in LOOPS: _mk_loop(n, "res://assets/audio/")
 	music = AudioStreamPlayer.new(); add_child(music); music.finished.connect(next_track)
-	for i in TITLES.size(): order.append(i)
 	var c := ConfigFile.new()
 	if c.load("user://klang.cfg") == OK: music_vol = c.get_value("v", "music", 1.0); sfx_vol = c.get_value("v", "sfx", 1.0)
 
+func _mk_loop(n: String, dir: String) -> void:
+	var s: AudioStreamWAV = load(dir + n + ".wav")
+	if s == null: return
+	var p := AudioStreamPlayer.new(); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate); p.stream = s; p.volume_db = -60; add_child(p); loops[n] = p; loop_v[n] = 0.0
+
+## Musik und Zusatzklänge des Levels
+func use(t: Array, dir: String) -> void:
+	if titles == t: return
+	titles = t; mdir = dir; order.clear(); track = -1; music.stop()
+	for i in titles.size(): order.append(i)
+	if dir.contains("park"):
+		for n: String in PARK:
+			if not loops.has(n): _mk_loop(n, dir)
+	cache.clear()
+func now() -> String: return titles[order[track % order.size()]][0]
+
 func _variants(n: String) -> Array:
 	if cache.has(n): return cache[n]
-	var a := []; var f := "res://assets/audio/%s.wav" % n
-	if ResourceLoader.exists(f): a.append(load(f))
-	else:
+	var a := []
+	for d: String in ["res://assets/audio/", mdir]:
+		var f := "%s%s.wav" % [d, n]
+		if ResourceLoader.exists(f): a.append(load(f)); break
 		for i in range(1, 7):
-			f = "res://assets/audio/%s_%d.wav" % [n, i]
+			f = "%s%s_%d.wav" % [d, n, i]
 			if not ResourceLoader.exists(f): break
 			a.append(load(f))
+		if a: break
 	cache[n] = a; return a
 
 func play(n: String, db := 0.0, pitch := 1.0) -> void:
@@ -55,6 +74,7 @@ func play(n: String, db := 0.0, pitch := 1.0) -> void:
 func punch(amount := 6.0) -> void: duck = maxf(duck, amount)
 
 func loop(n: String, vol: float, pitch := 1.0) -> void:
+	if not loops.has(n): return
 	var p: AudioStreamPlayer = loops[n]; vol *= sfx_vol; loop_v[n] = vol
 	if vol < .01:
 		if p.playing: p.stop()
@@ -76,7 +96,7 @@ func next_track() -> void:
 		if order[0] == l: order.reverse()
 	track += 1
 	if not music_on: return
-	var i: int = order[track % order.size()]; music.stream = load("res://assets/audio/music_%d.ogg" % (i + 1)); music.volume_db = -5.5 + linear_to_db(music_vol); music.play(); track_changed.emit(TITLES[i])
+	var i: int = order[track % order.size()]; music.stream = load(mdir + titles[i][1] + ".ogg"); music.volume_db = -5.5 + linear_to_db(music_vol); music.play(); track_changed.emit(titles[i][0])
 
 func toggle_music() -> bool: music_vol = 0.0 if music_on else 1.0; _apply(); return music_on
 

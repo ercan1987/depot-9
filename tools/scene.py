@@ -5,6 +5,7 @@ TEX=dict(floor='concrete_floor_worn_001',concrete='brushed_concrete_2',concwall=
 # Farbkorrektur je Material (Multiplikator auf Albedo)
 TINT=dict(floor=(1.25,1.22,1.18),concrete=(1.15,1.12,1.08),concwall=(1,1,1),steel=(.75,.72,.7),plywood=(1.05,1,.95),paint=(1.0,.78,.25),roof=(1,1,1),planks=(1.35,1.25,1.15),asphalt=(1.2,1.2,1.2),girder=(1,1,1),wagon=(1,1,1),cont=(1,1,1),cfloor=(1.15,1.12,1.08),cbrick=(1.1,1.05,1.0),attic=(1.1,1.05,1.0),plaster=(1.05,1.05,1.05))
 SUN=np.array([-.284,.703,.652]); SUN/=np.linalg.norm(SUN)   # Richtung zur Sonne (Godot-Achsen)
+SKIP=()   # Materialien, die beim Backen ausgelassen werden
 gb=lambda p:Vector((p[0],-p[2],p[1]))
 def tfile(m,k):
     n=TEX[m]; f=f'{T}{n}/1k/{n}_{k}_1k.jpg'; return f if os.path.exists(f) else None
@@ -14,6 +15,7 @@ def level(texture=True,two=False,which='all',grp=None,zone=None):
         if which!='all' and (j['mat'].startswith('decal_'))!=(which=='decal'): continue
         if zone is not None and j.get('zone','a')!=zone: continue
         if grp is not None and j.get('grp',0)!=grp: continue
+        if j['mat'].startswith(SKIP) and SKIP: continue
         if j['vis']: by.setdefault(j['mat'],[]).append(i)
     V=[];F=[];M=[];U=[];W=[];mats=[];S=[]
     for mi,(m,ids) in enumerate(sorted(by.items())):

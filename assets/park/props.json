@@ -1,0 +1,110 @@
+{
+ "street_lamp_02": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_02_glass": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_02_bulb": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "painted_wooden_bench": {
+  "diff": "painted_wooden_bench_diff_1k.jpg",
+  "nor": "painted_wooden_bench_nor_gl_1k.jpg"
+ },
+ "wooden_picnic_table_bottom": {
+  "diff": "wooden_picnic_table_bottom_diff_1k.jpg",
+  "arm": "wooden_picnic_table_bottom_arm_1k.jpg",
+  "nor": "wooden_picnic_table_bottom_nor_gl_1k.jpg"
+ },
+ "wooden_picnic_table_table": {
+  "diff": "wooden_picnic_table_top_diff_1k.jpg",
+  "arm": "wooden_picnic_table_top_arm_1k.jpg",
+  "nor": "wooden_picnic_table_top_nor_gl_1k.jpg"
+ },
+ "metal_trash_can_rust": {
+  "diff": "metal_trash_can_rust_diff_1k.jpg",
+  "arm": "metal_trash_can_rust_arm_1k.jpg",
+  "nor": "metal_trash_can_rust_nor_gl_1k.jpg"
+ },
+ "metal_trash_can_rust_001": {
+  "diff": "metal_trash_can_rust_diff_1k.jpg",
+  "arm": "metal_trash_can_rust_arm_1k.jpg",
+  "nor": "metal_trash_can_rust_nor_gl_1k.jpg"
+ },
+ "Barrel_01": {
+  "diff": "Barrel_01_explosive_diff_1k.jpg",
+  "nor": "Barrel_01_explosive_nor_gl_1k.jpg"
+ },
+ "barrel_03": {
+  "diff": "barrel_03_diff_1k.jpg",
+  "arm": "barrel_03_arm_1k.jpg",
+  "nor": "barrel_03_nor_gl_1k.jpg"
+ },
+ "old_tyre": {
+  "diff": "old_tyre_diff_1k.jpg",
+  "nor": "old_tyre_nor_gl_1k.jpg"
+ },
+ "CoffeeCart_01_cart": {
+  "diff": "CoffeeCart_01_cart_diff_1k.jpg",
+  "nor": "CoffeeCart_01_cart_nor_gl_1k.jpg"
+ },
+ "CoffeeCart_01_props": {
+  "diff": "CoffeeCart_01_props_diff_1k.jpg",
+  "nor": "CoffeeCart_01_props_nor_gl_1k.jpg"
+ },
+ "CoffeeCart_01_mugs": {},
+ "cardboard_box_01": {
+  "diff": "cardboard_box_01_diff_1k.jpg",
+  "nor": "cardboard_box_01_nor_gl_1k.jpg"
+ },
+ "plastic_crate_01": {
+  "diff": "plastic_crate_01_diff_1k.jpg",
+  "arm": "plastic_crate_01_arm_1k.jpg",
+  "nor": "plastic_crate_01_nor_gl_1k.jpg"
+ },
+ "military_crate_m_01": {
+  "diff": "old_military_crate_diff_1k.jpg",
+  "arm": "old_military_crate_arm_1k.jpg",
+  "nor": "old_military_crate_nor_gl_1k.jpg"
+ },
+ "utility_box_01": {
+  "diff": "utility_box_01_diff_1k.jpg",
+  "arm": "utility_box_01_arm_1k.jpg",
+  "nor": "utility_box_01_nor_gl_1k.jpg"
+ },
+ "power_box_01": {
+  "diff": "power_box_01_diff_1k.jpg",
+  "arm": "power_box_01_arm_1k.jpg",
+  "nor": "power_box_01_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_body": {
+  "diff": "korean_fire_extinguisher_01_body_diff_1k.jpg",
+  "arm": "korean_fire_extinguisher_01_body_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_body_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_glass": {
+  "diff": "korean_fire_extinguisher_01_glass_diff_1k.jpg",
+  "arm": "korean_fire_extinguisher_01_glass_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_glass_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_paper": {
+  "arm": "korean_fire_extinguisher_01_paper_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_paper_nor_gl_1k.jpg"
+ },
+ "wooden_crate_02": {
+  "diff": "wooden_crate_02_diff_1k.jpg",
+  "arm": "wooden_crate_02_arm_1k.jpg",
+  "nor": "wooden_crate_02_nor_gl_1k.jpg"
+ },
+ "gothic_statue": {
+  "diff": "gothic_statue_diff_1k.jpg",
+  "nor": "gothic_statue_nor_gl_1k.jpg"
+ }
+}
