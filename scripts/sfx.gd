@@ -3,9 +3,10 @@ extends Node
 
 signal track_changed(title: String)
 const LOOPS := ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal", "grind_metal", "grind_ledge", "grind_wood", "lift", "ambience", "amb_cellar", "amb_roof"]
-const AMB := ["ambience", "amb_cellar", "amb_roof", "amb_park", "amb_geist", "amb_mall", "amb_hafen"]
+const AMB := ["ambience", "amb_cellar", "amb_roof", "amb_park", "amb_geist", "amb_mall", "amb_hafen", "amb_flug", "amb_halle"]
 const PARK := ["bahn", "kette", "orgel", "scooter", "amb_park", "amb_geist"]   ## Schleifen, die erst mit dem Freizeitpark geladen werden
 const HAFEN := ["amb_hafen", "schlepper", "kran", "wellen", "moewen"]
+const FLUG := ["amb_flug", "amb_halle", "propeller", "zug", "triebwerk", "band", "bahn", "kette", "jet", "wind"]
 const MALL := ["amb_mall", "rolltreppe", "arcade", "kino", "wagen", "muzak"]
 var titles: Array = []         ## je Level: [Titel, Datei]
 var mdir := ""
@@ -44,7 +45,7 @@ func use(t: Array, dir: String) -> void:
 	titles = t; mdir = dir; order.clear(); track = -1; music.stop()
 	for i in titles.size(): order.append(i)
 	if not dir.ends_with("assets/audio/"):
-		for n: String in (PARK if dir.contains("park") else (MALL if dir.contains("mall") else HAFEN)):
+		for n: String in (PARK if dir.contains("park") else (MALL if dir.contains("mall") else (FLUG if dir.contains("flug") else HAFEN))):
 			if not loops.has(n): _mk_loop(n, dir)
 	cache.clear()
 func now() -> String: return titles[order[track % order.size()]][0]

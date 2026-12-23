@@ -2,11 +2,12 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit vier Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit fünf Leveln (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
 4. **Hafen Kap Klabauter** unter freiem Himmel auf sechs Ebenen: Trockendock mit Pumpenkammer, Kai mit Fischmarkt, Containerstapel, der Frachter „Hoffnung III“, Aufbauten mit Leuchtturm und ganz oben der Portalkran „Greta“. Krankatze und Hafenschlepper lassen sich selbst fahren.
+5. **Flughafen Bodennebel International** am Abend auf sechs Ebenen: Gepäckkeller, Vorfeld mit Startbahn, Abflughalle mit Gates, begehbarer Jumbo, Dächer und Tower. Ein Propellerflugzeug mit Fallschirm, ein Gepäckzug und eine Kofferbahn mit Looping lassen sich selbst fahren.
 
 **Regel für Rampen, seit Version 8 in allen Leveln:** Über jeder senkrechten Kante sind mindestens 4,3 m frei, davor ist Platz für Anlauf und dahinter eine Landefläche. `tests/rampen` fährt jede Kante nach und zählt Deckenstöße.
 
@@ -29,6 +30,9 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `scripts/park.gd` | Freizeitpark: Achterbahn, Riesenrad, Karussell, Schiffschaukel, Autoscooter, Gespenster |
 | `scripts/mall.gd` | Einkaufszentrum: Einkaufswagen und Rennen, Rolltreppen, Schaufenster, Bowling, Wischroboter, Bodenspiegelungen |
 | `scripts/hafen.gd` | Hafen: Wasser, Schlepper und Rennen, Krankatze mit Containern, Möwen, Leuchtturm |
+| `scripts/flug.gd` | Flughafen: Flugzeug und Ringflug, Fallschirm, Gepäckzug, Kofferbahn, Rollsteige, Gepäckkarussell, Strahlschub, Abflugtafel |
+| `shaders/wiese.gdshader` | Wiese rund um den Flughafen mit Gebäudeschatten und Dunst |
+| `assets/flug/` | Alle Daten des Flughafens, eigenes Paket (`docs/flug.pck`) |
 | `shaders/wasser.gdshader` | Hafenwasser mit Wellen, Schaum und Spiegelung |
 | `assets/hafen/` | Alle Daten des Hafens, eigenes Paket (`docs/hafen.pck`) |
 | `assets/mall/` | Alle Daten des Einkaufszentrums, eigenes Paket (`docs/mall.pck`) |
@@ -53,6 +57,8 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | Achterbahn: Hände hoch / abspringen | L halten / Leertaste | B / A |
 | Einkaufswagen: Gas / driften / Hände hoch / abspringen | hoch / runter / L / Leertaste | Stick / B / A |
 | Hafenschlepper (fährt von selbst an): schneller / zurück / hupen / abspringen | hoch / runter / L / Leertaste | Stick / B / A |
+| Flugzeug: steigen / sinken und landen / Kurve / Absprung mit Fallschirm | hoch / runter / links, rechts / Leertaste | Stick / A |
+| Fallschirm öffnen (ab 8 m Höhe) / lenken / bremsen | Leertaste / links, rechts / runter | A / Stick |
 | Krankatze: fahren / heben, senken / aussteigen | links, rechts / hoch, runter / Leertaste | Stick / A |
 | Halfpipe-Kamera wechseln | C | – |
 | Nächster Titel / Musik an, aus | N / M | – |
@@ -81,6 +87,14 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Möwen** lassen sich aufscheuchen, das **Nebelhorn** am Leuchtturm tutet, **Dampfkissen** und **Markisen** verbinden die Ebenen.
 - Flaschenpost, Goldanker, Clownfische, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
+## Flughafen
+- **Propellerflugzeug „Hummel“**: am östlichen Ende der Startbahn hineinrollen, es rollt von selbst an. Hoch = steigen, runter = sinken und landen, links/rechts = Kurve. Der Ringflug geht durch 17 Ringe, einmal quer durch den Hangar. Unter 45 Sekunden gibt es das Ziel, die Bestzeit wird gespeichert. Frontal gegen eine Wand heißt Bruchlandung.
+- **Fallschirm**: öffnet sich nach dem Absprung aus dem Flugzeug von selbst. Aus mehr als 8 m Höhe öffnet ihn die Leertaste auch sonst, etwa beim Sprung vom Tower. Lenken mit links/rechts, bremsen mit runter. Ziel ist die Punktlandung auf dem H des Terminaldachs.
+- **Gepäckzug**: der gelbe Schlepper steht am Rand des Vorfelds. Jeder eingesammelte Koffer hängt einen Karren an. Zehn Koffer in 60 Sekunden sind das Ziel, bei einem harten Aufprall geht der letzte verloren.
+- **Kofferbahn**: im Gepäckkeller in den offenen Koffer rollen. 445 m mit Kettenzug durch die Halle, Looping über den Gates und einer Runde ums Vorfeld.
+- **Rollsteige, Gepäckbänder und das Gepäckkarussell** nehmen den Skater mit. Das laufende **Triebwerk** schiebt ihn übers Vorfeld, **Düsen** heben ihn auf Tragfläche, Tower und Hangardach.
+- Reisepässe, Goldflieger, Tomatensäfte, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -91,15 +105,16 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `tourp`: dasselbe für den Freizeitpark samt Fahrgeschäften
 - `tourm`: dasselbe für das Einkaufszentrum samt Rennen
 - `tourh`: dasselbe für den Hafen samt Schlepper-Rennen und Kranführer
-- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`)
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`)
-- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`)
+- `tourf`: dasselbe für den Flughafen samt Ringflug, Kofferjagd, Kofferbahn und Punktlandung
+- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`)
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`)
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall* und *Hafen* als `docs/park.pck`, `docs/mall.pck` und `docs/hafen.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen* und *Flug* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck` und `docs/flug.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
@@ -111,6 +126,8 @@ Einkaufszentrum: `tools/mall/` (`mall_build.py` → `bake_m.py` → `post_m.py` 
 
 Hafen: `tools/hafen/` (`hafen_build.py` → `bake_h.py` → `post_h.py` → `pano_h.py` → `assets_h.py`, bewegte Dinge in `rides_h.py`, Himmel in `himmel_h.py`, Klänge in `music/`).
 
+Flughafen: `tools/flug/` (`flug_build.py` → `bake_f.py` → `post_f.py` → `pano_f.py` → `assets_f.py`, bewegte Dinge in `rides_f.py`, Himmel in `himmel_f.py`, Klänge in `music/`).
+
 Prüfen, ob Rampen genug Luft, Anlauf und Landung haben: `tools/pruef/karte.py`.
 
 ## Herkunft der Inhalte
@@ -118,7 +135,7 @@ Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spie
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: siebzehn eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: einundzwanzig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 

@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#0d0b0a;color:#f2e8cc;overflow:hidden;
 <script src="index.js"></script>
 <script>
 {
-const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36205208,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, el = id => document.getElementById(id), stat = el('stat');
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36259328,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, el = id => document.getElementById(id), stat = el('stat');
 const total = Object.values(cfg.fileSizes || {}).reduce((a, b) => a + b, 0) || 53e6;
 const fail = m => { stat.textContent = 'Start nicht möglich: ' + (m && m.message || m); console.error(m); };
 // Neue Version sofort laden: der Browser hält index.pck sonst bis zu zehn Minuten im Zwischenspeicher

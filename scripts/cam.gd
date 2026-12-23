@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 			if v.length() > .6: want = v.normalized()
 			elif sk.st == Skater.S.GROUND: want = Vector3(sk.fwd.x, 0, sk.fwd.z).normalized()
 			if sk.st == Skater.S.AIR: rate = 3.0; d = 4.1 if sk.ghost <= 0 else 5.6; h = 1.55
-			if sk.st == Skater.S.RIDE and level.track == null: var rc := level.ride_cam(); rate = 5.6; d = rc.x; h = rc.y; fup = rc.z
+			if sk.st == Skater.S.RIDE and not level.on_track(): var rc := level.ride_cam(); rate = 5.6; d = rc.x; h = rc.y; fup = rc.z
 			if sk.st == Skater.S.GRIND: rate = 3.2; d = 3.9; want = want.rotated(Vector3.UP, .30)
 	var pw := _pipe(dt)
 	# Kamera schaut leicht in die Kurve
@@ -77,7 +77,7 @@ func _process(dt: float) -> void:
 ## Halfpipe: ruhige Seitenansicht mit beiden Copings im Bild (Taste C wechselt); liefert das Mischgewicht
 ## Achterbahn (Mitfahrt oder Grind): Kamera läuft auf derselben Kurve hinterher und legt sich mit in die Kurve
 func _coaster(dt: float) -> float:
-	var on := level.track != null and (sk.st == Skater.S.RIDE or (sk.st == Skater.S.GRIND and not sk.rail.ups.is_empty())); tr = clampf(tr + (dt * 2.6 if on else -dt * 2.2), 0, 1)
+	var on := level.track != null and ((sk.st == Skater.S.RIDE and level.on_track()) or (sk.st == Skater.S.GRIND and not sk.rail.ups.is_empty())); tr = clampf(tr + (dt * 2.6 if on else -dt * 2.2), 0, 1)
 	if on:
 		var sg := 1.0 if sk.st == Skater.S.RIDE else sk.rail_sign; var d := level.ride_pos() if sk.st == Skater.S.RIDE else sk.rail_d / sk.rail.length * level.track.length; var back := 2.9 if sk.st == Skater.S.RIDE else 4.4; var hi := 1.95 if sk.st == Skater.S.RIDE else 2.25; var k := level.track; var u := k.up(d - sg * back * .5)
 		tr_eye = k.at(d - sg * back) + k.up(d - sg * back) * hi; tr_at = k.at(d + sg * 3.2) + k.up(d + sg * 3.2) * .75; tr_up = u
