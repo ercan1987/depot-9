@@ -177,7 +177,7 @@ func _confine() -> void:
 func _vent_check() -> void:
 	if st != S.GROUND and not (st == S.AIR and vel.y < 0): return
 	for v in level.vents:
-		if v.cool > 0 or absf(position.y - v.pos.y) > .5 or Vector2(position.x - v.pos.x, position.z - v.pos.z).length() > .95: continue
+		if v.cool > 0 or absf(position.y - v.pos.y) > .5 or Vector2(position.x - v.pos.x, position.z - v.pos.z).length() > v.get("r", .95): continue
 		var to: Vector3 = v.to; var t1 := sqrt(2.0 * (v.top - position.y) / G); var t2 := sqrt(2.0 * (v.top - to.y) / G); var T := t1 + t2
 		v.cool = 2.5; _to_air(); popped = true; vel = Vector3((to.x - position.x) / T, G * t1, (to.z - position.z) / T); ghost = T - .22; vent_v = v.v; position.y += .05; up = Vector3.UP
 		var h := Vector3(vel.x, 0, vel.z).normalized(); fwd = h if h.length() > .5 else fwd; switch = false; Sfx.play(v.get("snd", "vent"), 1); event.emit("vent", v.name); return
@@ -407,6 +407,7 @@ func _air(dt: float) -> void:
 				if hv > 10.5 and h2.normalized().dot(w.normal) < -.93: bail("vorn"); return
 		elif w and is_ramp(w) and w.normal.dot(vel) < 0 and w.normal.y < .5: _land(w); return
 	var h := ray(position + Vector3.UP * .45, p1 - Vector3.UP * .015)
+	if h.is_empty() and vel.y < -10.0: var of := Vector3(.013, 0, .017); h = ray(position + Vector3.UP * .45 + of, p1 - Vector3.UP * .015 + of)   # Strahl genau auf einer Dreieckskante
 	if h and h.normal.dot(vel) < 0 and (h.normal.y > .25 or is_ramp(h)):
 		if _hit_crate(h): position = p1; return
 		_land(h); return
@@ -627,11 +628,11 @@ func _coaster_pull(dt: float) -> void:
 
 func board_ride() -> void:
 	if st == S.RIDE or st == S.BAIL: return
-	manual = 0; trick = {}; grace = -1; mover = -1; st = S.RIDE; ride_t = 0; crouching = false; crouch_t = 0; hands = 0; combo.add("Achterbahnfahrt", 200, false, "ride"); Sfx.play("clean"); event.emit("ride", null)
+	manual = 0; trick = {}; grace = -1; mover = -1; st = S.RIDE; ride_t = 0; crouching = false; crouch_t = 0; hands = 0; combo.add(level.ride_label(), 200, false, "ride"); Sfx.play("clean"); event.emit("ride", null)
 
 func _ride(dt: float) -> void:
 	ride_t += dt; var s := level.seat(); position = s.origin; up = s.basis.y; fwd = -s.basis.z; switch = false; vel = fwd * level.ride_speed(); hands = move_toward(hands, 1.0 if inp.grab_held else 0.0, dt * 5.0); grace = -1
-	if combo.items.is_empty(): combo.add("Achterbahnfahrt", 100, false, "ride")
+	if combo.items.is_empty(): combo.add(level.ride_label(), 100, false, "ride")
 	combo.grow((14.0 + 11.0 * vel.length() * hands) * dt)
 	if inp.jump_down: crouch_t += dt
 	elif crouch_t > 0:

@@ -91,6 +91,8 @@ func _draw_hud() -> void:
 	if game.mode == "free" or (game.mode == "pause" and game.prev_mode == "free"): _txt(view, fa, Vector2(W / 2, 48), "FREI", 32, CREAM, 1, 8)
 	else:
 		var t := int(ceil(game.time)); _txt(view, fa, Vector2(W / 2, 58), "%d:%02d" % [t / 60, t % 60], 46, CREAM if t > 10 else Color(1, .35, .25), 1, 10)
+	var hl: String = game.level.hud_line()
+	if hl != "": _txt(view, fb, Vector2(W / 2, 92), hl, 24, Color(.55, 1, .75), 1, 8)
 	# Buchstaben
 	var wd: String = game.level.word(); var x := W - 28 - wd.length() * 26 - (64 if small else 0)
 	for l: String in wd.split(""): _txt(view, fa, Vector2(x, 56), l, 34, ORANGE if game.letters.has(l) else Color(CREAM, .28), 0, 7); x += 26
@@ -221,9 +223,10 @@ func _draw_menu() -> void:
 	if page == "laden":
 		_txt(menu, fa, Vector2(W / 2, H * .46), ld_s, 64, CREAM, 1); menu.draw_rect(Rect2(W / 2 - 210, H * .52, 420, 16), Color(INK, .9)); menu.draw_rect(Rect2(W / 2 - 206, H * .52 + 4, 412 * clampf(ld_k, 0, 1), 8), ORANGE)
 	if page == "welten":
-		_txt(menu, fa, Vector2(66, 130), "LEVEL", 92, CREAM); var inf := {halle = "Fünf Ebenen vom Keller bis zum Dach, Kranbahnen, Halfpipe, Hof mit Pool", park = "Achterbahn zum Mitfahren und Grinden, Geisterbahn, Rutschen, Riesenrad, Tunnel"}; var y := 180.0
-		for k: String in game.WORLDS:
-			var w: Dictionary = game.worlds.get(k, {}); _txt(menu, fb, Vector2(72, y), game.WORLDS[k], 27, ORANGE); _txt(menu, fs, Vector2(72, y + 30), inf[k], 22, CREAM); _txt(menu, fs, Vector2(72, y + 58), "Bestleistung %s · Ziele %d/18" % [_num(int(w.get("score", 0))), w.get("got", {}).size()] if w.get("score", 0) > 0 else "Noch nicht gefahren", 20, Color(CREAM, .7)); y += 104
+		_txt(menu, fa, Vector2(66, 130), "LEVEL", 92, CREAM); var inf := {halle = "Fünf Ebenen vom Keller bis zum Dach, Kranbahnen, Halfpipe, Hof mit Pool", park = "Achterbahn zum Mitfahren und Grinden, Geisterbahn, Rutschen, Riesenrad, Tunnel", mall = "Mall bei Nacht: Einkaufswagen-Rennen, Rolltreppen, Bowling, Kino, Schaufenster"}; var ks: Array = game.WORLDS.keys()
+		for q in ks.size():   # nur zum markierten Level steht der Text, so passt jede Anzahl
+			if q != sel: continue
+			var k: String = ks[q]; var w: Dictionary = game.worlds.get(k, {}); _txt(menu, fb, Vector2(72, 200), game.WORLDS[k], 34, ORANGE); _txt(menu, fs, Vector2(72, 242), inf[k], 25, CREAM); _txt(menu, fs, Vector2(72, 280), "Bestleistung %s · Ziele %d/18" % [_num(int(w.get("score", 0))), w.get("got", {}).size()] if w.get("score", 0) > 0 else "Noch nicht gefahren", 22, Color(CREAM, .7))
 	if page == "over":
 		_txt(menu, fa, Vector2(66, 128), game.level.over_word(), 88, CREAM); _txt(menu, fa, Vector2(70, 222), _num(game.combo.score), 76, ORANGE); var st: Dictionary = game.sk.stats
 		_txt(menu, fs, Vector2(72, 266), "Beste Combo %s · %d Tricks · %d m gegrindet · %s s längster Sprung · %d Stürze" % [_num(game.combo_top), st.tricks, int(st.grind_len), ("%.1f" % st.max_air).replace(".", ","), st.bails], 22, CREAM); _goals(Vector2(W * .40 if W > 1000 else 440, 318), 25, W)
@@ -231,7 +234,7 @@ func _draw_menu() -> void:
 	if page == "album": _album(W, H)
 	if page == "steuerung":
 		_txt(menu, fa, Vector2(66, 112), "STEUERUNG", 76, CREAM); var y := 158.0
-		for r: Array in [["Lenken / in der Luft drehen", "Pfeiltasten oder WASD (zusätzlich Q / E)", "Stick · LB / RB"], ["Ollie", "Leertaste antippen oder halten und loslassen", "A"], ["Fliptrick", "J + Richtung – springt am Boden von selbst ab", "X"], ["Grab", "L + Richtung halten – auch vor der Kante drückbar", "B"], ["Grind, Lip-Trick, Wallride", "K halten – springt von selbst auf die Kante", "Y"], ["Manual / Nose Manual", "Shift oder O  ·  auch hoch-runter / runter-hoch", "RT"], ["Aufzug, Lüfter, Trampolin, Karussell", "drauffahren – der Rest geht von allein", "gleich"], ["Achterbahn", "am Bahnsteig an den vorderen Wagen rollen · L = Hände hoch · Leertaste = Absprung", "B · A"], ["Combo weiterführen", "nach der Landung Manual oder Revert (Q / E), solange der Balken läuft", "RT · LB / RB"], ["Aufs Deck statt zurück in die Rampe", "am Coping hoch halten", "Stick"], ["Special (Leiste voll)", "rechts, runter + L  ·  links, rechts + J  ·  hoch, runter + L", "gleich"], ["Pause · Neustart · Musik · Titel · Kamera", "Esc · R · M · N · C", "Start"]]:
+		for r: Array in [["Lenken / in der Luft drehen", "Pfeiltasten oder WASD (zusätzlich Q / E)", "Stick · LB / RB"], ["Ollie", "Leertaste antippen oder halten und loslassen", "A"], ["Fliptrick", "J + Richtung – springt am Boden von selbst ab", "X"], ["Grab", "L + Richtung halten – auch vor der Kante drückbar", "B"], ["Grind, Lip-Trick, Wallride", "K halten – springt von selbst auf die Kante", "Y"], ["Manual / Nose Manual", "Shift oder O  ·  auch hoch-runter / runter-hoch", "RT"], ["Aufzug, Lüfter, Trampolin, Karussell", "drauffahren – der Rest geht von allein", "gleich"], ["Einkaufswagen", "hineinrollen · hoch = Gas · runter = driften · L = Hände hoch · Leertaste = Absprung", "Stick · B · A"], ["Achterbahn", "am Bahnsteig an den vorderen Wagen rollen · L = Hände hoch · Leertaste = Absprung", "B · A"], ["Combo weiterführen", "nach der Landung Manual oder Revert (Q / E), solange der Balken läuft", "RT · LB / RB"], ["Aufs Deck statt zurück in die Rampe", "am Coping hoch halten", "Stick"], ["Special (Leiste voll)", "rechts, runter + L  ·  links, rechts + J  ·  hoch, runter + L", "gleich"], ["Pause · Neustart · Musik · Titel · Kamera", "Esc · R · M · N · C", "Start"]]:
 			_txt(menu, fb, Vector2(72, y), r[0], 22, ORANGE); _txt(menu, fs, Vector2(430, y), r[1], 22, CREAM); _txt(menu, fs, Vector2(W - 60, y), r[2], 20, Color(CREAM, .7), 2); y += minf(38, (H - 270) / 12.0)
 	for i in opts.size():
 		var r := _opt_rect(i); var on := i == sel

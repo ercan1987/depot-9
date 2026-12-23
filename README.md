@@ -2,9 +2,10 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit zwei Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit drei Leveln (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
+3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
 
  Godot 4.8, Compatibility-Renderer (läuft im Browser).
 Öffnen: `project.godot` in Godot 4.8 laden, F5.
@@ -23,6 +24,8 @@
 | `scripts/combo.gd` | Punkte, Multiplikator, Special-Leiste |
 | `scripts/level.gd` | Grundlage aller Level und die Lokhalle: Materialien, Kollision, Rails, Tor, Sammelobjekte |
 | `scripts/park.gd` | Freizeitpark: Achterbahn, Riesenrad, Karussell, Schiffschaukel, Autoscooter, Gespenster |
+| `scripts/mall.gd` | Einkaufszentrum: Einkaufswagen und Rennen, Rolltreppen, Schaufenster, Bowling, Wischroboter, Bodenspiegelungen |
+| `assets/mall/` | Alle Daten des Einkaufszentrums, eigenes Paket (`docs/mall.pck`) |
 | `assets/park/` | Alle Daten des Freizeitparks, im Browser ein eigenes Paket (`docs/park.pck`) |
 | `scripts/game.gd` | Run, Ziele, Gaps |
 | `scripts/hud.gd` | Anzeige und Menüs |
@@ -42,6 +45,7 @@
 | Manual | Shift / O | RT |
 | Revert | Q / E nach der Landung | LB / RB |
 | Achterbahn: Hände hoch / abspringen | L halten / Leertaste | B / A |
+| Einkaufswagen: Gas / driften / Hände hoch / abspringen | hoch / runter / L / Leertaste | Stick / B / A |
 | Halfpipe-Kamera wechseln | C | – |
 | Nächster Titel / Musik an, aus | N / M | – |
 | Pause / Neustart | Esc / R | Start / – |
@@ -56,6 +60,12 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Karussell** schleudert nach außen, die **Schiffschaukel** wirft auf den Hochsteg, **Trampoline** und **Hau den Lukas** verbinden die Ebenen.
 - Freifahrten, Goldteddys, Liebesäpfel, Geldbündel, Geheimorte und Gaps landen im Album, getrennt von der Lokhalle.
 
+## Einkaufszentrum
+- **Einkaufswagen**: einfach hineinrollen. Das Rennen startet am Zielstreifen auf dem Parkdach Ost und führt durch 29 Tore über alle Etagen bis auf den Grund der Parkhausspirale. Unter 70 Sekunden gibt es das Ziel, die Bestzeit wird gespeichert. Im Stand holt „runter“ den Wagen rückwärts aus Ecken.
+- **Rolltreppen und Fahrsteige** laufen wirklich, die mittlere Bahn ist eine feste Rampe. **Betten** im Möbelhaus und das **Bällebad** schleudern eine Etage höher, die **Lüfter** im Technikgeschoss aufs Dach.
+- **Schaufenster** zerspringen bei Tempo, **Kegel** fallen, **Wischroboter** lassen sich umschubsen, die **Riesenplatte** dreht sich.
+- Videokassetten, Goldenten, Slush-Becher, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -64,14 +74,15 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `novice`: fährt wie ein Anfänger, zählt Landungen und Stürze
 - `tour`: prüft, ob alle Verbindungen zwischen den Ebenen befahrbar sind
 - `tourp`: dasselbe für den Freizeitpark samt Fahrgeschäften
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park` für den Park)
-- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`)
+- `tourm`: dasselbe für das Einkaufszentrum samt Rennen
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`)
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und das Paket *Park* als `docs/park.pck` (`godot --headless --export-pack Park docs/park.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser das alte Park-Paket. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park* und *Mall* als `docs/park.pck` und `docs/mall.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
@@ -79,12 +90,14 @@ Rampen, Wände, Rails: `tools/build_level.py` und `tools/level_ext.py` (Keller, 
 
 Freizeitpark: `tools/park/` (`park_build.py` → `bake_p.py` → `post_p.py` → `pano_p.py` → `assets_p.py`, Fahrgeschäfte in `rides_p.py`, Klänge in `music/`).
 
+Einkaufszentrum: `tools/mall/` (`mall_build.py` → `bake_m.py` → `post_m.py` → `pano_m.py` → `assets_m.py`, bewegte Dinge in `rides_m.py`, Schilder in `decals_m.py`). Baut auf Hilfsfunktionen aus `tools/park/` auf.
+
 ## Herkunft der Inhalte
 Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spiel erstellt.
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: neun eigene Titel und der Karussellwalzer (`tools/music/`, `tools/park/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: dreizehn eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 

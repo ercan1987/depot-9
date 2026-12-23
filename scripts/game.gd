@@ -55,7 +55,9 @@ func _ready() -> void:
 	_shadow_map(); _load(); _attach(level); hud.show_title()
 
 # ================================================================ Level wechseln
-const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal"}
+const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar"}
+const PACKS := {park = 24.7e6, mall = 30.0e6}   ## eigene Pakete: Größe für den Ladebalken
+var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
 var busy := false
@@ -64,7 +66,7 @@ func _attach(l: Level) -> void:
 	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sun_dir = l.sun_dir(); l.env_setup(env.environment)
 	if not l.lift_msg.is_connected(_lift_msg): l.lift_msg.connect(_lift_msg)
 	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y)
-	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
+	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; extra = w.get_or_add("extra", {}); best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
 	Sfx.use(l.tracks(), l.audio_dir()); _sun_items(); fx.warm.call_deferred(l.warm_pos()); cam.level = l; _spawn(false); sk.active = false; cam.title = true
 func _lift_msg(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % t, Color(.7, .9, 1))
 
@@ -72,12 +74,13 @@ func _lift_msg(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % 
 func set_world(id: String) -> void:
 	if busy or id == world: return
 	_save(); combo.reset(); combo_top = 0; busy = true; hud.loading("LÄDT …", 0.0)
-	if id == "park" and not ResourceLoader.exists("res://assets/park/level.glb"):
-		if not await _fetch("park.pck"): hud.loading("", -1.0); hud.msg("Laden fehlgeschlagen"); busy = false; hud.show_title(); return
+	if PACKS.has(id) and not ResourceLoader.exists("res://assets/%s/level.glb" % id):
+		if not await _fetch(id + ".pck", PACKS[id]): hud.loading("", -1.0); hud.msg("Laden fehlgeschlagen"); busy = false; hud.show_title(); return
 	hud.loading("BAUT AUF …", 1.0)
 	for i in 3: await get_tree().process_frame
 	var l: Level
 	if id == "park": l = Park.new()
+	elif id == "mall": l = Mall.new()
 	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
 	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l)
 	for i in 4: await get_tree().process_frame
@@ -85,11 +88,11 @@ func set_world(id: String) -> void:
 
 ## Im Browser lädt fetch() selbst: GitHub Pages komprimiert das Paket, damit kommt HTTPRequest nicht zurecht
 const FETCH := """(function(u){var p=window.d9pk={n:0,ok:0,b:null};fetch(u).then(async function(r){if(!r.ok)throw r.status;var rd=r.body.getReader(),c=[];for(;;){var x=await rd.read();if(x.done)break;c.push(x.value);p.n+=x.value.length}var b=new Uint8Array(p.n),o=0;c.forEach(function(q){b.set(q,o);o+=q.length});p.b=b;p.ok=1}).catch(function(e){console.log('Paket: '+e);p.ok=-1})})(new URL('%s',location.href).href)"""
-func _fetch(file: String) -> bool:
+func _fetch(file: String, bytes: float) -> bool:
 	if not OS.has_feature("web"): return ProjectSettings.load_resource_pack("res://docs/" + file, false)
 	JavaScriptBridge.eval(FETCH % ("%s?v=%s" % [file, ProjectSettings.get_setting("application/config/version", "1")]), true); var ok := 0
 	while ok == 0:
-		await get_tree().process_frame; ok = int(JavaScriptBridge.eval("window.d9pk.ok", true)); hud.loading("LÄDT …", clampf(float(JavaScriptBridge.eval("window.d9pk.n", true)) / PARK_BYTES, 0, .99))
+		await get_tree().process_frame; ok = int(JavaScriptBridge.eval("window.d9pk.ok", true)); hud.loading("LÄDT …", clampf(float(JavaScriptBridge.eval("window.d9pk.n", true)) / bytes, 0, .99))
 	if ok < 0: return false
 	var body: PackedByteArray = JavaScriptBridge.eval("window.d9pk.b", true); JavaScriptBridge.eval("window.d9pk=null", true)
 	if body.is_empty(): return false
@@ -97,7 +100,6 @@ func _fetch(file: String) -> bool:
 	if f == null: path = "user://" + file; f = FileAccess.open(path, FileAccess.WRITE)
 	if f == null: return false
 	f.store_buffer(body); f.close(); return ProjectSettings.load_resource_pack(path, false)
-const PARK_BYTES := 24.7e6
 
 func _spawn(yard: bool) -> void:
 	var s: Dictionary = level.data["yard_start" if yard else "start"]; rig.stop_ragdoll(); sk.spawn(Vector3(s.pos[0], s.pos[1], s.pos[2]), Vector3(s.dir[0], 0, s.dir[2]))
@@ -130,7 +132,7 @@ func _process(dt: float) -> void:
 			var o := int(time); time = maxf(0, time - dt)
 			if time < 10 and int(time) != o: Sfx.play("beep", -4)
 			if time <= 0: ended = true; hud.msg("ZEIT!", Color(1, .75, .2))
-		if ended and (not combo.active() and sk.st in [Skater.S.GROUND, Skater.S.BAIL]) or ended and sk.st == Skater.S.RIDE and sk.ride_t > 60: _over()
+		if ended and (not combo.active() and sk.st in [Skater.S.GROUND, Skater.S.BAIL]) or ended and sk.st == Skater.S.RIDE and (sk.ride_t > 60 or level.track == null): _over()
 		clock += dt; combo.tick(dt); combo.boost = 2.0 if sk.has("X2") else 1.0; sk.hold = level.holds()
 		_pick(); _gaps(); _check(); _places(dt)
 	_light(dt); _audio(); _quality(dt); _sparks()
@@ -197,12 +199,7 @@ func _pick() -> void:
 			"letter":
 				letters[p.letter] = true; Sfx.play("letter"); hud.letter(); _bonus(250); var wd := level.word()
 				if letters.size() == wd.length(): done("letters"); _bonus(5000); hud.msg("-".join(wd.split("")) + " KOMPLETT  +5.000", Color(1, .75, .2))
-			"ticket": Sfx.play("tape"); _collect("ticket", p.letter, "FREIFAHRT", 1000)
-			"teddy": Sfx.play("wheel"); _collect("teddy", p.letter, "GOLDTEDDY", 2500)
-			"apfel": Sfx.play("can"); _collect("apfel", p.letter, "LIEBESAPFEL", 500)
-			"tape": Sfx.play("tape"); _collect("tape", p.letter, "MIXTAPE", 1000)
-			"wheel": Sfx.play("wheel"); _collect("wheel", p.letter, "GOLDROLLE", 2500)
-			"can": Sfx.play("can"); _collect("can", p.letter, "SPRAYDOSE", 500)
+			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
 			"cash":
 				cash += 1; Sfx.play("cash", -4, 1.0 + minf(cash_run, 12) * .035); cash_run += 1; cash_t = 2.0; _bonus(50); _collect("cash", p.letter, "", 0)
 				hud.msg("%d € · %d/%d" % [cash * 50, count_of("cash"), total_of("cash")], Color(.7, 1, .6))
@@ -212,6 +209,8 @@ func _pick() -> void:
 				else: _bonus(300); hud.msg("STOPPUHR  +300", Color(1, .5, .4))
 			_:
 				Sfx.play("power"); p.back = 35.0; sk.boost[p.kind] = POWER[p.kind][1]; hud.msg(POWER[p.kind][0] + "!", pc.lerp(Color.WHITE, .3)); cam.shake = .3
+## Sammelobjekte: Klang, Name, Punkte
+const FINDS := {ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
 var cash_run := 0
 var cash_t := 0.0
 
@@ -221,7 +220,7 @@ func count_of(kind: String) -> int:
 	var n := 0
 	for k: String in found: n += int(k.begins_with(kind + ":"))
 	return n
-func total_of(kind: String) -> int: return level.data[{tape = "tapes", wheel = "wheels", can = "cans", cash = "cash", secret = "secrets", gap = "gaps", ticket = "tickets", teddy = "teddys", apfel = "apples"}[kind]].size()
+func total_of(kind: String) -> int: return level.data[Level.key_of(kind)].size()
 
 ## Dauerhafter Fund fürs Album
 func _collect(kind: String, id: String, label: String, pts: int) -> void:
@@ -236,9 +235,9 @@ func _collect(kind: String, id: String, label: String, pts: int) -> void:
 func _places(dt: float) -> void:
 	cash_t -= dt
 	if cash_t < 0: cash_run = 0
-	if sk.st == Skater.S.BAIL or sk.st == Skater.S.RIDE: return
+	if sk.st == Skater.S.BAIL or (sk.st == Skater.S.RIDE and level.track != null): return
 	var f := level.floor_of(sk.position); floor_t = floor_t + dt if f == floor_now else 0.0
-	if f != floor_now and sk.st == Skater.S.GROUND:
+	if f != floor_now and sk.st in [Skater.S.GROUND, Skater.S.RIDE]:
 		floor_now = f; hud.floor_name(level.floors()[f]); level.floor_entered(self, f)
 		if level.counts_as_floor(f) and not floors.has(f):
 			if not floors.is_empty(): _bonus(500)
@@ -314,7 +313,7 @@ func _sparks() -> void:
 func _event(k: String, v: Variant) -> void:
 	rig.on_event(k, v)
 	match k:
-		"ride": hud.msg("FESTHALTEN!  L = Hände hoch · Leertaste = Absprung", Color(1, .85, .4)); cam.shake = .3
+		"ride": hud.msg(level.ride_hint(), Color(1, .85, .4)); cam.shake = .3
 		"leap": hud.msg("ABSPRUNG!", Color(1, .7, .3)); cam.shake = .6; Sfx.play("crowd_2", -4)
 		"land":
 			if float(v) > 7: cam.shake = .6
@@ -329,13 +328,14 @@ func _event(k: String, v: Variant) -> void:
 		"vent": hud.msg(String(v).to_upper(), Color(.6, .9, 1)); fx.dust(sk.position, 1.0); cam.shake = .5
 		"oob": var sp := sk.safe_p; var fd := sk.fwd; rig.stop_ragdoll(); sk.spawn(sp, Vector3(fd.x, 0, fd.z) if Vector2(fd.x, fd.z).length() > .1 else Vector3.RIGHT); cam.snap(); combo.fail()
 		"special": hud.special(String(v)); cam.shake = .5
+		"crate" when level.crate_event(self): pass
 		"crate":
 			broken += 1; hud.msg("KISTE %d/10" % broken, Color(1, .85, .5)); combo.add("Kleinholz", 100, true); sk.grace = maxf(sk.grace, .2) if sk.st == Skater.S.GROUND else sk.grace
 			if broken >= 10: done("crates")
 		"sloppy": hud.msg("wacklig", Color(1, .6, .4))
 
 func _save() -> void:
-	best_score = maxi(best_score, combo.score); best_combo = maxi(best_combo, combo_top); worlds[world] = {got = got, score = best_score, combo = best_combo, found = found}; var f := FileAccess.open("user://depot9.json", FileAccess.WRITE)
+	best_score = maxi(best_score, combo.score); best_combo = maxi(best_combo, combo_top); worlds[world] = {got = got, score = best_score, combo = best_combo, found = found, extra = extra}; var f := FileAccess.open("user://depot9.json", FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify({worlds = worlds}))
 var best_score := 0
 var best_combo := 0

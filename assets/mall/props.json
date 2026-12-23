@@ -1,0 +1,279 @@
+{
+ "potted_plant_01_leaves": {
+  "diff": "potted_plant_01_leaves_diff_1k.jpg",
+  "nor": "potted_plant_01_leaves_nor_gl_1k.jpg"
+ },
+ "potted_plant_01_pot": {
+  "diff": "potted_plant_01_pot_diff_1k.jpg",
+  "nor": "potted_plant_01_pot_nor_gl_1k.jpg"
+ },
+ "potted_plant_02_pot": {
+  "diff": "potted_plant_02_pot_diff_1k.jpg",
+  "nor": "potted_plant_02_pot_nor_gl_1k.jpg"
+ },
+ "potted_plant_02_leaves": {
+  "diff": "potted_plant_02_leaves_diff_1k.jpg",
+  "nor": "potted_plant_02_leaves_nor_gl_1k.jpg"
+ },
+ "pachira_aquatica_01_bark": {
+  "diff": "pachira_aquatica_01_bark_diff_1k.jpg",
+  "nor": "pachira_aquatica_01_bark_nor_gl_1k.jpg"
+ },
+ "pachira_aquatica_01_leaves": {
+  "nor": "pachira_aquatica_01_leaves_nor_gl_1k.jpg"
+ },
+ "potted_plant_04": {
+  "diff": "potted_plant_04_diff_1k.jpg",
+  "nor": "potted_plant_04_nor_gl_1k.jpg"
+ },
+ "plastic_crate_02": {
+  "nor": "plastic_crate_02_nor_gl_1k.jpg"
+ },
+ "industrial_storage_cart": {
+  "diff": "industrial_storage_cart_diff_1k.jpg",
+  "arm": "industrial_storage_cart_arm_1k.jpg",
+  "nor": "industrial_storage_cart_nor_gl_1k.jpg"
+ },
+ "WetFloorSign_01": {
+  "diff": "WetFloorSign_01_diff_1k.jpg",
+  "nor": "WetFloorSign_01_nor_gl_1k.jpg"
+ },
+ "metal_trash_can_rust": {
+  "diff": "metal_trash_can_rust_diff_1k.jpg",
+  "arm": "metal_trash_can_rust_arm_1k.jpg",
+  "nor": "metal_trash_can_rust_nor_gl_1k.jpg"
+ },
+ "metal_trash_can_rust_001": {
+  "diff": "metal_trash_can_rust_diff_1k.jpg",
+  "arm": "metal_trash_can_rust_arm_1k.jpg",
+  "nor": "metal_trash_can_rust_nor_gl_1k.jpg"
+ },
+ "concrete_cat_statue": {
+  "diff": "concrete_cat_statue_diff_1k.jpg",
+  "arm": "concrete_cat_statue_arm_1k.jpg",
+  "nor": "concrete_cat_statue_nor_gl_1k.jpg"
+ },
+ "marble_bust_01": {
+  "diff": "marble_bust_01_diff_1k.jpg",
+  "nor": "marble_bust_01_nor_gl_1k.jpg"
+ },
+ "garden_gnome_01": {
+  "diff": "garden_gnome_diff_1k.jpg",
+  "arm": "garden_gnome_arm_1k.jpg",
+  "nor": "garden_gnome_nor_gl_1k.jpg"
+ },
+ "Sofa_01": {
+  "diff": "Sofa_01_diff_1k.jpg",
+  "nor": "Sofa_01_nor_gl_1k.jpg"
+ },
+ "sofa_02": {
+  "diff": "sofa_02_diff_1k.jpg",
+  "nor": "sofa_02_nor_gl_1k.jpg"
+ },
+ "mid_century_lounge_chair": {
+  "diff": "mid_century_lounge_chair_diff_1k.jpg",
+  "arm": "mid_century_lounge_chair_arm_1k.jpg",
+  "nor": "mid_century_lounge_chair_nor_gl_1k.jpg"
+ },
+ "modern_arm_chair_01_legs": {
+  "diff": "modern_arm_chair_01_legs_diff_1k.jpg",
+  "arm": "modern_arm_chair_01_legs_arm_1k.jpg",
+  "nor": "modern_arm_chair_01_legs_nor_gl_1k.jpg"
+ },
+ "modern_arm_chair_01_pillow": {
+  "diff": "modern_arm_chair_01_pillow_diff_1k.jpg",
+  "arm": "modern_arm_chair_01_pillow_arm_1k.jpg",
+  "nor": "modern_arm_chair_01_pillow_nor_gl_1k.jpg"
+ },
+ "coffee_table_round_01": {
+  "diff": "coffee_table_round_01_diff_1k.jpg",
+  "arm": "coffee_table_round_01_arm_1k.jpg",
+  "nor": "coffee_table_round_01_nor_gl_1k.jpg"
+ },
+ "ceramic_vase_02": {
+  "diff": "ceramic_vase_02_diff_1k.jpg",
+  "nor": "ceramic_vase_02_nor_gl_1k.jpg"
+ },
+ "throw_pillows_01": {
+  "diff": "throw_pillows_01_diff_1k.jpg",
+  "nor": "throw_pillows_01_nor_gl_1k.jpg"
+ },
+ "ClassicConsole_01": {
+  "diff": "ClassicConsole_01_diff_1k.jpg",
+  "nor": "ClassicConsole_01_nor_gl_1k.jpg"
+ },
+ "wooden_display_shelves_01": {
+  "diff": "wooden_display_shelves_01_diff_1k.jpg",
+  "arm": "wooden_display_shelves_01_arm_1k.jpg",
+  "nor": "wooden_display_shelves_01_nor_gl_1k.jpg"
+ },
+ "Ukulele_01": {
+  "diff": "Ukulele_01_diff_1k.jpg",
+  "nor": "Ukulele_01_nor_gl_1k.jpg"
+ },
+ "barrel_03": {
+  "diff": "barrel_03_diff_1k.jpg",
+  "arm": "barrel_03_arm_1k.jpg",
+  "nor": "barrel_03_nor_gl_1k.jpg"
+ },
+ "cardboard_box_01": {
+  "diff": "cardboard_box_01_diff_1k.jpg",
+  "nor": "cardboard_box_01_nor_gl_1k.jpg"
+ },
+ "wooden_crate_02": {
+  "diff": "wooden_crate_02_diff_1k.jpg",
+  "arm": "wooden_crate_02_arm_1k.jpg",
+  "nor": "wooden_crate_02_nor_gl_1k.jpg"
+ },
+ "utility_box_01": {
+  "diff": "utility_box_01_diff_1k.jpg",
+  "arm": "utility_box_01_arm_1k.jpg",
+  "nor": "utility_box_01_nor_gl_1k.jpg"
+ },
+ "hand_truck": {
+  "diff": "hand_truck_diff_1k.jpg",
+  "arm": "hand_truck_arm_1k.jpg",
+  "nor": "hand_truck_nor_gl_1k.jpg"
+ },
+ "football": {
+  "diff": "football_diff_1k.jpg",
+  "nor": "football_nor_gl_1k.jpg"
+ },
+ "BarberShopChair_01": {
+  "diff": "BarberShopChair_01_diff_1k.jpg",
+  "arm": "BarberShopChair_01_arm_1k.jpg",
+  "nor": "BarberShopChair_01_nor_gl_1k.jpg"
+ },
+ "rubber_duck_toy": {
+  "diff": "rubber_duck_toy_diff_1k.jpg",
+  "arm": "rubber_duck_toy_arm_1k.jpg",
+  "nor": "rubber_duck_toy_nor_gl_1k.jpg"
+ },
+ "modular_street_seating_armrests": {
+  "diff": "modular_street_seating_armrests_diff_1k.jpg",
+  "arm": "modular_street_seating_armrests_arm_1k.jpg",
+  "nor": "modular_street_seating_armrests_nor_gl_1k.jpg"
+ },
+ "modular_street_seating_supports": {
+  "diff": "modular_street_seating_supports_diff_1k.jpg",
+  "arm": "modular_street_seating_supports_arm_1k.jpg",
+  "nor": "modular_street_seating_supports_nor_gl_1k.jpg"
+ },
+ "modular_street_seating_armrests_001": {
+  "diff": "modular_street_seating_armrests_diff_1k.jpg",
+  "arm": "modular_street_seating_armrests_arm_1k.jpg",
+  "nor": "modular_street_seating_armrests_nor_gl_1k.jpg"
+ },
+ "modular_street_seating_timber": {
+  "diff": "modular_street_seating_timber_diff_1k.jpg",
+  "nor": "modular_street_seating_timber_nor_gl_1k.jpg"
+ },
+ "modular_street_seating_connectors": {
+  "diff": "modular_street_seating_connectors_diff_1k.jpg",
+  "nor": "modular_street_seating_connectors_nor_gl_1k.jpg"
+ },
+ "wine_barrel_01": {
+  "diff": "wine_barrel_01_diff_1k.jpg",
+  "arm": "wine_barrel_01_arm_1k.jpg",
+  "nor": "wine_barrel_01_nor_gl_1k.jpg"
+ },
+ "Bar Chair": {
+  "diff": "bar_chair_round_01_diff_1k.jpg",
+  "arm": "bar_chair_round_01_arm_1k.jpg",
+  "nor": "bar_chair_round_01_nor_gl_1k.jpg"
+ },
+ "plastic_monobloc_chair_01": {
+  "diff": "plastic_monobloc_chair_01_diff_1k.jpg",
+  "arm": "plastic_monobloc_chair_01_arm_1k.jpg",
+  "nor": "plastic_monobloc_chair_01_nor_gl_1k.jpg"
+ },
+ "power_box_01": {
+  "diff": "power_box_01_diff_1k.jpg",
+  "arm": "power_box_01_arm_1k.jpg",
+  "nor": "power_box_01_nor_gl_1k.jpg"
+ },
+ "military_crate_m_01": {
+  "diff": "old_military_crate_diff_1k.jpg",
+  "arm": "old_military_crate_arm_1k.jpg",
+  "nor": "old_military_crate_nor_gl_1k.jpg"
+ },
+ "exterior_aircon_unit_01": {
+  "diff": "exterior_aircon_unit_01_diff_1k.jpg",
+  "arm": "exterior_aircon_unit_01_arm_1k.jpg",
+  "nor": "exterior_aircon_unit_01_nor_gl_1k.jpg"
+ },
+ "exterior_aircon_unit_02": {
+  "arm": "exterior_aircon_unit_02_arm_1k.jpg",
+  "nor": "exterior_aircon_unit_02_nor_gl_1k.jpg"
+ },
+ "exterior_aircon_unit_rusted_01": {
+  "diff": "exterior_aircon_unit_rusted_01_diff_1k.jpg",
+  "arm": "exterior_aircon_unit_rusted_01_arm_1k.jpg",
+  "nor": "exterior_aircon_unit_rusted_01_nor_gl_1k.jpg"
+ },
+ "exterior_aircon_unit_rusted_02": {
+  "arm": "exterior_aircon_unit_rusted_02_arm_1k.jpg",
+  "nor": "exterior_aircon_unit_rusted_02_nor_gl_1k.jpg"
+ },
+ "covered_car_001": {
+  "diff": "covered_car_diff_1k.jpg",
+  "arm": "covered_car_arm_1k.jpg",
+  "nor": "covered_car_nor_gl_1k.jpg"
+ },
+ "covered_car": {
+  "diff": "covered_car_diff_1k.jpg",
+  "arm": "covered_car_arm_1k.jpg",
+  "nor": "covered_car_nor_gl_1k.jpg"
+ },
+ "street_lamp_02": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_02_glass": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_02_bulb": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "concrete_road_barrier": {
+  "diff": "concrete_road_barrier_diff_1k.jpg",
+  "nor": "concrete_road_barrier_nor_gl_1k.jpg"
+ },
+ "old_tyre": {
+  "diff": "old_tyre_diff_1k.jpg",
+  "nor": "old_tyre_nor_gl_1k.jpg"
+ },
+ "trashbag": {
+  "diff": "trashbag_diff_1k.jpg",
+  "nor": "trashbag_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_body": {
+  "diff": "korean_fire_extinguisher_01_body_diff_1k.jpg",
+  "arm": "korean_fire_extinguisher_01_body_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_body_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_glass": {
+  "diff": "korean_fire_extinguisher_01_glass_diff_1k.jpg",
+  "arm": "korean_fire_extinguisher_01_glass_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_glass_nor_gl_1k.jpg"
+ },
+ "korean_fire_extinguisher_01_paper": {
+  "arm": "korean_fire_extinguisher_01_paper_arm_1k.jpg",
+  "nor": "korean_fire_extinguisher_01_paper_nor_gl_1k.jpg"
+ },
+ "security_camera_02": {
+  "diff": "security_camera_02_diff_1k.jpg",
+  "arm": "security_camera_02_arm_1k.jpg",
+  "nor": "security_camera_02_nor_gl_1k.jpg"
+ },
+ "security_camera_02_glass": {
+  "diff": "security_camera_02_diff_1k.jpg",
+  "arm": "security_camera_02_arm_1k.jpg",
+  "nor": "security_camera_02_nor_gl_1k.jpg"
+ }
+}

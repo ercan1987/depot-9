@@ -6,14 +6,14 @@ global uniform sampler2D pano_yard : filter_linear_mipmap, repeat_enable;
 global uniform sampler2D pano_cellar : filter_linear_mipmap, repeat_enable;
 global uniform sampler2D pano_roof : filter_linear_mipmap, repeat_enable;
 const float light_range = 0.8;
-global uniform float world;   // 0 = Lokhalle, 1 = Freizeitpark
+global uniform float world;   // 0 = Lokhalle, 1 = Freizeitpark, 2 = Einkaufszentrum
 float roof_y(float z) { return 13.08 - 5.0 * abs(z) / 19.0; }
-bool in_cellar(vec3 p) { if (world > 0.5) return p.y < -1.56 && !(p.x > 18.0 && p.x < 42.0 && p.z > -13.0 && p.z < 3.0); return p.y < -1.3 && p.x < 38.5; }
+bool in_cellar(vec3 p) { if (world > 1.5) return p.y < -1.2 && p.x < 46.3; if (world > 0.5) return p.y < -1.56 && !(p.x > 18.0 && p.x < 42.0 && p.z > -13.0 && p.z < 3.0); return p.y < -1.3 && p.x < 38.5; }
 bool in_spook(vec3 p) { return p.x > -47.9 && p.x < -28.1 && p.z > -7.9 && p.z < 13.9 && p.y < 8.9; }   // Geisterbahn innen
 // 1 = unter freiem Himmel (Hof, Dach), 0 = in Halle oder Keller
-float outside(vec3 p) { if (in_cellar(p)) return 0.0; if (world > 0.5) return in_spook(p) ? 0.0 : 1.0; if (p.x < 32.7 && abs(p.z) < 20.5) return max(step(roof_y(p.z), p.y), smoothstep(31.8, 33.5, p.x)); return p.x < 32.0 ? 1.0 : smoothstep(31.8, 33.5, p.x); }
+float outside(vec3 p) { if (world > 1.5) return 0.0; if (in_cellar(p)) return 0.0; if (world > 0.5) return in_spook(p) ? 0.0 : 1.0; if (p.x < 32.7 && abs(p.z) < 20.5) return max(step(roof_y(p.z), p.y), smoothstep(31.8, 33.5, p.x)); return p.x < 32.0 ? 1.0 : smoothstep(31.8, 33.5, p.x); }
 // Streulicht aufhellen: dunkle Ecken stärker als helle (Halle), im Hof linear
-vec3 bounce(vec3 l, vec3 p) { float y = max(dot(l, vec3(0.3, 0.5, 0.2)), 1e-4); float k = mix(2.55 * pow(y, -0.30), 3.0, outside(p)); return l * k; }
+vec3 bounce(vec3 l, vec3 p) { float y = max(dot(l, vec3(0.3, 0.5, 0.2)), 1e-4); float k = mix(2.55 * pow(y, -0.30), 3.0, outside(p)); if (world > 1.5) l = mix(l, vec3(y), 0.20); return l * k; }
 vec2 dir_uv(vec3 d) { return vec2(atan(d.z, d.x) / 6.2831853 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.14159265); }
 vec3 box_fix(vec3 p, vec3 r, vec3 lo, vec3 hi, vec3 c) {
 	vec3 ir = 1.0 / (abs(r) + 1e-4) * sign(r + 1e-6);
@@ -22,6 +22,14 @@ vec3 box_fix(vec3 p, vec3 r, vec3 lo, vec3 hi, vec3 c) {
 }
 vec3 env_sample(vec3 p, vec3 r, float rough) {
 	float lod = sqrt(rough) * 6.0; vec3 e;
+	if (world > 1.5) {   // Mall: je Geschoss ein Raum
+		if (p.x > 46.3 || p.y > 19.6) { e = textureLod(pano_yard, dir_uv(r), lod).rgb; return e * e * 4.0; }
+		if (p.y < -1.2) { vec3 d = normalize(box_fix(p, r, vec3(-48.0, -5.0, -28.0), vec3(46.0, -0.9, 28.0), vec3(4.0, -3.0, 8.0))); e = textureLod(pano_cellar, dir_uv(d), lod).rgb; return e * e * 2.0; }
+		float f = p.y < 4.6 ? 0.0 : (p.y < 9.6 ? 5.0 : (p.y < 14.6 ? 10.0 : 15.0));
+		vec3 lo = vec3(-48.0, f, -28.0), hi = vec3(46.0, f + 4.05, 28.0);
+		if (f < 7.0) { vec3 d = normalize(box_fix(p, r, lo, hi, vec3(-8.0, f + 1.9, 10.5))); e = textureLod(pano_hall, dir_uv(d), lod).rgb; return e * e * 4.0; }
+		vec3 d = normalize(box_fix(p, r, lo, hi, vec3(18.0, f + 2.2, -13.0))); e = textureLod(pano_roof, dir_uv(d), lod).rgb; return e * e * 4.0;
+	}
 	if (world > 0.5) {
 		if (in_cellar(p)) { vec3 d = normalize(box_fix(p, r, vec3(-10.0, -5.0, -3.0), vec3(14.0, -1.7, 19.0), vec3(2.0, -3.3, 8.0))); e = textureLod(pano_cellar, dir_uv(d), lod).rgb; return e * e * 2.0; }
 		if (in_spook(p)) { vec3 d = normalize(box_fix(p, r, vec3(-48.0, 0.0, -8.0), vec3(-28.0, 8.7, 14.0), vec3(-34.0, 2.4, 2.0))); e = textureLod(pano_hall, dir_uv(d), lod).rgb; return e * e * 2.0; }
