@@ -76,7 +76,7 @@ func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
 	_materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _belts(); _record(); _panes(); _pins(); _bots(); _carts(); _race_setup(); _panels(); _mill(); _mirrors()
-	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top)])
+	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top), 5.9])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -102,7 +102,7 @@ func _materials() -> void:
 				var m := ShaderMaterial.new(); m.shader = sh; memo[key] = m
 				if n.begins_with("decal_"): m.shader = dsh; m.set_shader_parameter("albedo_tex", load(P + "decal/%s.png" % n.substr(6)))
 				elif n.begins_with("schirm_"):
-					var q := n.substr(7); m.shader = ssh; m.set_shader_parameter("albedo_tex", load(P + "decal/%s.png" % q)); m.set_shader_parameter("art", 2 if q == "tv2" else (1 if q.begins_with("tv") else (3 if q == "aqua" else (4 if q == "film" else (5 if q.begins_with("spiel") else 0))))); m.set_shader_parameter("gain", {"kuehl": 1.3, "film": 1.9, "aqua": 1.7}.get(q, 1.7 if q.begins_with("wand") else 1.35))
+					var q := n.substr(7); m.shader = ssh; m.set_shader_parameter("albedo_tex", load(P + "decal/%s.png" % q)); m.set_shader_parameter("art", 2 if q == "tv2" else (1 if q.begins_with("tv") else (3 if q == "aqua" else (4 if q == "film" else (5 if q.begins_with("spiel") else 0))))); m.set_shader_parameter("flicker", 1.0 if q in ["s_friseur", "s_asia", "s_casino"] else 0.0); m.set_shader_parameter("gain", {"kuehl": 1.3, "film": 1.9, "aqua": 1.7}.get(q, 1.7 if q.begins_with("wand") else 1.35))
 				elif n == "birne": m.set_shader_parameter("emit", Vector3(4.2, 2.6, 1.2)); m.set_shader_parameter("flick", 1.0)
 				elif n.begins_with("neon_"): m.set_shader_parameter("emit", NEON[n.substr(5)]); m.set_shader_parameter("flick", 1.0)
 				else:

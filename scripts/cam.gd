@@ -84,6 +84,7 @@ func _coaster(dt: float) -> float:
 	return smoothstep(0, 1, tr)
 
 var pipe_c := Vector3.ZERO
+var pipe_z := 0.0              ## fester Kameraabstand auf der offenen Seite, wo hinten eine Wand steht (0 = Normalfall)
 var pipe := 0.0
 var pipe_on := true
 var pipe_eye := Vector3.ZERO
@@ -92,12 +93,12 @@ func _pipe(dt: float) -> float:
 	var p: Vector3 = sk.vis()[0]; var hc := Vector3.ZERO; var hp := false
 	for q: Array in level.halfpipes():
 		var e: Vector3 = p - q[0]
-		if e.y > -.5 and e.y < q[2] and absf(e.x) < q[1].x and absf(e.z) < q[1].y: hp = true; hc = q[0]
+		if e.y > -.5 and e.y < q[2] and absf(e.x) < q[1].x and absf(e.z) < q[1].y: hp = true; hc = q[0]; pipe_z = q[3] if q.size() > 3 else 0.0
 	if not hp: hc = pipe_c
 	pipe_c = hc; var inside := pipe_on and hp and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
 	if sk.st == Skater.S.BAIL and pipe > .5: inside = true; p = rig.rag_center()
 	pipe = clampf(pipe + (dt * 1.9 if inside else -dt * 1.6), 0, 1)
 	if pipe <= 0: pipe_eye = Vector3.ZERO; return 0.0
-	p -= hc; var side := hc + Vector3(p.x * .62, 1.9 + maxf(p.y - 1.6, 0) * .62, clampf(p.z - 6.6, -8.1, -4.8)); var tgt := hc + Vector3(p.x * .88, clampf(p.y * .84 + .75, 1.1, 6.4), p.z * .6)
+	p -= hc; var side := hc + Vector3(p.x * .62, 1.9 + maxf(p.y - 1.6, 0) * .62, clampf(p.z - 6.6, -8.1, -4.8) if pipe_z == 0.0 else pipe_z); var tgt := hc + Vector3(p.x * .88, clampf(p.y * .84 + .75, 1.1, 6.4), p.z * .6)
 	if pipe_eye == Vector3.ZERO: pipe_eye = side; pipe_tgt = tgt
 	pipe_eye = pipe_eye.lerp(side, 1.0 - exp(-dt * 6.0)); pipe_tgt = pipe_tgt.lerp(tgt, 1.0 - exp(-dt * 10.0)); return smoothstep(0, 1, pipe)
