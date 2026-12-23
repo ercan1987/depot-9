@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Depot 9</title>
-<meta name="claude:search" content="Depot 9 ist ein 3D-Skateboardspiel für den Browser: Eine Skaterin oder ein Skater fährt durch eine alte, sonnendurchflutete Lokhalle mit Quarterpipes, Halfpipe, Funbox, Rails und einem Hof mit Bowl. Man macht Flips, Grabs, Grinds und Manuals, baut Combos im 2-Minuten-Run und erfüllt zehn Ziele. Arcade-Skaten im Stil der Klassiker um das Jahr 2000, fotorealistischer Look.">
+<meta name="claude:search" content="Depot 9 ist ein 3D-Skateboardspiel für den Browser: Eine Skaterin oder ein Skater fährt durch eine alte, sonnendurchflutete Lokhalle mit Quarterpipes, Halfpipe, Funbox, Rails und einem Hof mit Bowl. Zweites Level ist ein verlassener Freizeitpark mit Achterbahn zum Mitfahren und Grinden, Riesenrad, Geisterbahn und Wasserrutsche. Man macht Flips, Grabs, Grinds und Manuals, baut Combos im 3-Minuten-Run und erfüllt je Level 18 Ziele. Arcade-Skaten im Stil der Klassiker um das Jahr 2000, fotorealistischer Look.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <style>
 html,body{margin:0;height:100%;background:#0d0b0a;color:#f2e8cc;overflow:hidden;touch-action:none;font:18px/1.4 "Barlow Condensed",system-ui,sans-serif}
@@ -18,13 +18,16 @@ html,body{margin:0;height:100%;background:#0d0b0a;color:#f2e8cc;overflow:hidden;
 </head>
 <body>
 <canvas id="canvas" tabindex="0">Dieser Browser unterstützt kein Canvas.</canvas>
-<div id="load"><h1>DEPOT 9</h1><p>Skaten in der alten Lokhalle. Tastatur, Gamepad oder Touch.</p><div id="track"><div id="fill"></div></div><div id="stat">Lädt …</div></div>
+<div id="load"><h1>DEPOT 9</h1><p>Skaten in der alten Lokhalle und im verlassenen Freizeitpark. Tastatur, Gamepad oder Touch.</p><div id="track"><div id="fill"></div></div><div id="stat">Lädt …</div></div>
 <script src="index.js"></script>
 <script>
 {
 const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36337972,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, el = id => document.getElementById(id), stat = el('stat');
 const total = Object.values(cfg.fileSizes || {}).reduce((a, b) => a + b, 0) || 53e6;
 const fail = m => { stat.textContent = 'Start nicht möglich: ' + (m && m.message || m); console.error(m); };
+// Neue Version sofort laden: der Browser hält index.pck sonst bis zu zehn Minuten im Zwischenspeicher
+const load0 = window.fetch, ver = Date.parse(document.lastModified) || 0;
+window.fetch = (u, o) => load0(typeof u === 'string' && u.endsWith('index.pck') ? u + '?v=' + ver : u, o);
 const missing = Engine.getMissingFeatures({ threads: false });
 if (missing.length) fail('Dem Browser fehlt ' + missing.join(', '));
 else new Engine(cfg).startGame({ onProgress: c => {
