@@ -2,12 +2,15 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit drei Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit vier Leveln (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
+4. **Hafen Kap Klabauter** unter freiem Himmel auf sechs Ebenen: Trockendock mit Pumpenkammer, Kai mit Fischmarkt, Containerstapel, der Frachter „Hoffnung III“, Aufbauten mit Leuchtturm und ganz oben der Portalkran „Greta“. Krankatze und Hafenschlepper lassen sich selbst fahren.
 
- Godot 4.8, Compatibility-Renderer (läuft im Browser).
+**Regel für Rampen, seit Version 8 in allen Leveln:** Über jeder senkrechten Kante sind mindestens 4,3 m frei, davor ist Platz für Anlauf und dahinter eine Landefläche. `tests/rampen` fährt jede Kante nach und zählt Deckenstöße.
+
+Godot 4.8, Compatibility-Renderer (läuft im Browser).
 Öffnen: `project.godot` in Godot 4.8 laden, F5.
 
 ## Aufbau
@@ -25,6 +28,9 @@
 | `scripts/level.gd` | Grundlage aller Level und die Lokhalle: Materialien, Kollision, Rails, Tor, Sammelobjekte |
 | `scripts/park.gd` | Freizeitpark: Achterbahn, Riesenrad, Karussell, Schiffschaukel, Autoscooter, Gespenster |
 | `scripts/mall.gd` | Einkaufszentrum: Einkaufswagen und Rennen, Rolltreppen, Schaufenster, Bowling, Wischroboter, Bodenspiegelungen |
+| `scripts/hafen.gd` | Hafen: Wasser, Schlepper und Rennen, Krankatze mit Containern, Möwen, Leuchtturm |
+| `shaders/wasser.gdshader` | Hafenwasser mit Wellen, Schaum und Spiegelung |
+| `assets/hafen/` | Alle Daten des Hafens, eigenes Paket (`docs/hafen.pck`) |
 | `assets/mall/` | Alle Daten des Einkaufszentrums, eigenes Paket (`docs/mall.pck`) |
 | `assets/park/` | Alle Daten des Freizeitparks, im Browser ein eigenes Paket (`docs/park.pck`) |
 | `scripts/game.gd` | Run, Ziele, Gaps |
@@ -46,6 +52,8 @@
 | Revert | Q / E nach der Landung | LB / RB |
 | Achterbahn: Hände hoch / abspringen | L halten / Leertaste | B / A |
 | Einkaufswagen: Gas / driften / Hände hoch / abspringen | hoch / runter / L / Leertaste | Stick / B / A |
+| Hafenschlepper (fährt von selbst an): schneller / zurück / hupen / abspringen | hoch / runter / L / Leertaste | Stick / B / A |
+| Krankatze: fahren / heben, senken / aussteigen | links, rechts / hoch, runter / Leertaste | Stick / A |
 | Halfpipe-Kamera wechseln | C | – |
 | Nächster Titel / Musik an, aus | N / M | – |
 | Pause / Neustart | Esc / R | Start / – |
@@ -66,6 +74,13 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Schaufenster** zerspringen bei Tempo, **Kegel** fallen, **Wischroboter** lassen sich umschubsen, die **Riesenplatte** dreht sich.
 - Videokassetten, Goldenten, Slush-Becher, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
+## Hafen
+- **Hafenschlepper „Moppel“**: am Anleger hineinrollen. Das Rennen geht durch 16 Bojentore rund um den Frachter. Unter 50 Sekunden gibt es das Ziel, die Bestzeit wird gespeichert.
+- **Krankatze**: mit dem Aufzug am Kranbein nach oben. Der Haken klinkt von selbst ein, sobald er auf einem Container aufsitzt, und löst sich auf der markierten Fläche. Drei Container sind umzusetzen.
+- **Wasser**: wer hineinfällt, steht nach dem Platscher wieder an Land.
+- **Möwen** lassen sich aufscheuchen, das **Nebelhorn** am Leuchtturm tutet, **Dampfkissen** und **Markisen** verbinden die Ebenen.
+- Flaschenpost, Goldanker, Clownfische, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -75,14 +90,16 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `tour`: prüft, ob alle Verbindungen zwischen den Ebenen befahrbar sind
 - `tourp`: dasselbe für den Freizeitpark samt Fahrgeschäften
 - `tourm`: dasselbe für das Einkaufszentrum samt Rennen
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`)
-- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`)
+- `tourh`: dasselbe für den Hafen samt Schlepper-Rennen und Kranführer
+- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`)
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`)
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park* und *Mall* als `docs/park.pck` und `docs/mall.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall* und *Hafen* als `docs/park.pck`, `docs/mall.pck` und `docs/hafen.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
@@ -92,12 +109,16 @@ Freizeitpark: `tools/park/` (`park_build.py` → `bake_p.py` → `post_p.py` →
 
 Einkaufszentrum: `tools/mall/` (`mall_build.py` → `bake_m.py` → `post_m.py` → `pano_m.py` → `assets_m.py`, bewegte Dinge in `rides_m.py`, Schilder in `decals_m.py`). Baut auf Hilfsfunktionen aus `tools/park/` auf.
 
+Hafen: `tools/hafen/` (`hafen_build.py` → `bake_h.py` → `post_h.py` → `pano_h.py` → `assets_h.py`, bewegte Dinge in `rides_h.py`, Himmel in `himmel_h.py`, Klänge in `music/`).
+
+Prüfen, ob Rampen genug Luft, Anlauf und Landung haben: `tools/pruef/karte.py`.
+
 ## Herkunft der Inhalte
 Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spiel erstellt.
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: dreizehn eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: siebzehn eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 

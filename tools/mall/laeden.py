@@ -69,7 +69,7 @@ pult(30.,38.6,-21.9,-21.1,EG,.42,'Futterbank','weissf','marmor'); neon((32.,EG+C
 laden('EG',EG,-47.6,-18.2,1,'parkett','creme',[('g',-47.3,-40.),('o',-40.,-26.),('g',-26.,-18.5)],'petrol'); schildl('moebel',-33.,10.,1,EG,'o'); reihe(-46,-20,20.,EG,'y',16); reihe(-46,-20,25.,EG,'o',12)
 for i,(x,c) in enumerate(((-43.,'blau'),(-36.4,'pink'),(-29.8,'gruen'))):   # Betten = Trampoline
     L.box(x-1.3,x+1.3,0,.34,24.2,27.4,'bahn',skip='b',dens=9); L.box(x-1.3,x+1.3,0,1.35,27.4,27.6,'parkett',skip='b',dens=8); L.box(x-1.2,x+1.2,.34,.46,24.3,27.3,c,skip='b',dens=9)
-tramp('Matratzensprung',(-43.,.46,25.6),(-38.,O1,14.),7.4,5.); tramp('Bettgeflüster',(-36.4,.46,25.6),(-29.8,.46,25.6),3.6,2.5) ; tramp('Daunenflug',(-29.8,.46,25.6),(-27.,O1,14.),7.4,5.)
+tramp('Matratzensprung',(-43.,.46,25.6),(-38.,O1,14.),O1+2.4,5.); tramp('Bettgeflüster',(-36.4,.46,25.6),(-29.8,.46,25.6),3.6,2.5) ; tramp('Daunenflug',(-29.8,.46,25.6),(-27.,O1,14.),O1+2.4,5.)
 pult(-25.4,-20.,23.,24.1,EG,.78,'Esstisch','parkett','parkett'); pult(-46.6,-41.,20.2,20.9,EG,.46,'Couchtisch','parkett','parkett'); kicker((-35.8,0,20.6),(1,0),2.2,2.0,.62,'parkett','bahn')
 for x in(-23.4,-21.2): L.box(x-.5,x+.5,0,2.2,27.3,27.95,'parkett',skip='bs',dens=7)
 # ---------------------------------------------------------------- Spielhalle
@@ -126,7 +126,7 @@ laden('OG1',O1,2.6,45.6,-1,'blau','mint',[('g',2.9,7.),('o',7.,24.),('g',24.,30.
 L.box(28.4,42.6,O1,O1+.62,-27.7,-27.2,'rot',skip='b',dens=9); L.box(28.4,42.6,O1,O1+.62,-20.7,-20.2,'gelb',skip='b',dens=9); L.box(28.4,28.9,O1,O1+.62,-27.2,-20.7,'gruen',skip='bns',dens=9); L.box(42.1,42.6,O1,O1+.62,-27.2,-20.7,'pink',skip='bns',dens=9)
 for a,b in(((28.4,-20.2),(42.6,-20.2)),((28.4,-20.7),(42.6,-20.7))): L.rail('Bällebadkante',[(a[0],O1+.64,a[1]),(b[0],O1+.64,b[1])],'wood')
 xs=np.linspace(28.9,42.1,17); zs=np.linspace(-27.2,-20.7,9); q=lambda u,v:O1+.50-.30*max(0,1-abs(u-35.5)/6.6)**.5*max(0,1-abs(v+23.95)/3.25)**.5+.03*math.sin(u*3)*math.cos(v*2.6); L.patch(orient([[(u,q(u,v),v) for v in zs] for u in xs],UP),'baelle',dens=10); L.p[-1]['uv']=L.p[-1]['P'][...,[0,2]]/1.9
-tramp('Bällebad-Katapult',(35.5,O1+.22,-24.),(30.,O2,-14.),12.4,5.)
+tramp('Bällebad-Katapult',(35.5,O1+.22,-24.),(30.,O2,-14.),O2+2.4,5.)
 L.box(21.6,26.4,O1+2.05,O1+2.25,-27.8,-23.4,'gelb',dens=10); [L.box(x-.12,x+.12,O1,O1+2.05,z-.12,z+.12,'rot',skip='tb',dens=7) for x in(21.8,26.2) for z in(-27.6,-23.6)]; gelaender((26.3,-27.6),(26.3,-23.6),O1+2.25,'Kletterturm',h=.8,mat='rot')
 P_=[(x,O1+2.25*(1-t*t*(3-2*t)),0) for x,t in zip(np.linspace(21.6,15.8,18),np.linspace(0,1,18))]; L.patch(orient([[(x,y,-25.8),(x,y,-23.6)] for x,y,_ in P_],UP),'pink',dens=11,surf='wood'); 
 for z in(-25.8,-23.6): L.tube([(x,y+.16,z) for x,y,_ in P_],.13,'gelb',seg=8,dens=7,solid=True); L.rail('Babyrutsche',[(x,y+.30,z) for x,y,_ in P_],'wood')
@@ -162,13 +162,13 @@ for x in(-3.,3.):
 for i,h in enumerate((1.05,1.42,1.80)):
     for a,b in(((-3,-3),(3,-3)),((-3,3),(3,3)),((3,-3),(3,3))): L.tube([(RX+a[0],O1+h,RZ+a[1]),(RX+b[0],O1+h,RZ+b[1])],.026,('rot','weiss','rot')[i],seg=6,dens=6)
 for a,b in(((-3,-3),(3,-3)),((-3,3),(3,3)),((3,-3),(3,3))): L.rail('Ringseil',[(RX+a[0],O1+1.83,RZ+a[1]),(RX+b[0],O1+1.83,RZ+b[1])],'metal',group='Ringseil')
-K.ramp((17.4,O1,RZ),(RX-3.1,O1+.72,RZ),2.4,'plywood',b=.3,base=O1,side='schwarz',n=6,dens=9); tramp('Seilfederung',(RX+.6,O1+.72,RZ),(33.,O2,13.6),12.8,5.)
+K.ramp((17.4,O1,RZ),(RX-3.1,O1+.72,RZ),2.4,'plywood',b=.3,base=O1,side='schwarz',n=6,dens=9); tramp('Seilfederung',(RX+.6,O1+.72,RZ),(33.,O2,13.6),O2+2.8,5.)
 for i in range(4): x=30.2+i*1.9; L.box(x-.5,x+.5,O1,O1+.20,22.,24.6,'schwarz',skip='b',dens=9); BELTS.append(dict(a=[x,O1+.215,24.5],b=[x,O1+.215,22.1],w=.8,v=3.6,style='lauf')); L.tube([(x-.5,O1+.2,24.4),(x-.5,O1+1.15,24.5),(x+.5,O1+1.15,24.5),(x+.5,O1+.2,24.4)],.03,'stahl',seg=6,dens=6); L.box(x-.3,x+.3,O1+1.15,O1+1.5,24.45,24.55,'schwarz',dens=7,solid=False)
 pult(38.6,44.6,26.,26.9,O1,.50,'Hantelbank','schwarz','stahl'); handrail([(38.6,O1+.9,20.2),(44.4,O1+.9,20.2)],'Ballettstange',[((38.8,O1+.9,20.2),O1),((44.2,O1+.9,20.2),O1)],mat='bahn')
 # ================= Flure: Bänke, Beete, Rampen
 def beet(x0,x1,z0,z1,y,name,h=.52,mat='marmor',ax='x'): ledge(x0,x1,z0,z1,y,y+h,name,mat,ax=ax,dens=9,top='marmor',skip='bt'); K.floor(x0+.28,x1-.28,z0+.28,z1-.28,y+h-.05,'cfloor',dens=5); K.floor(x0,x1,z0,z1,y+h,'marmor',[(x0+.28,x1-.28,z0+.28,z1-.28)],dens=9); solid(x0+.2,x1-.2,y+h-.04,y+h-.01,z0+.2,z1-.2)
 Zn('EG'); beet(-8.6,-4.,-7.6,-6.,EG,'Palmenbeet'); beet(-8.6,-4.,6.,7.6,EG,'Palmenbeet'); beet(-33.4,-28.6,-1.,1.,EG,'Palmenbeet West'); beet(36.,41.,9.,10.6,EG,'Palmenbeet Ost'); beet(36.,41.,-10.6,-9.,EG,'Palmenbeet Ost')
-L.quarter((-45.6,0,-12.6),(-45.6,0,-3.),(-1,0,0),2.2,2.1,0.,'concrete',name='Eingangs-Quarter',back=True,side_mat='petrol',dens=11) ; L.quarter((-45.6,0,3.),(-45.6,0,12.6),(-1,0,0),2.2,2.1,0.,'concrete',name='Eingangs-Quarter',back=True,side_mat='petrol',dens=11)
+L.quarter((-45.3,0,-12.6),(-45.3,0,-3.),(-1,0,0),2.2,2.1,.3,'concrete',name='Eingangs-Quarter',back=True,side_mat='petrol',dens=11) ; L.quarter((-45.3,0,3.),(-45.3,0,12.6),(-1,0,0),2.2,2.1,.3,'concrete',name='Eingangs-Quarter',back=True,side_mat='petrol',dens=11)
 L.box(-38.6,-36.,0,.7,4.4,7.,'bahn',skip='bew',dens=11,top='bahn'); kicker((-41.2,0,5.7),(1,0),2.6,2.6,.7,'bahn','petrol'); kicker((-33.4,0,5.7),(-1,0),2.6,2.6,.7,'bahn','petrol')
 handrail([(-39.6,.55,-6.),(-32.,.55,-6.)],'Eingangsrail',[((-39.4,.55,-6),0),((-35.8,.55,-6),0),((-32.2,.55,-6),0)],mat='messing')
 pult(-27.4,-24.2,-7.2,-6.2,EG,.45,'Marmorbank','marmor','marmor'); pult(-27.4,-24.2,6.2,7.2,EG,.45,'Marmorbank','marmor','marmor'); pult(26.,33.,13.6,14.4,EG,.45,'Marmorbank Ost','marmor','marmor'); handrail([(26.,.5,-9.6),(33.6,.5,-9.6)],'Ostrail',[((26.2,.5,-9.6),0),((29.8,.5,-9.6),0),((33.4,.5,-9.6),0)],mat='messing')

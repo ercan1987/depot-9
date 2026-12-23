@@ -53,7 +53,7 @@ brust((-12.8,-11),(9.4,-11),O2,'Ring Nord'); brust((13.,-11),(24,-11),O2,'Ring N
 brust((-44.4,-5.8),(-44.4,11.),O2,'Rampengeländer'); brust((-39.6,-5.8),(-39.6,11.),O2,'Rampengeländer'); brust((-44.2,12),(-39.8,12),O2,'Rampengeländer Süd')
 # Rampe OG2 -> OG1 (West)
 Zn('OG1'); K.ramp((-42.,O1,12.),(-42.,O2,-6.),4.5,'noppen',b=.55,side='petrol',und='petrol',th=.22,n=22,dens=9,surf='metal')
-for s in(-1,1): e=[(-42+s*2.2,O1+5*(t*.45+(t*t*(3-2*t))*.55)+.10,12-18*t) for t in np.linspace(0,1,23)]; L.tube(e,.06,'stahl',seg=8,dens=6); L.rail('Rampenkante',[(a,b+.06,c) for a,b,c in e],'metal',group='Rampenkante'+('W' if s<0 else 'O'))
+for s in(-1,1): e=[(-42+s*2.2,O1+ST*(t*.45+(t*t*(3-2*t))*.55)+.10,12-18*t) for t in np.linspace(0,1,23)]; L.tube(e,.06,'stahl',seg=8,dens=6); L.rail('Rampenkante',[(a,b+.06,c) for a,b,c in e],'metal',group='Rampenkante'+('W' if s<0 else 'O'))
 # ================= Rolltreppen
 def rolltreppe(x0,y0,x1,y1,zc,name,v=1.5,band=False,unter=True):
     """Zwei Spuren (ab/auf) und in der Mitte eine Edelstahlrampe; Fuß x0,y0, Kopf x1,y1"""
@@ -75,8 +75,8 @@ def rolltreppe(x0,y0,x1,y1,zc,name,v=1.5,band=False,unter=True):
         for z0,z1 in((zc-3.48,zc+3.48),): L.patch(orient([[(x0,y0-.55 if y0>UG+.5 else y0,z0),(x0,y0-.55 if y0>UG+.5 else y0,z1)],[(x1,y1-.95,z0),(x1,y1-.95,z1)]],lambda _:(0,-1,0)),'weiss',dens=5)
         for z,g in((zc-3.48,-1),(zc+3.48,1)): L.patch(orient([[(x0,y0-(.55 if y0>.5 else 0),z),(x0,y0+.02,z)],[(x1,y1-.95,z),(x1,y1+.02,z)]],lambda _:(0,0,g)),'weiss',dens=7)
 geo.TILE.update(gummi=1.0); geo.SURF.update(gummi='metal')
-Zn('EG'); rolltreppe(-11.,EG,-22.,O1,0.,'Rolltreppe EG')
-Zn('OG1'); rolltreppe(-3.,O1,-13.,O2,0.,'Rolltreppe OG')
+Zn('EG'); rolltreppe(-7.,EG,-22.,O1,0.,'Rolltreppe EG')
+Zn('OG1'); rolltreppe(.6,O1,-13.,O2,0.,'Rolltreppe OG')
 # Absprungkanten an den Enden der Mittelrampen
 Zn('EG'); rolltreppe(43.,UG,24.,EG,0.,'Rollband',v=1.9,band=True,unter=False)
 L.patch(orient([[(24.,EG-.4,-3.2),(24.,EG,-3.2)],[(24.,EG-.4,3.2),(24.,EG,3.2)]],lambda _:(1,0,0)),'weiss',dens=6)
@@ -91,11 +91,11 @@ A_=np.radians(np.arange(0,360,9)); L.tube([(FC[0]+FR*math.cos(a),.0,FR*math.sin(
 for q in range(24): a=q*math.pi/12; b=a+math.pi/12*.9; leucht([(FC[0]+(FR-.03)*math.cos(t),-.12,(FR-.03)*math.sin(t)) for t in(a,(a+b)/2,b)],'c',.022)
 for q in range(6): a=q*math.pi/3+.3; licht(FC[0]+3.6*math.cos(a),-.55,3.6*math.sin(a),26,NC['c'])
 # ================= Schwebender Neonring
-Zn('OG2'); RY=12.0; RR=4.3; A_=np.radians(np.arange(0,360,7.5)); C_=np.array([(FC[0]+RR*math.cos(a),RY,RR*math.sin(a)) for a in A_]); L.tube([tuple(p) for p in C_],.09,'stahl',seg=8,dens=6,closed=True); L.rail('Neonring',[(p[0],RY+.09,p[2]) for p in C_],'metal',closed=True,group='Neonring')
+Zn('OG2'); RY=O2+2.0; RR=4.3; A_=np.radians(np.arange(0,360,7.5)); C_=np.array([(FC[0]+RR*math.cos(a),RY,RR*math.sin(a)) for a in A_]); L.tube([tuple(p) for p in C_],.09,'stahl',seg=8,dens=6,closed=True); L.rail('Neonring',[(p[0],RY+.09,p[2]) for p in C_],'metal',closed=True,group='Neonring')
 for dr,c in((-.16,'p'),(.16,'c')):
     for q in range(12): t=np.linspace(q*math.pi/6+.03,(q+1)*math.pi/6-.03,5); leucht([(FC[0]+(RR+dr)*math.cos(a),RY-.03,(RR+dr)*math.sin(a)) for a in t],c,.03)
 for q in range(8): a=q*math.pi/4; licht(FC[0]+RR*math.cos(a),RY-.35,RR*math.sin(a),38,NC['p' if q%2 else 'c'])
-for q in range(6): a=q*math.pi/3; L.tube([(FC[0]+RR*math.cos(a),RY,RR*math.sin(a)),(FC[0]+RR*math.cos(a)*1.0,21.4,RR*math.sin(a))],.014,'steel',seg=5,dens=2)
+for q in range(6): a=q*math.pi/3; L.tube([(FC[0]+RR*math.cos(a),RY,RR*math.sin(a)),(FC[0]+RR*math.cos(a)*1.0,DA+1.4,RR*math.sin(a))],.014,'steel',seg=5,dens=2)
 # ================= Tiefgarage
 Zn('UG'); TW=(43.7,EX,-4.,4.); boden(WX,EX,-TZ,TZ,UG,'garage',dens=8,split=15); decke(WX,EX,-TZ,TZ,UG+CH,'concwall',[TRV,SHF,(8.6,19.4,-5.4,5.4)],dens=4)
 for a,b,n in(((WX,-TZ),(EX,-TZ),(0,1)),((WX,TZ),(EX,TZ),(0,-1)),((WX,-TZ),(WX,TZ),(1,0))): K.wall(a,b,UG,UG+CH,n,'concwall',dens=7,split=14); a=np.array(a)+np.array(n)*.012;b=np.array(b)+np.array(n)*.012; K.wall(a,b,UG+.9,UG+1.5,n,'gelb',dens=4,split=20,solid=False)
@@ -107,7 +107,7 @@ for x in range(-40,46,8):
         if 24<x<44 and abs(z)<8: continue
         L.box(x-.35,x+.35,UG,UG+CH,z-.35,z+.35,'concwall',skip='tb',dens=8); K_=.012; L.box(x-.36,x+.36,UG+.15,UG+1.15,z-.36,z+.36,'gelb' if (x//8)%2 else 'schwarz',skip='tb',dens=5,solid=False)
 # ================= Parkhausspirale
-Zn('TURM'); HC=np.array([59.,0.,0.]); r0,r1=6.6,11.5; TT=5; PH=lambda th:DA+(th-math.pi)*5/(2*math.pi)   # Höhe zum Winkel (abwärts mit fallendem Winkel)
+Zn('TURM'); HC=np.array([59.,0.,0.]); r0,r1=6.6,11.5; TT=5; PH=lambda th:DA+(th-math.pi)*ST/(2*math.pi)   # Höhe zum Winkel (abwärts mit fallendem Winkel)
 def hp_(r,th,y=None): return HC+np.array([r*math.cos(th),PH(th) if y is None else y,r*math.sin(th)])
 dl=math.asin(4./r1); seg=8*TT; ths=np.linspace(math.pi,math.pi-2*math.pi*TT,seg*6+1)
 for i in range(seg):
@@ -126,19 +126,19 @@ for k in range(TT):
     for q in(a,b): e=hp_(r1,q);f=hp_(r1+.25,q); K.q(e,f,f+[0,.92,0],e+[0,.92,0],(-math.sin(q)*(-1 if q==a else 1)*-1,0,math.cos(q)*(-1 if q==a else 1)*-1),'concwall',dens=6)
     for q in np.linspace(a-.25,b+.25,5):   # Leuchten an der Decke darüber
         c=hp_(9.1,q); 
-        if c[1]+4.4<DA+1: p=hp_(8.5,q)+[0,4.55,0];r_=hp_(9.7,q)+[0,4.55,0]; neon(tuple(p),tuple(r_),'w' if int(q*7)%5 else 'o',17)
+        if c[1]<DA-ST*.68: p=hp_(8.5,q)+[0,ST-.45,0];r_=hp_(9.7,q)+[0,ST-.45,0]; neon(tuple(p),tuple(r_),'w' if int(q*7)%5 else 'o',17)
 # Verbindungsstücke zu den Etagen, oben und unten eben auslaufend
 for k in range(TT+1):
-    y=DA-5*k; Z_=np.linspace(-4,4,9); row=[]
+    y=DA-ST*k; Z_=np.linspace(-4,4,9); row=[]
     for z in Z_:
         th=math.pi-math.asin(z/r1); h=PH(th-2*math.pi*k); h=min(h,DA) if k==0 else (max(h,UG) if k==TT else h); xe=HC[0]+r1*math.cos(th); row.append([(EX,y,z),((EX+xe)/2,(y+h)/2,z),(xe,h,z)])
     L.patch(orient(np.array(row).transpose(1,0,2),UP),'garage',dens=8)
-    if k: L.patch(orient(np.array([[ (p[0][0],y+CH+.0,p[0][2]),(p[2][0],p[2][1]+4.65 if k<=TT else 0,p[2][2])] for p in row]).transpose(1,0,2),DN),'concwall',dens=4)
+    if k: L.patch(orient(np.array([[ (p[0][0],y+CH+.0,p[0][2]),(p[2][0],p[2][1]+ST-.35 if k<=TT else 0,p[2][2])] for p in row]).transpose(1,0,2),DN),'concwall',dens=4)
     if k: 
         for z,g in((-4.,1),(4.,-1)): xe=HC[0]-math.sqrt(r1*r1-16); K.wall((EX,z),(xe+.1,z),y,y+CH+.6,(0,g),'concwall',dens=6)
-        if k<TT: licht(47.2,y+3.6,0,60,(1,.9,.76))
+        if k<TT: licht(47.2,y+CH-.5,0,60,(1,.9,.76))
 for sgn,k,y in((1,0,DA),(-1,TT,UG)):   # flache Enden
-    t=np.linspace(math.pi,math.pi+sgn*dl,6); L.patch(orient([[hp_(r,q,0)*[1,0,1]+[0,y,0] for r in(r0,r1)] for q in t],UP),'garage',dens=7); q=math.pi+sgn*dl; e,f=[hp_(r,q,0)*[1,0,1]+[0,y,0] for r in(r0,r1)]; K.q(e,f,f+[0,1.6 if sgn>0 else 4.6,0],e+[0,1.6 if sgn>0 else 4.6,0],(sgn*math.sin(q),0,-sgn*math.cos(q)),'concwall',dens=6)
+    t=np.linspace(math.pi,math.pi+sgn*dl,6); L.patch(orient([[hp_(r,q,0)*[1,0,1]+[0,y,0] for r in(r0,r1)] for q in t],UP),'garage',dens=7); q=math.pi+sgn*dl; e,f=[hp_(r,q,0)*[1,0,1]+[0,y,0] for r in(r0,r1)]; K.q(e,f,f+[0,1.6 if sgn>0 else ST-.4,0],e+[0,1.6 if sgn>0 else ST-.4,0],(sgn*math.sin(q),0,-sgn*math.cos(q)),'concwall',dens=6)
 K.disc((HC[0],UG,HC[2]),r0,'garage',1,40,dens=7); lathe(HC*[1,0,1]+[0,0,0],[(.9,UG),(.9,DA+2.2)],'concwall',lambda p:(p[0]-HC[0],0,p[2]),seg=20,dens=4)
 L.patch(orient([[hp_(r1+.25,t,0)*[1,0,1]+[0,UG,0],hp_(r1+.25,t,0)*[1,0,1]+[0,.9,0]] for t in np.linspace(math.pi-dl,-math.pi+dl,41)],lambda p:(HC[0]-p[0],0,-p[2])),'concwall',dens=4)
 for i in range(12):

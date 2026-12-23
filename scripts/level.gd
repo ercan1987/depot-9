@@ -10,7 +10,7 @@ const TEX := {
 	"tiles": [1.0, 0.6, 0.35], "planks": [1.0, 1.0, 0.3], "cont": [1.0, 0.8, 0.35], "wagon": [0.8, 0.8, 0.3], "tread": [1.0, 0.7, 0.3], "paint": [0.8, 0.8, 0.2], "cbrick": [1.0, 0.95, 0.45], "attic": [0.8, 0.75, 0.35], "cfloor": [1.0, 0.7, 0.35], "plaster": [0.9, 0.95, 0.4]}
 const TINT := {"floor": Vector3(1.25, 1.22, 1.18), "concrete": Vector3(1.15, 1.12, 1.08), "steel": Vector3(.75, .72, .7), "plywood": Vector3(1.05, 1, .95), "paint": Vector3(1.0, .78, .25),
 	"planks": Vector3(1.35, 1.25, 1.15), "asphalt": Vector3(1.2, 1.2, 1.2), "cfloor": Vector3(1.15, 1.12, 1.08), "cbrick": Vector3(1.1, 1.05, 1.0), "attic": Vector3(1.1, 1.05, 1.0), "plaster": Vector3(1.05, 1.05, 1.05)}
-const PIPES := [[Vector3(0, 0, 14), Vector2(5.6, 4.3), Vector3.RIGHT, 3.2], [Vector3(-5, -6.9, 0), Vector2(17.2, 3.1), Vector3.BACK, 1.3]]   ## Röhren: Mitte, halbe Ausdehnung x/z, Fahrtrichtung, halbe Breite der Sohle
+const PIPES := [[Vector3(0, 0, 14), Vector2(5.6, 4.3), Vector3.RIGHT, 3.2], [Vector3(-5, -9.7, 0), Vector2(17.2, 3.1), Vector3.BACK, 1.3]]   ## Röhren: Mitte, halbe Ausdehnung x/z, Fahrtrichtung, halbe Breite der Sohle
 
 class Rail:
 	var name := ""
@@ -118,7 +118,7 @@ func lost(p: Vector3) -> bool: return p.y < -12 or p.length() > 170
 func guides() -> Array: return PIPES
 ## Halfpipes mit Seitenkamera: Mitte, halbe Ausdehnung x/z, Höhe
 func halfpipes() -> Array: return [[Vector3(0, 0, 14), Vector2(7.2, 4.15), 7.9]]
-func wood_lips() -> Array: return ["Halfpipe", "Kellerwand West", "Kellerwand Ost", "Dachboden-Quarter", "Traufe Süd", "Traufe Nord"]
+func wood_lips() -> Array: return ["Halfpipe", "Kellerwand West", "Kellerwand Ost", "Traufe Süd", "Traufe Nord"]
 func warm_pos() -> Vector3: return Vector3(4, 1.2, -4)
 var track: Track              ## Achterbahn, falls vorhanden
 func seat() -> Transform3D: return Transform3D.IDENTITY      ## Sitz im vorderen Wagen
@@ -129,6 +129,7 @@ func over_word() -> String: return "SCHICHTENDE"
 func holds() -> bool: return lift_rider and (lift_busy or (lift_t < 1.7 and sk.up_hold <= 0 and not sk.inp.jump_down))
 func leave_ride() -> void: pass
 func ride_label() -> String: return "Achterbahnfahrt"
+func ride_cam() -> Vector3: return Vector3(4.9, 1.95, .55)      ## Abstand, Höhe, Blickpunkt
 func ride_hint() -> String: return "FESTHALTEN!  L = Hände hoch · Leertaste = Absprung"
 ## Zusatzzeile oben im Bild (z. B. Rennzeit), leer = nichts
 func hud_line() -> String: return ""
@@ -472,13 +473,13 @@ func _physics_process(dt: float) -> void:
 			if lift_call > .5: lift_i = best; lift_busy = true; lift_t = 0; lift_call = 0
 
 # ---------- Sammelobjekte
-const RIM := {vhs = Color(1.0, .30, .70, .9), ente = Color(1.0, .80, .30, .9), becher = Color(.30, .85, 1.0, .75), ticket = Color(1.0, .75, .25, .9), teddy = Color(1.0, .8, .35, .9), apfel = Color(1.0, .22, .25, .75), letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
-const MESH := {vhs = "VHS", ente = "Ente", becher = "Becher", ticket = "Ticket", teddy = "Teddy", apfel = "Apfel", tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
-const KEY := {apfel = "apples", vhs = "vhs", ente = "enten", becher = "becher"}
+const RIM := {flasche = Color(.35, 1.0, .55, .8), anker = Color(1.0, .80, .30, .9), fisch = Color(1.0, .55, .20, .8), vhs = Color(1.0, .30, .70, .9), ente = Color(1.0, .80, .30, .9), becher = Color(.30, .85, 1.0, .75), ticket = Color(1.0, .75, .25, .9), teddy = Color(1.0, .8, .35, .9), apfel = Color(1.0, .22, .25, .75), letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
+const MESH := {flasche = "Flasche", anker = "Anker", fisch = "Fisch", vhs = "VHS", ente = "Ente", becher = "Becher", ticket = "Ticket", teddy = "Teddy", apfel = "Apfel", tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
+const KEY := {flasche = "flaschen", anker = "anker", fisch = "fische", apfel = "apples", vhs = "vhs", ente = "enten", becher = "becher"}
 static func key_of(kind: String) -> String: return KEY.get(kind, kind + "s" if kind != "cash" else "cash")
 func _pickups() -> void:
 	for l: Array in data.letters: _pick("letter", l[1], l[0])
-	for k: String in ["tape", "wheel", "can", "clock", "ticket", "teddy", "apfel", "vhs", "ente", "becher"]:
+	for k: String in ["tape", "wheel", "can", "clock", "ticket", "teddy", "apfel", "vhs", "ente", "becher", "flasche", "anker", "fisch"]:
 		var i := 0
 		for p: Array in data.get(KEY.get(k, k + "s"), []): _pick(k, p, str(i)); i += 1
 	var n := 0
@@ -488,7 +489,7 @@ func _pickups() -> void:
 func _pick(kind: String, p: Array, id: String) -> void:
 	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos; var t := MeshInstance3D.new(); t.mesh = item_mesh["Letter_" + id if kind == "letter" else MESH.get(kind, "Token_" + kind)]; n.add_child(t); _lit(t, pos, RIM[kind])
 	if kind == "tape": t.scale = Vector3.ONE * 1.25
-	elif kind in ["vhs", "ente", "becher"]: t.scale = Vector3.ONE * 1.2
+	elif kind in ["vhs", "ente", "becher", "flasche", "anker", "fisch"]: t.scale = Vector3.ONE * 1.2
 	elif kind in ["can", "clock", "wheel", "ticket", "teddy", "apfel"]: t.scale = Vector3.ONE * (1.45 if kind != "ticket" else 1.7)
 	var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * (2.5 if kind not in ["cash", "can"] else 1.25); var c: Color = RIM[kind]; c.a = .22 if kind != "cash" else .15; n.add_child(h); h.set_instance_shader_parameter("col", c)
 	pickups.append({kind = kind, letter = id, pos = pos, node = n, mesh = t, halo = h, taken = false, k = 0.0, back = 0.0, near = true})

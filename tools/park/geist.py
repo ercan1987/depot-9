@@ -39,7 +39,7 @@ def sarg(x,z,y,ry=0):
     ax='x' if ry==0 else 'z'; a,b=(1.15,.42) if ry==0 else (.42,1.15); ledge(x-a,x+a,z-b,z+b,y,y+.55,'Sarg','planks',ax=ax,dens=9,top='attic')
 sarg(-35.2,-1.4,GF,1); sarg(-30.4,9.2,GF,1) if False else None; sarg(-39.4,1.6,GF,1); sarg(-31.2,1.8,SY,1); sarg(-39.2,3.6,SY,0); sarg(-34.,12.6,SY,0)
 handrail([(-39.8,SY+.5,12.5),(-37.,SY+.5,12.5)],'x',[],rail=False) if False else None
-tramp('Geisterschleuder',(-34.,GF,9.),(-30.6,GH,2.4),12.4,4.)
+tramp('Geisterschleuder',(-34.,GF,9.),(-30.6,GH,2.4),GH+3.4,4.)
 # ================= Wartungstunnel
 Zn('Tunnel'); TA=(-46.,-30.,2.,14.2); T1=(-30.,-10.,4.5,9.); TB=(-10.,14.,-3.,19.); T2=(14.,45.4,3.5,8.)
 def raum(r,fl='cfloor',wd='cbrick',ce='concrete',op=(),fh=(),ch=(),wh=1.1):
@@ -53,7 +53,7 @@ ring_sq((0,CC,8),1.3,1.6,'concrete',DN,seg=24,dens=6)
 K.ramp((-30.,GF,12.4),(-44.,CY,12.4),3.,'cfloor',b=.55,base=CY-.1,side='cbrick',n=22,dens=10,surf='concrete')
 for a,b,n in(((GRA[0],GRA[2]),(GRA[1],GRA[2]),(0,1)),((GRA[0],GRA[3]),(GRA[1],GRA[3]),(0,-1)),((GRA[0],GRA[2]),(GRA[0],GRA[3]),(1,0))): K.wall(a,b,CC,GF,n,'cbrick',dens=7)
 L.beam((GRA[0],GF+.03,GRA[2]),(GRA[1],GF+.03,GRA[2]),.08,.08,'steel',solid=False,dens=6)
-L.quarter((-7.4,CY,-3.+3.),(11.4,CY,0.),(0,0,-1),2.2,2.2,.8,'concrete',name='Kesselquarter Nord',dens=11,sides=(True,True)); L.quarter((-7.4,CY,16.),(11.4,CY,16.),(0,0,1),2.2,2.2,.8,'concrete',name='Kesselquarter Süd',dens=11,sides=(True,True))
+L.quarter((-7.4,CY,-3.+3.),(11.4,CY,0.),(0,0,-1),2.1,2.0,.8,'concrete',name='Kesselquarter Nord',dens=11,sides=(True,True)); L.quarter((-7.4,CY,16.),(11.4,CY,16.),(0,0,1),2.1,2.0,.8,'concrete',name='Kesselquarter Süd',dens=11,sides=(True,True))
 for x in(-6.4,10.6):
     for z in(3.2,12.8): L.box(x-.3,x+.3,CY,CC,z-.3,z+.3,'concwall',skip='tb',dens=7)
 def leitung(pts,name,r=.10,mat='rust',rail=True):

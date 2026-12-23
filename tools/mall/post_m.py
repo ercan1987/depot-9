@@ -1,3 +1,4 @@
+ST=7.5; UG,EG,O1,O2,TE,DA=[ST*k for k in range(-1,5)]   # Geschosshöhen wie in mall_build.py
 import cv2; from scene_m import *; from scene_m import S0
 src=open('/home/claude/work/post.py').read(); i0=src.index("def cover("); i1=src.index("bpy.ops.wm.read_factory_settings(use_empty=True)\nfor g in(0,1):"); exec(src[i0:i1]); Z=np.load('lvl/bake.npz'); SUNS=SUNE*max(SUNC); RNG=.8; enc=lambda x:np.sqrt(np.clip(x/RNG,0,1))
 os.makedirs('out/props',exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -41,7 +42,7 @@ setcol(pr,np.column_stack([enc(Z['pA'].astype('f')+Z['pB'].astype('f')),np.clip(
 i0=src.index("info={}; names=[]"); i1=src.index("idx=np.empty(len(pr.data.polygons)"); exec(src[i0:i1])
 idx=np.empty(len(pr.data.polygons),'i'); pr.data.polygons.foreach_get('material_index',idx); plain(pr,names); pr.data.polygons.foreach_set('material_index',idx); json.dump(info,open('out/props.json','w'),indent=1)
 i0=src.index("import bmesh\ndef split"); i1=src.index("for nm,t in(('PropsKeller'"); exec(src[i0:i1])
-for nm,t in(('PropsUG',lambda x,y,z:y<-.4),('PropsEG',lambda x,y,z:y<4.5),('PropsOG1',lambda x,y,z:y<9.4),('PropsOG2',lambda x,y,z:y<14.4),('PropsTECH',lambda x,y,z:y<19.4)): split(pr,nm,t)
+for nm,t in(('PropsUG',lambda x,y,z:y<-.4),('PropsEG',lambda x,y,z:y<ST-.5),('PropsOG1',lambda x,y,z:y<2*ST-.6),('PropsOG2',lambda x,y,z:y<3*ST-.6),('PropsTECH',lambda x,y,z:y<4*ST-.6)): split(pr,nm,t)
 KS=json.load(open('lvl/karten.json')); K_=cards_p()
 for o,C in K_:
     sun={(round(a,2),round(b,2),round(c,2)):s for a,b,c,s in KS[o.name]}; memo={}; col=[]

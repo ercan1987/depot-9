@@ -24,6 +24,7 @@ var level: Level
 var combo: Combo
 var inp: Controls
 var st := S.GROUND
+var gn := Vector3.UP             ## Normale der zuletzt befahrenen Fläche
 var vel := Vector3.ZERO
 var up := Vector3.UP
 var fwd := Vector3.RIGHT
@@ -272,10 +273,14 @@ func _ground(dt: float) -> void:
 			if w and w.normal.dot(up) < .45 and not (is_ramp(w) and w.normal.dot(fwd) > -.93 and w.normal.y > .1):
 				if _hit_crate(w): continue
 				_bump(w.normal, sp); return
-	var p1 := position + step; var h := ray(p1 + up * .55, p1 - up * lerpf(.38, .16, clampf((sp - 3) / 5, 0, 1)))
+	var p1 := position + step
+	if gn.y < .45 and vel.y > 1.0:   # Rampenkante direkt vor einer Wand: abheben statt die Wand hochzurollen
+		var lp := _lip_near(.45)
+		if lp and position.y <= lp[0].at(lp[1]).y + .02 and p1.y >= lp[0].at(lp[1]).y: position = p1; _launch(sp); return
+	var h := ray(p1 + up * .55, p1 - up * lerpf(.38, .16, clampf((sp - 3) / 5, 0, 1)))
 	if not h or h.normal.dot(up) < .5:
 		position = p1; _launch(sp); return
-	var n: Vector3 = h.normal; var fall := asin(clampf(n.dot(fwd), -1, 1))
+	var n: Vector3 = h.normal; gn = n; var fall := asin(clampf(n.dot(fwd), -1, 1))
 	if fall > 0.0 and sp * fall > 1.15 and up.angle_to(n) > .10:
 		position = p1; _launch(sp); return
 	position = h.position; surf = h.collider.get_meta("surf", "concrete"); var mi: int = h.collider.get_meta("mv", -1)
@@ -295,10 +300,10 @@ func _ground(dt: float) -> void:
 
 func _launch(sp: float) -> void:
 	manual = 0
-	var steep := up.y < .42 and vel.y > .5
+	var steep := minf(up.y, gn.y) < .42 and vel.y > .5
 	if steep:
 		var r := _lip_near(1.0)
-		if r and (up_hold < .35 or crouching or pop_done):
+		if r and (up_hold < .35 or crouching or pop_done or not ray(position + Vector3.UP * .5, position + Vector3.UP * .5 - r[0].inward(r[1]) * .8).is_empty()):
 			rail = r[0]; rail_d = r[1]; vert_n = rail.inward(rail_d); var t := rail.dir(rail_d); rail_v = vel.dot(t)
 			rail_v = signf(rail_v) * maxf(absf(rail_v) * (.45 if absf(inp.dir.x) < .3 else .75) - .3, 0)
 			st = S.VERT; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = true; clean = true; up = vert_n; fwd = (fwd - up * fwd.dot(up)).normalized(); vel = t * rail_v + Vector3.UP * clampf(vel.y, 3.4, 9.0); event.emit("vert", null); return

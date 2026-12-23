@@ -40,14 +40,15 @@ func env_setup(e: Environment) -> void:
 func in_cellar(p: Vector3) -> bool: return p.y < -1.2 and p.x < 46.3
 func in_tower(p: Vector3) -> bool: return p.x > 46.3
 func outside(_p: Vector3) -> float: return 0.0
-func on_roof(p: Vector3) -> bool: return p.y > 19.6
+const ST := 7.5                ## Geschosshöhe
+func on_roof(p: Vector3) -> bool: return p.y > ST * 4 - .4
 func probe_at(p: Vector3) -> Vector3: return p
 func floor_of(p: Vector3) -> String:
 	if p.y < -1.2: return "ug"
-	if p.y < 4.4: return "eg"
-	if p.y < 9.4: return "og1"
-	if p.y < 14.4: return "og2"
-	return "technik" if p.y < 19.4 else "dach"
+	if p.y < ST - .6: return "eg"
+	if p.y < ST * 2 - .6: return "og1"
+	if p.y < ST * 3 - .6: return "og2"
+	return "technik" if p.y < ST * 4 - .6 else "dach"
 func counts_as_floor(_f: String) -> bool: return true
 func floor_count() -> int: return 6
 func floor_entered(_g: Node, _f: String) -> void: pass
@@ -55,16 +56,16 @@ func floor_stay(_g: Node, _f: String) -> void: pass
 func eye(cp: Vector3) -> Array:
 	var r := 1.0 if on_roof(cp) else (.7 if in_tower(cp) else 0.0); var c := 1.0 if in_cellar(cp) else 0.0
 	if menv: menv.fog_light_color = Color(.36, .26, .46).lerp(Color(.26, .30, .34), c)
-	var k := 1.0 if cp.y > 10.0 and cp.y < 15.6 and cp.x < -14.0 and cp.z < -11.0 else 0.0
+	var k := 1.0 if cp.y > ST * 2 and cp.y < ST * 3 + 3.0 and cp.x < -14.0 and cp.z < -11.0 else 0.0
 	return [lerpf(lerpf(lerpf(1.52, 1.85, c), 1.70, r), 2.3, k), lerpf(.0035, .010, c) if r < .5 else .0022, 0.0]
 func ambience(cp: Vector3) -> Dictionary:
 	var c := 1.0 if in_cellar(cp) else 0.0; var r := 1.0 if on_roof(cp) or in_tower(cp) else 0.0; return {amb_cellar = c * .8, amb_roof = r * .8, amb_mall = clampf(1.0 - c - r, 0, 1) * .75}
-func title_cam(t: float) -> Array: var a := t * .055 + 1.2; return [Vector3(6 + sin(a) * 15.5, 7.6 + sin(a * 1.6) * 1.2, cos(a) * 7.6), Vector3(8 + sin(a + 2.7) * 9, 6.4, cos(a + 2.5) * 5)]
+func title_cam(t: float) -> Array: var a := t * .055 + 1.2; return [Vector3(6 + sin(a) * 15.5, 10.6 + sin(a * 1.6) * 1.6, cos(a) * 7.6), Vector3(8 + sin(a + 2.7) * 9, 8.6, cos(a + 2.5) * 5)]
 func bounds(p: Vector3) -> Array:
 	if p.x > 46.4 and absf(p.z) > 3.9: return [Vector2(46.35, -11.5), Vector2(70.6, 11.5)]
 	if absf(p.z) < 4.1 and p.x > 40.0: return [Vector2(-47.7, -11.5 if p.x > 46.4 else -27.7), Vector2(70.6, 11.5 if p.x > 46.4 else 27.7)]
 	return [Vector2(-47.7, -27.7), Vector2(45.7, 27.7)]
-func lost(p: Vector3) -> bool: return p.y < -7.5 or absf(p.x) > 90 or absf(p.z) > 50 or p.y > 60
+func lost(p: Vector3) -> bool: return p.y < -ST - 2.5 or absf(p.x) > 90 or absf(p.z) > 50 or p.y > 80
 func guides() -> Array: return _guides
 func halfpipes() -> Array: return _pipes
 func wood_lips() -> Array: return []
@@ -89,7 +90,7 @@ func reset_extra() -> void:
 
 func tex(n: String, k: String) -> Texture2D: return load(("%stex/%s_%s.jpg" % [P, n, k]) if TEX2.has(n) else ("res://assets/tex/%s_%s.jpg" % [n, k]))
 
-const PY := {"UG": -3.0, "EG": 2.0, "OG1": 7.0, "OG2": 12.0, "TECH": 17.0, "DACH": 22.0}
+const PY := {"UG": 2.0 - ST, "EG": 2.0, "OG1": ST + 2, "OG2": ST * 2 + 2, "TECH": ST * 3 + 2, "DACH": ST * 4 + 2}
 var zones := {}                ## Netze je Geschoss, werden je nach Standort ausgeblendet
 func _materials() -> void:
 	var li := []; var su := []; var sh: Shader = load("res://shaders/level.gdshader"); var dsh: Shader = load("res://shaders/decal.gdshader"); var ssh: Shader = load("res://shaders/schirm.gdshader"); var memo := {}
@@ -157,7 +158,7 @@ func _panels() -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = _gmat([Color(.55, .85, .82), Color(.35, .5, .62), Color(.55, .65, .85)][art], [.12, .08, .05][art]); mi.sorting_offset = -4 + art; add_child(mi)
 
 # ---------- Spiegelungen der Leuchten im polierten Boden (je Geschoss: Höhe, Stärke, Flächen ohne Spiegelung [x0, z0, x1, z1])
-const MIRROR := {"EG": [0.0, 1.0, [[24, -3.2, 43, 3.2], [8.7, -5.3, 19.3, 5.3], [26.3, -15.3, 28.9, -12.7], [-17.8, 17.2, 4.2, 28]]], "OG1": [5.0, 1.0, [[-22, -9, -3, 9], [4, -9, 22, 9], [26.3, -15.3, 28.9, -12.7], [2.6, -28, 45.6, -17.2]]], "OG2": [10.0, 1.0, [[-13, -11, 24, 11], [26.3, -15.3, 28.9, -12.7], [-44.4, -6, -39.6, 12], [-48, -28, 22.6, -11]]], "UG": [-5.0, .35, []]}
+const MIRROR := {"EG": [0.0, 1.0, [[24, -3.2, 43, 3.2], [8.7, -5.3, 19.3, 5.3], [26.3, -15.3, 28.9, -12.7], [-17.8, 17.2, 4.2, 28]]], "OG1": [ST, 1.0, [[-22, -9, -3, 9], [4, -9, 22, 9], [26.3, -15.3, 28.9, -12.7], [2.6, -28, 45.6, -17.2]]], "OG2": [ST * 2, 1.0, [[-13, -11, 24, 11], [26.3, -15.3, 28.9, -12.7], [-44.4, -6, -39.6, 12], [-48, -28, 22.6, -11]]], "UG": [-ST, .35, []]}
 const MIRROR_TEX := ["schirm_tv1", "schirm_tv3", "schirm_tv4", "schirm_aqua", "schirm_kuehl", "schirm_wand1", "schirm_wand2", "schirm_bowl"]
 func _mirrors() -> void:
 	var sh: Shader = load("res://shaders/spiegel.gdshader")
@@ -178,7 +179,7 @@ func _mirrors() -> void:
 				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b); out.surface_set_material(out.get_surface_count() - 1, mk.call(n))
 		for l: Array in data.tubes:   # Röhren als weiche Lichtstreifen: zwei gekreuzte Flächen
 			var a := Vector3(l[0], l[1], l[2]); var b := Vector3(l[3], l[4], l[5]); var lo: float = q[0]
-			if minf(a.y, b.y) < lo + .4 or maxf(a.y, b.y) > lo + 4.9 or a.x > 46.2: continue
+			if minf(a.y, b.y) < lo + .4 or maxf(a.y, b.y) > lo + ST - .1 or a.x > 46.2: continue
 			var e := (b - a).normalized(); var c: Vector3 = NEON[l[6]] * .30; var s := e.cross(Vector3.UP) if absf(e.y) < .9 else Vector3.RIGHT; s = s.normalized(); a -= e * .25; b += e * .25
 			for w: Vector3 in [s * .30, s.cross(e).normalized() * .22]:
 				for k: Array in [[a - w, 0, 0], [b - w, 1, 0], [b + w, 1, 1], [a - w, 0, 0], [b + w, 1, 1], [a + w, 0, 1]]: vs.append(k[0]); uv.append(Vector2(k[1], k[2])); cs.append(Color(c.x, c.y, c.z))
@@ -252,7 +253,7 @@ func _record() -> void:
 	rec_c = Vector3(data.disc.c[0], data.disc.c[1], data.disc.c[2]); var f := PackedVector3Array(); Park._disc(f, float(data.disc.r), 0.0, 40); rec = Mover.new(); rec.body = StaticBody3D.new(); rec.body.collision_layer = 4; rec.body.set_meta("surf", "wood"); rec.body.set_meta("mv", movers.size()); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); cs.shape = sh; rec.body.add_child(cs); add_child(rec.body); movers.append(rec); rec.node = _part("Platte", rec_c + Vector3.UP); rec.fling = 1.3; _spin(0); _spin(0)
 func _spin(dt: float) -> void: rec_a += dt * 1.9; rec.set_to(Transform3D(Basis(Vector3.UP, -rec_a), rec_c))
 var mill: MeshInstance3D
-func _mill() -> void: mill = _part("Fluegel", Vector3(-10.8, 12.4, 23.6)); mill.position = Vector3(-10.8, 12.75, 24.22); mill.scale = Vector3.ONE * 1.15
+func _mill() -> void: mill = _part("Fluegel", Vector3(-10.8, ST * 2 + 2.4, 23.6)); mill.position = Vector3(-10.8, ST * 2 + 2.75, 24.22); mill.scale = Vector3.ONE * 1.15
 
 # ================================================================ Betten und Lüfter
 func _vents() -> void:
@@ -276,7 +277,7 @@ func _knock(p: Dictionary, v: Vector3) -> void:
 	lane_n[l] += 1; Sfx.play("kegel", -2, randf_range(.9, 1.15))
 	if lane_n[l] == 10: game.done("strike"); game.combo.add("STRIKE", 2000, true); game.hud.msg("STRIKE!", Color(1, .85, .3)); Sfx.play("crowd_3", -3); game.cam.shake = .6
 func _bowl(dt: float, b: Vector3, v: Vector3, r: float) -> void:
-	if b.distance_squared_to(Vector3(-43.5, 5.4, 23)) > 900.0 and lane_t.is_empty(): return
+	if b.distance_squared_to(Vector3(-43.5, ST + .4, 23)) > 900.0 and lane_t.is_empty(): return
 	for p in pins:
 		if p.st == 0:
 			if absf(b.y - p.home.y) < .8 and Vector2(b.x - p.home.x, b.z - p.home.z).length() < r and v.length() > 1.5: _knock(p, v)
@@ -469,9 +470,9 @@ func _process(dt: float) -> void:
 	if c_lit < 0 and rider >= 0: c_lit = .12; _lit(carts[rider].n, carts[rider].p + Vector3.UP * .8)
 	var tower := cp.x > 40.0; var deep := cp.y < -1.0 and not tower and not (cp.x > 18.0 and absf(cp.z) < 6.0)
 	for z: String in zones:
-		var on: bool = not PY.has(z.substr(1)) or z == "UG" or z == "EG" or absf(cp.y - PY[z.substr(1)]) < (8.2 if not tower else 6.0)   # Requisiten nur auf Nachbaretagen
+		var on: bool = not PY.has(z.substr(1)) or z == "UG" or z == "EG" or absf(cp.y - PY[z.substr(1)]) < (ST + 3.2 if not tower else ST + 1.0)   # Requisiten nur auf Nachbaretagen
 		match z:
-			"UG": on = cp.y < 7.0 or tower
+			"UG": on = cp.y < ST + 2.0 or tower
 			"DACH", "TECH", "OG2": on = not deep
 			"OG1": on = not deep or cp.x > 10.0
 		for m: MeshInstance3D in zones[z]: m.visible = on
@@ -493,7 +494,7 @@ func sounds(live: bool) -> void:
 	var c: Vector3 = game.cam.global_position; var q := 1.0 if live or game.mode == "title" else 0.0; var near := 0.0
 	for d in belts:
 		if d.w > 1.0: near = maxf(near, 1.0 - c.distance_to((d.a + d.b) * .5) / 16.0)
-	Sfx.loop("rolltreppe", clampf(near, 0, 1) * .55 * q); Sfx.loop("arcade", pow(clampf(1.0 - c.distance_to(Vector3(-7, 1.5, 23)) / 17.0, 0, 1), 1.3) * .5 * q); Sfx.loop("kino", pow(clampf(1.0 - c.distance_to(Vector3(-36, 12, -20)) / 20.0, 0, 1), 1.3) * .55 * q)
+	Sfx.loop("rolltreppe", clampf(near, 0, 1) * .55 * q); Sfx.loop("arcade", pow(clampf(1.0 - c.distance_to(Vector3(-7, 1.5, 23)) / 17.0, 0, 1), 1.3) * .5 * q); Sfx.loop("kino", pow(clampf(1.0 - c.distance_to(Vector3(-36, ST * 2 + 3, -20)) / 20.0, 0, 1), 1.3) * .55 * q)
 	var sp := ride_speed() if live and rider >= 0 else 0.0; Sfx.loop("wagen", clampf(sp / 10.0, 0, 1) * .85 if sp > .3 and not carts[rider].air else 0.0, .7 + sp / 24.0)
 	var ln := pow(clampf(1.0 - c.distance_to(Vector3(27.6, lift_y + 1.2, -14)) / 5.5, 0, 1), .7) * q; Sfx.loop("muzak", ln * .7)
 	if ln > .1: Sfx.duck = maxf(Sfx.duck, ln * 14.0)

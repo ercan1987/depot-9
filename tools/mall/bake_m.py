@@ -1,3 +1,4 @@
+ST=7.5; UG,EG,O1,O2,TE,DA=[ST*k for k in range(-1,5)]   # Geschosshöhen wie in mall_build.py
 import sys,time; from scene_m import *; from scene_m import S0
 Q=float(sys.argv[1]) if len(sys.argv)>1 else 1.0; GR=(0,1,2)
 setup(); s=bpy.context.scene; s.cycles.use_denoising=False; t0=time.time(); S0.SKIP=('birne','neon','schirm_')
@@ -11,7 +12,7 @@ for o in pr:
 bpy.context.view_layer.objects.active=pr[0]; bpy.ops.object.join(); pr=bpy.context.view_layer.objects.active; pr.name='Props'; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 print('Props Tris',sum(len(p.vertices)-2 for p in pr.data.polygons))
 KA=cards_p(); PX=proxy_p()
-gx=np.arange(-47,74,4.); gy=np.array([-4.3,-2.,.7,3.3,5.7,8.3,10.7,13.3,15.7,18.6,21.,24.,30.]); gz=np.arange(-26,27,4.); V=[];F=[]
+gx=np.arange(-47,74,4.); gy=np.array([UG+.7,UG+3.,UG+5.8,EG+.7,EG+3.,EG+5.8,O1+.7,O1+3.,O1+5.8,O2+.7,O2+3.,O2+5.8,TE+.7,TE+5.,DA+1.,DA+4.,DA+10.]); gz=np.arange(-26,27,4.); V=[];F=[]
 D=[np.array(d,float) for d in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))]
 for y in gy:
     for z in gz:
@@ -25,7 +26,7 @@ w=bpy.data.materials.new('grau'); w.use_nodes=True; w.node_tree.nodes['Principle
 for de in DE: de.data.materials.clear(); de.data.materials.append(w.copy())
 for o in(*DE,pb): o.visible_diffuse=o.visible_glossy=o.visible_shadow=o.visible_transmission=False
 PX.visible_camera=PX.visible_diffuse=PX.visible_glossy=False
-sky_p(); sn=sun_p(); lamps_m(1.); bg=s.world.node_tree.nodes['Background']; L=[o for o in bpy.data.objects if o.type=='LIGHT' and o!=sn]; s.cycles.use_light_tree=True; s.cycles.sample_clamp_indirect=4.; s.cycles.sample_clamp_direct=0
+sky_p(); sn=sun_p(); lamps_m(1.2); bg=s.world.node_tree.nodes['Background']; L=[o for o in bpy.data.objects if o.type=='LIGHT' and o!=sn]; s.cycles.use_light_tree=True; s.cycles.sample_clamp_indirect=4.; s.cycles.sample_clamp_direct=0
 hid=[o for o,_ in KA]+[pb,*DE]; rs=np.random.default_rng(2); sd=gb(SUNP); cs={}
 for o in hid: o.hide_set(True)
 bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()

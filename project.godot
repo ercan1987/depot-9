@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/version="7"
+config/version="8"
 config/name="Depot 9"
 config/description="3D-Skatespiel im Stil der Arcade-Klassiker um 2000"
 run/main_scene="res://scenes/main.tscn"

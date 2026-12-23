@@ -5,7 +5,7 @@ geo.SURF.update({k:'concrete' for k in 'terrazzo terrazzo2 karo karo2 schach sch
 rng=np.random.default_rng(33); GRP=dict(EG=0,OG1=0,OG2=1,TECH=1,DACH=1,UG=2,TURM=2)
 L=PL(); K=X(L)
 def Zn(z,g=None): L.zone=z; L.grp=GRP[z] if g is None else g
-UG,EG,O1,O2,TE,DA=-5.,0.,5.,10.,15.,20.; WX,EX,TZ=-48.,46.,28.; KZ=17.; CH=4.05
+ST=7.5; UG,EG,O1,O2,TE,DA=-ST,0.,ST,2*ST,3*ST,4*ST; WX,EX,TZ=-48.,46.,28.; KZ=17.; CH=ST-.95
 GLAS=[]   # sichtbare Scheiben (nur im Spiel): [a,b,c,d,art]
 BELTS=[]; PANES=[]; V=[]; BORD=[]
 def tramp(name,p,to,top,v=6.,style='bett'): V.append(dict(name=name,p=[round(float(c),2) for c in p],to=[round(float(c),2) for c in to],top=top,v=v,style=style))

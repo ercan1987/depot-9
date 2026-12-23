@@ -9,7 +9,7 @@ class PL(Lvl):
     zone='Platz'; bakeonly=False
     def patch(s,P,mat,**k):
         super().patch(P,mat,**k); s.p[-1]['zone']=s.zone; s.p[-1]['proxy']=s.bakeonly
-L=PL(); K=X(L); BX,BZ=58.,44.; CY,CC,SY,TY,GH,GI=-5.0,-1.7,5.5,12.0,9.0,24.4
+L=PL(); K=X(L); BX,BZ=58.,44.; CY,CC,SY,TY,GH,GI=-8.0,-1.7,5.5,12.0,10.7,24.4
 def Zn(z,g=None):
     L.zone=z; L.grp={'Platz':0,'Buden':0,'Haus':0,'Tunnel':1,'Geist':1,'Bahn':1,'Steg':1,'Turm':1}[z] if g is None else g
 # ================= Werkzeuge

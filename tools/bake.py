@@ -9,7 +9,7 @@ for o in pr:
 bpy.context.view_layer.objects.active=pr[0]; bpy.ops.object.join(); pr=bpy.context.view_layer.objects.active; pr.name='Props'; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 print('Props Tris',sum(len(p.vertices)-2 for p in pr.data.polygons),[m.name for m in pr.data.materials])
 # Sonden
-gx=np.arange(-31,72,3.); gy=np.array([-6.2,-4.3,-2.4,.9,2.6,5.7,7.5,9.4,11.2,14.4]); gz=np.arange(-21,21.1,3.); V=[];F=[]
+gx=np.arange(-31,72,3.); gy=np.array([-9.0,-7.0,-4.6,-2.4,.9,2.6,5.7,7.5,9.4,11.2,14.4]); gz=np.arange(-21,21.1,3.); V=[];F=[]
 D=[np.array(d,float) for d in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))]
 for y in gy:
     for z in gz:

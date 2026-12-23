@@ -192,7 +192,7 @@ for x in(AX0,(AX0+AX1)/2,AX1):
     for z in(AZ0,AZ1): L.box(x-.14,x+.14,0,AH-.5,z-.14,z+.14,'gelb',skip='tb',dens=6)
 L.quarter((AX0+2.6,AH,AZ0+1.),(AX0+2.6,AH,AZ1-1.),(-1,0,0),1.9,1.6,.9,'plywood',name='Dachquarter',dmat='planks',side_mat='planks',back=True,dens=11); ledge(-27.5,-23.5,25.8,27.2,AH,AH+.5,'Lüftungskasten','creme',dens=9); 
 for a,b in(((AX0-.6,AZ0-.6),(AX1+.6,AZ0-.6)),((AX0-.6,AZ1+.6),(AX1+.6,AZ1+.6))): L.beam((a[0],AH+.02,a[1]),(b[0],AH+.02,b[1]),.08,.08,'steel',solid=False,dens=5); L.rail('Scooterdach',[(a[0],AH+.07,a[1]),(b[0],AH+.07,b[1])],'metal')
-tramp('Scootersprung',(-17.2,0,18.4),(-24.,AH,30.2),8.6,5.); tramp('Dachwechsel',(-34.4,AH,21.4),(-36.,GH,10.),12.2,4.)
+tramp('Scootersprung',(-17.2,0,18.4),(-24.,AH,30.2),8.6,5.); tramp('Dachwechsel',(-34.4,AH,21.4),(-36.,GH,10.),GH+3.2,4.)
 # ================= Budengasse
 def bude(x0,x1,z0,z1,h,wand,mark,sign,tone='rot',flip=1):
     zf,zb=(z0,z1) if flip>0 else (z1,z0); n=-flip   # Front zeigt nach -z (flip=1)

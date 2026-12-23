@@ -3,7 +3,7 @@ from geo import *
 rng=np.random.default_rng(9)
 L=Lvl(); K=X(L); X0,X1,Z=-32.,32.,19.
 # ---- Ebenen: Keller, Halle, Galerie, Dachboden, Dach
-CY,CC,GY,AY,RY=-5.2,-1.5,5.0,8.35,13.35
+CY,CC,GY,AY,RY=-8.0,-1.5,5.0,8.35,13.35
 HRA=(-24.5,-10.,14.9,18.3); HPI=(1.5,6.5,-12.4,-9.2); HLI=(1.,5.,-18.9,-15.1); HYA=(38.5,52.5,-18.3,-15.3); HOLES=[HRA,HPI,HLI]
 ry=lambda z:13-5*abs(z)/19
 # ================= HALLE: Boden mit versenktem Becken
@@ -123,10 +123,10 @@ for s in(-1,1):
 for s in(-1,1):
     p=[(-32,0,s*6),(-28,0,s*6),(-28,3,s*6),(-32,3,s*6)]; L.quad(*(p if s>0 else [p[1],p[0],p[3],p[2]]),'planks',dens=8)
 L.rail('Startrampe',[(-28,3.03,-6),(-28,3.03,6)],'wood',out=[-1,0])
-L.quarter((-27.5,0,-Z),(-27.5,0,-6),(-1,0,0),2.7,3.0,1.8,'concrete',sides=(False,True),name='Quarter West',dmat='concrete')
+K.floor(-32.,-30.2,-Z,-13.4,0,'floor',dens=FD); L.quarter((-27.5,0,-13.4),(-27.5,0,-6),(-1,0,0),2.7,3.0,1.8,'concrete',sides=(True,True),name='Quarter West',dmat='concrete')
 L.quarter((-27.5,0,6),(-27.5,0,Z),(-1,0,0),2.7,3.0,1.8,'concrete',sides=(True,False),name='Quarter West',dmat='concrete')
 # Quarterpipes Ost, dazwischen das Tor
-L.quarter((27.5,0,-Z),(27.5,0,-5),(1,0,0),2.7,3.0,1.8,'concrete',sides=(False,True),name='Quarter Ost',dmat='concrete')
+L.quarter((27.5,0,-13.4),(27.5,0,-5),(1,0,0),2.7,3.0,1.8,'concrete',sides=(True,True),name='Quarter Ost',dmat='concrete')
 L.quarter((27.5,0,5),(27.5,0,Z),(1,0,0),2.7,3.0,1.8,'concrete',sides=(True,False),name='Quarter Ost',dmat='concrete')
 # ================= Funbox
 fx,fz,tx,tz,h=8.6,4.6,4.,2.,1.25

@@ -12,6 +12,6 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(albedo_tex, UV); ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
-	vec3 l = COLOR.rgb * COLOR.rgb * light_range; l = world > 1.5 ? bounce(l, wpos) * 1.25 + 0.03 : l * 3.0; vec3 V = normalize(CAMERA_POSITION_WORLD - wpos); float back = pow(clamp(dot(-V, sun_dir) * 0.5 + 0.5, 0.0, 1.0), 3.0);   // Gegenlicht scheint durch die Blätter
+	vec3 l = COLOR.rgb * COLOR.rgb * light_range; l = world > 1.5 && world < 2.5 ? bounce(l, wpos) * 1.25 + 0.03 : l * 3.0; vec3 V = normalize(CAMERA_POSITION_WORLD - wpos); float back = pow(clamp(dot(-V, sun_dir) * 0.5 + 0.5, 0.0, 1.0), 3.0);   // Gegenlicht scheint durch die Blätter
 	ALBEDO = a.rgb * (l * 0.95 + sun_col * COLOR.a * (0.34 + 0.55 * back));
 }

@@ -33,7 +33,7 @@ func env_setup(e: Environment) -> void:
 	var m: ShaderMaterial = e.sky.sky_material; var s := sun_dir(); m.set_shader_parameter("pano", load(P + "sky.jpg")); m.set_shader_parameter("yaw", .5991 - (atan2(s.z, s.x) / TAU + .5)); m.set_shader_parameter("gain", 1.9); m.set_shader_parameter("lift", 0.0); e.fog_light_energy = .55; penv = e
 
 func in_cellar(p: Vector3) -> bool: return p.y < -1.56 and not (p.x > 18.0 and p.x < 42.0 and p.z > -13.0 and p.z < 3.0)
-func in_spook(p: Vector3) -> bool: return p.x > -47.9 and p.x < -28.1 and p.z > -7.9 and p.z < 13.9 and p.y < 8.9
+func in_spook(p: Vector3) -> bool: return p.x > -47.9 and p.x < -28.1 and p.z > -7.9 and p.z < 13.9 and p.y < 10.6
 func outside(p: Vector3) -> float: return 0.0 if in_cellar(p) or in_spook(p) else 1.0
 func on_roof(_p: Vector3) -> bool: return false
 func probe_at(p: Vector3) -> Vector3: return p
@@ -55,7 +55,7 @@ func ambience(cp: Vector3) -> Dictionary:
 	var c := 1.0 if in_cellar(cp) else 0.0; var s := 1.0 if in_spook(cp) else 0.0; return {amb_cellar = c * .9, amb_geist = s * .8, amb_park = clampf(1.0 - c - s, 0, 1) * .8}
 func title_cam(t: float) -> Array: var a := t * .05 + 2.2; return [Vector3(sin(a) * 26, 8.5 + sin(a * 1.7) * 2.5, 6 + cos(a) * 24), Vector3(sin(a + 2.6) * 12, 6.0, -10 + cos(a + 2.4) * 10)]
 func bounds(_p: Vector3) -> Array: return [Vector2(-57.6, -43.6), Vector2(57.6, 43.6)]
-func lost(p: Vector3) -> bool: return p.y < -5.9 or absf(p.x) > 75 or absf(p.z) > 65 or p.y > 60
+func lost(p: Vector3) -> bool: return p.y < -9.5 or absf(p.x) > 75 or absf(p.z) > 65 or p.y > 60
 func guides() -> Array: return _guides
 func halfpipes() -> Array: return _pipes
 func wood_lips() -> Array: return ["Halfpipe", "Quarter Süd", "Dachquarter", "Gruselquarter"]

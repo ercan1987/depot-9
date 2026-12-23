@@ -65,7 +65,7 @@ def sky(strength=1.0):
 def sun(strength=4.2):
     l=bpy.data.lights.new('Sonne','SUN'); l.energy=strength; l.angle=math.radians(.6); l.color=(1,.9,.76); o=bpy.data.objects.new('Sonne',l); o.rotation_euler=gb(SUN).to_track_quat('Z','Y').to_euler(); bpy.context.scene.collection.objects.link(o); return o
 LAMPS=[(x,z) for x in(-24,-8,8,24) for z in(-9.5,9.5)]
-CY,AY,GY,RY=-5.2,8.35,5.0,13.35
+CY,AY,GY,RY=-8.0,8.35,5.0,13.35
 KL=[(-26.5,7.),(-26.5,-7.),(-12.,-9.5),(-12.,12.6),(9.,-9.),(12.,8.5),(24.5,-3.5),(24.5,8.),(24.5,-15.5),(1.5,16.6)]   # Kellerlampen
 AL=[(-26.,-2.2),(-13.,-2.2),(12.,-2.2),(26.,-2.2)]   # Dachboden
 UL=[-17.,-7.,9.,19.]; GL=[-26.,-6.,12.,26.]   # unter und über der Galerie
@@ -74,11 +74,11 @@ def lamps(power=230):
     def spot(p,e,col=(1,.80,.58),size=2.5):
         l=bpy.data.lights.new('Lampe','SPOT'); l.energy=e; l.color=col; l.shadow_soft_size=.16; l.spot_size=size; l.spot_blend=.5; o=bpy.data.objects.new('Lampe',l); o.location=gb(p); bpy.context.scene.collection.objects.link(o)
     for x,z in LAMPS: spot((x,6.42,z),power*3)
-    for x,z in KL: spot((x,-1.5-1.16,z),power*2.1,(1,.74,.48),2.75)
+    for x,z in KL: spot((x,-1.5-2.66,z),power*3.2,(1,.74,.48),2.75)
     for x,z in AL: spot((x,10.35,z),power*.8,(1,.76,.5),2.7)
     [spot((x,3.72,-17.2),power*.9) for x in UL]; [spot((x,7.12,-17.2),power*1.1) for x in GL]; spot((11.4,7.3,16.6),power*.9)
     for i,(x,z) in enumerate(NEON):
-        l=bpy.data.lights.new('Neon','AREA'); l.shape='RECTANGLE'; l.size=1.5; l.size_y=.12; l.energy=95 if x<32 else 38; l.color=(1,.16,.10) if x<-26 else ((.62,1,.86) if i<8 else (.8,.92,1)); o=bpy.data.objects.new('Neon',l); o.location=gb((x,-2.08 if x<32 else -2.12,z)); o.visible_camera=False; bpy.context.scene.collection.objects.link(o)
+        l=bpy.data.lights.new('Neon','AREA'); l.shape='RECTANGLE'; l.size=1.5; l.size_y=.12; l.energy=95 if x<32 else 38; l.color=(1,.16,.10) if x<-26 else ((.62,1,.86) if i<8 else (.8,.92,1)); o=bpy.data.objects.new('Neon',l); o.location=gb((x,-4.48 if x<32 else -2.12,z)); o.visible_camera=False; bpy.context.scene.collection.objects.link(o)
 def gate():
     me=bpy.data.meshes.new('Tor'); me.from_pydata([gb(p) for p in((32.25,0,-4),(32.25,0,4),(32.25,4.6,4),(32.25,4.6,-4))],[],[(0,1,2,3)]); o=bpy.data.objects.new('Tor',me); bpy.context.scene.collection.objects.link(o); m=bpy.data.materials.new('Tor'); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.3,.3,.3,1); me.materials.append(m); return o
 # ---------------- Requisiten
@@ -110,7 +110,7 @@ def placement():
         for k in range(h): a('tyre',x,.09+k*.165,z,r.random()*360,1.0,rx=90)
     a('trash',64.6,0,-20.8,0)
     # Keller
-    for x,z in KL: a('lamp',x,-1.5-.05,z,r.random()*360,.85)
+    for x,z in KL: a('lamp',x,-1.5-1.55,z,r.random()*360,.85)
     for x,z,k in((-29.9,-12.6,'b'),(-29.2,-12.4,'r'),(13.2,16.9,'b'),(13.8,17.5,'b'),(13.1,17.8,'r'),(22.8,-13.0,'b'),(23.5,-12.6,'b'),(-9.3,-17.8,'r'),(-8.6,-17.6,'b'),(29.9,-14.2,'b')): a('barrel_'+k,x,CY,z,r.random()*360)
     for x,z in((-23.8,-17.9),(-15.4,-17.8),(24.,17.7),(25.,17.5)): a('mcrate',x,CY,z,r.integers(-20,20),1.15)
     for x,z,h in((11.6,-17.7,4),(12.3,-17.2,2),(-20.8,12.6,3)):

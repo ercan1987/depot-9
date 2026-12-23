@@ -28,10 +28,11 @@ cr=1.9; co=cr*math.sin(math.acos(1-CD/cr)); L.flat(CAN[0]+co,CAN[1]-co,CAN[2]+co
 for a,b,n in(((CAN[0],CAN[3]-co),(CAN[1],CAN[3]-co),(0,0,1)),((CAN[0],CAN[2]+co),(CAN[1],CAN[2]+co),(0,0,-1)),((CAN[0]+co,CAN[2]),(CAN[0]+co,CAN[3]),(-1,0,0)),((CAN[1]-co,CAN[2]),(CAN[1]-co,CAN[3]),(1,0,0))):
     L.quarter((a[0],CY-CD,a[1]),(b[0],CY-CD,b[1]),n,cr,CD,0,'pool',sides=(False,False),name='Kanal',dens=12,seg=16,cop='concwall')
 # Endrampen West und Ost
-L.quarter((-28.,CY,-11.),(-28.,CY,11.),(-1,0,0),2.0,2.1,1.0,'plywood',name='Kellerwand West',dmat='planks',side_mat='planks',dens=12)
-L.quarter((27.9,CY,-12.),(27.9,CY,13.),(1,0,0),2.0,2.1,1.1,'plywood',name='Kellerwand Ost',dmat='planks',side_mat='planks',dens=12)
+L.quarter((-28.,CY,-11.),(-28.,CY,11.),(-1,0,0),2.0,2.0,1.0,'plywood',name='Kellerwand West',dmat='planks',side_mat='planks',dens=12)
+L.quarter((27.9,CY,-12.),(27.9,CY,13.),(1,0,0),2.0,2.0,1.1,'plywood',name='Kellerwand Ost',dmat='planks',side_mat='planks',dens=12)
 for x,z in [(x,z) for x in(-18.,-9.,0.,8.) for z in(-3.9,3.9)]+[(33.,-16.8),(-26.8,-16.)]:   # Neonröhren
-    y=-2.0 if x<32 else -2.05; L.box(x-.8,x+.8,y-.05,y,z-.05,z+.05,'neon',skip='',dens=4,solid=False); [L.tube([(xx,y,z),(xx,CC if x<32 else -2.,z)],.012,'steel',seg=6,dens=4) for xx in(x-.6,x+.6) if x<32]
+    y=-4.4 if x<32 else -2.05; L.box(x-.8,x+.8,y-.05,y,z-.05,z+.05,'neon',skip='',dens=4,solid=False); [L.tube([(xx,y,z),(xx,CC if x<32 else -2.,z)],.012,'steel',seg=6,dens=4) for xx in(x-.6,x+.6) if x<32]
+for x,z in((-26.5,7.),(-26.5,-7.),(-12.,-9.5),(-12.,12.6),(9.,-9.),(12.,8.5),(24.5,-3.5),(24.5,8.),(24.5,-15.5),(1.5,16.6)): L.tube([(x,CC-1.6,z),(x,CC,z)],.02,'steel',seg=6,dens=4,solid=False)   # Pendel der Kellerlampen
 # Kellerabfahrt aus der Halle
 K.ramp((-24.5,0,16.6),(-10.,CY,16.6),3.4,'concrete',b=.7,base=CY,side='concwall',dens=14)
 ledge(-24.8,-9.7,14.55,14.9,0,.36,'Abfahrtskante'); L.box(-10.,-9.7,0,.36,14.9,18.3,'concwall',skip='b',dens=12); L.beam((-9.85,.36,14.9),(-9.85,.36,18.3),.05,.05,'steel',solid=False,dens=8)
@@ -75,7 +76,7 @@ kick2(-27.,-24.2,-1.2,1.2,CY,.75)
 sx,sz=-22.4,-13.2
 for a,b,n in(((-KX,sz),(-28.4,sz),(0,1)),((-25.4,sz),(sx,sz),(0,1)),((sx,-KZ),(sx,sz),(1,0))): kwall(a,b,n); m=.24; a2,b2=(np.array(a)-np.array(n)*m,np.array(b)-np.array(n)*m); kwall(tuple(a2),tuple(b2),(-n[0],-n[1]))
 for x,n in((-28.4,1),(-25.4,-1)): K.wall((x,sz-.24),(x,sz),CY,CC,(n,0),'concwall',dens=8)
-for z,n in((sz,1),): L.box(-28.4,-25.4,-2.6,CC,sz-.24,sz,'concwall',skip='tew',dens=8)
+for z,n in((sz,1),): L.box(-28.4,-25.4,CY+2.6,CC,sz-.24,sz,'concwall',skip='tew',dens=8)
 # Verbindungstunnel zum Hof und Ausfahrtsrampe
 tz0,tz1=HYA[2],HYA[3]
 K.floor(KX,38.5,tz0,tz1,CY,'cfloor',dens=12); K.floor(KX,38.5,tz0,tz1,-2.,'concrete',up=False,dens=6)
@@ -134,7 +135,7 @@ for (a,b),nm in zip(ST,('West','Ost')): K.ramp(((a+b)/2,GY,GN),((a+b)/2,AY,AZ0),
 for z,y in((-4.4,AY+.42),(0,AY+.62)):   # Balken über dem Abgrund
     L.beam((-5.5,y-.1,z),(7.5,y-.1,z),.2,.2,'planks',dens=12,caps=True); L.rail('Balken über dem Abgrund',[(-5.5,y+.01,z),(7.5,y+.01,z)],'wood',group='Balken %d'%z)
     for x in(-5.3,-3.2,5.2,7.3): L.box(x-.08,x+.08,AY,y-.2,z-.08,z+.08,'planks',skip='tb',dens=6,solid=False)
-L.quarter((-29.2,AY,AZ0+.02),(-29.2,AY,AZ1-.02),(-1,0,0),1.9,1.7,.85,'plywood',name='Dachboden-Quarter',dmat='planks',side_mat='planks',dens=12)
+dz=(AZ0+AZ1)/2; K.ramp((-28.9,AY,dz),(-30.3,AY+.85,dz),AZ1-AZ0-.04,'plywood',b=0,base=AY,side='planks',dens=12); L.box(-31.95,-30.3,AY,AY+.85,AZ0+.02,AZ1-.02,'planks',skip='bew',dens=11); L.rail('Dachboden-Schräge',[(-30.3,AY+.88,AZ0+.1),(-30.3,AY+.88,AZ1-.1)],'wood',group='Dachboden-Schräge')
 bench(-24,-18.6 if False else -19.,-1.6,-.8,AY,.44,'Dachboden-Ledge','planks'); kick2(-9.,-6.2,-2.8,-.9,AY,.62); kick2(10.8,8.2,-2.8,-.9,AY,.62)
 L.box(20.,26.,AY,AY+.28,-3.9,-1.9,'plywood',skip='b',dens=13)
 for z in(-3.9,-1.9): L.rail('Dachboden-Pad',[(20,AY+.31,z),(26,AY+.31,z)],'wood',group='Dachboden-Pad')

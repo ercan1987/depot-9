@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 			if v.length() > .6: want = v.normalized()
 			elif sk.st == Skater.S.GROUND: want = Vector3(sk.fwd.x, 0, sk.fwd.z).normalized()
 			if sk.st == Skater.S.AIR: rate = 3.0; d = 4.1 if sk.ghost <= 0 else 5.6; h = 1.55
-			if sk.st == Skater.S.RIDE and level.track == null: rate = 5.6; d = 4.9; h = 1.95; fup = .55
+			if sk.st == Skater.S.RIDE and level.track == null: var rc := level.ride_cam(); rate = 5.6; d = rc.x; h = rc.y; fup = rc.z
 			if sk.st == Skater.S.GRIND: rate = 3.2; d = 3.9; want = want.rotated(Vector3.UP, .30)
 	var pw := _pipe(dt)
 	# Kamera schaut leicht in die Kurve

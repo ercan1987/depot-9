@@ -9,7 +9,7 @@ for o in pr:
 bpy.context.view_layer.objects.active=pr[0]; bpy.ops.object.join(); pr=bpy.context.view_layer.objects.active; pr.name='Props'; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 print('Props Tris',sum(len(p.vertices)-2 for p in pr.data.polygons))
 KA=cards_p(); PX=proxy_p()
-gx=np.arange(-58,59,4.); gy=np.array([-4.2,-2.6,.9,2.7,6.4,8.1,10.4,13.4,19.,27.]); gz=np.arange(-44,45,4.); V=[];F=[]
+gx=np.arange(-58,59,4.); gy=np.array([-7.2,-4.9,-2.7,.9,2.7,6.4,8.9,11.6,14.4,19.,27.]); gz=np.arange(-44,45,4.); V=[];F=[]
 D=[np.array(d,float) for d in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))]
 for y in gy:
     for z in gz:
