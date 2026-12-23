@@ -2,7 +2,9 @@ import cv2; from scene_f import *; from scene_f import S0
 src=open('/home/claude/work/post.py').read(); i0=src.index("def cover("); i1=src.index("bpy.ops.wm.read_factory_settings(use_empty=True)\nfor g in(0,1):"); exec(src[i0:i1]); Z=np.load('lvl/bake.npz'); SUNS=SUNE*max(SUNC); RNG=.8; enc=lambda x:np.sqrt(np.clip(x/RNG,0,1))
 os.makedirs('out/props',exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True)
 for g in(0,1,2):
-    A=(Z['A%d'%g].astype('f')+Z['B%d'%g].astype('f'))[...,:3]; C=Z['C%d'%g].astype('f'); m=cover(2048,g); valid=m&(A.sum(2)>1e-6); a=fill(A,valid,6); lum=a[m].mean(1); print('Licht',g,'Abdeckung %.2f median %.3f p95 %.3f p99.5 %.3f'%(m.mean(),np.median(lum),*np.percentile(lum,[95,99.5])))
+    C=Z['C%d'%g].astype('f'); m=cover(2048,g)
+    # direktes Licht nur über belegte Texel mitteln, sonst bleiben an den Inselrändern helle Säume stehen
+    F_=np.load(f'lvl/teile_1/F{g}.npy')[...,:3].astype('f'); M_=np.load(f'lvl/teile_1/M{g}.npy').astype('f'); k_=M_.shape[0]//2048; c_=cover(M_.shape[0],g).astype('f')*(1 if True else 0); q_=lambda x:x.reshape(2048,k_,2048,k_,-1).sum((1,3)); w_=q_(c_[...,None]); A=np.maximum(F_-np.where(w_>0,q_(M_*c_[...,None])/np.maximum(w_,1),F_),1e-5*(F_.sum(2,keepdims=True)>0)); A[w_[...,0]==0]=0; valid=m&(A.sum(2)>1e-6); a=fill(A,valid,6); lum=a[m].mean(1); print('Licht',g,'Abdeckung %.2f median %.3f p95 %.3f p99.5 %.3f'%(m.mean(),np.median(lum),*np.percentile(lum,[95,99.5])))
     b=oidn(a); b=fill(b,m,4); rng=np.random.default_rng(1); o=enc(b)*255+rng.random(b.shape)-.5; cv2.imwrite(f'out/light{g}.png',np.clip(o+.5,0,255).astype(np.uint8)[...,::-1])
     m4=cover(C.shape[0],g); c4=fill(C/(SUNS/math.pi),m4,4); c4=cv2.GaussianBlur(c4,(3,3),.6); print('Sonne max',np.percentile(c4[m4],99.9)); cv2.imwrite(f'out/sun{g}.png',(np.clip(c4,0,1)*255+.5).astype(np.uint8))
 gx,gy,gz=Z['gx'],Z['gy'],Z['gz']; nx,ny,nz=len(gx),len(gy),len(gz); G=(Z['gA'].astype('f')+Z['gB'].astype('f')).reshape(-1,4,3).mean(1).reshape(ny,nz,nx,6,3)
