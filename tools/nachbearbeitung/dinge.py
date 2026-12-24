@@ -1,5 +1,5 @@
 import re,sys,os,math,json,collections,pickle; from geo import *; from ghost import comps,RI
-W={'halle':'work','park':'park','mall':'mall','hafen':'hafen','flug':'flug','studio':'studio','ski':'ski','raum':'raum'}
+W={'halle':'work','park':'park','mall':'mall','hafen':'hafen','flug':'flug','studio':'studio','ski':'ski','raum':'raum','schloss':'schloss'}
 def rot(a,ax): return trimesh.transformations.rotation_matrix(a,ax)
 def place(l):
     if l=='halle':

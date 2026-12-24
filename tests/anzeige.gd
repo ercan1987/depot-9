@@ -4,7 +4,7 @@ func _ready() -> void:
 	var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m)
 	for i in 4: await get_tree().process_frame
 	var a := OS.get_cmdline_user_args(); var h: Hud = m.hud
-	for w: String in ["park", "mall", "hafen", "flug", "studio", "ski", "raum"]:
+	for w: String in ["park", "mall", "hafen", "flug", "studio", "ski", "raum", "schloss"]:
 		if w in a: await m.set_world(w)
 	if "touch" in a: h.touch.on = true
 	m.best_score = 30000; m.start(false); m.inp.bot = {x = 1}; m.combo.score = 23480
