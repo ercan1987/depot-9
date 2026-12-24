@@ -249,7 +249,7 @@ func _foot(W: float, H: float) -> void:
 func _stat(p: Vector2, l: String, v: String, sz := 34, col := CREAM) -> void: Ui.txt(self, Ui.fs, p, l, 17, Color(CREAM, .62)); Ui.txt(self, Ui.fa, p + Vector2(0, sz * 1.12), v, sz, col)
 
 func _p_title(W: float, H: float) -> void:
-	var k := _in(0); var ty := maxf(minf(H - 74 - 6 * 60, H * .5), 262) - 92; Ui.txt(self, Ui.fa, Vector2(M - 4 - (1.0 - k) * 50, ty), "DEPOT 9", 138, Color(CREAM, k)); Ui.box(self, Rect2(M + 2, ty + 18, 366 * k, 9), ORANGE, .5, 3); Ui.txt(self, Ui.fb, Vector2(M + 2, ty + 62), game.level.title().to_upper() + "  ·  " + game.level.subtitle(), 21, Color(CREAM, .85 * k))
+	var k := _in(0); var ty := maxf(minf(H - 74 - 6 * 60, H * .5), 262) - 92; Ui.txt(self, Ui.fa, Vector2(M - 4 - (1.0 - k) * 50, ty), "DEPOT 9", 138, Color(CREAM, k)); Ui.box(self, Rect2(M + 2, ty + 18, 366 * k, 9), ORANGE, .5, 3); Ui.txt(self, Ui.fb, Vector2(M + 2, ty + 62), game.level.title().to_upper() + "  ·  " + game.level.subtitle(), 21, Color(CREAM, .92 * k), 0, 6)
 	var pw := 440.0; var x := W - M - pw + (1.0 - k) * 60; var y := H - 306.0; Ui.panel(self, Rect2(x, y, pw, 210), .80 * k); var a: int = game.goals.size(); var g: int = game.got.size(); var al := album_pct()
 	_stat(Vector2(x + 24, y + 34), "Bestleistung", Ui.num(game.best_score), 36, ORANGE); _stat(Vector2(x + 240, y + 34), "Beste Combo", Ui.num(game.best_combo), 36)
 	for q: Array in [[0, "Ziele", "%d/%d" % [g, a], float(g) / a], [1, "Album", "%d %%" % al, al / 100.0]]: var yy: float = y + 122 + q[0] * 46; Ui.txt(self, Ui.fb, Vector2(x + 24, yy), q[1], 19, CREAM); Ui.txt(self, Ui.fb, Vector2(x + pw - 24, yy), q[2], 19, Color(CREAM, .8), 2); Ui.bar(self, Rect2(x + 24, yy + 11, pw - 48, 9), q[3], ORANGE if q[0] == 0 else Ui.GREEN)

@@ -56,7 +56,7 @@ func _ready() -> void:
 
 # ================================================================ Level wechseln
 const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel"}
-const PACKS := {park = 24.6e6, mall = 28.5e6, hafen = 27.6e6, flug = 30.2e6}   ## eigene Pakete: Größe für den Ladebalken
+const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 31.7e6}   ## eigene Pakete: Größe für den Ladebalken
 var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found

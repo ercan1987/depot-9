@@ -38,7 +38,12 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `assets/mall/` | Alle Daten des Einkaufszentrums, eigenes Paket (`docs/mall.pck`) |
 | `assets/park/` | Alle Daten des Freizeitparks, im Browser ein eigenes Paket (`docs/park.pck`) |
 | `scripts/game.gd` | Run, Ziele, Gaps |
-| `scripts/hud.gd` | Anzeige und Menüs |
+| `scripts/hud.gd` | Anzeige im Spiel: Punkte, Zeit, Combo, Ziele, Meldungen, Tipps |
+| `scripts/menu.gd` | Alle Menüseiten (Maus, Tasten, Gamepad, Finger) |
+| `scripts/ui.gd` | Zeichenhilfen: Farben, Flächen, Balken, Tasten |
+| `scripts/opt.gd` | Einstellungen (Kamera, Grafik, Tipps) |
+| `scripts/umland.gd` | Waldrand und Häuserzeilen am Horizont |
+| `assets/**/extra.*`, `sicht.bin`, `klein.glb` | Nachträgliche Kollision, Sichtsperren für die Kamera, umstoßbarer Kleinkram |
 | `assets/level.json` | Startpunkte, Rails, Gaps, Sammelobjekte (von Hand änderbar) |
 | `tools/` | Level-Generator und Licht-Bake (Python + Blender-Modul `bpy`) |
 | `scripts/sfx.gd` | Musik, Geräusche, Lautstärken |
@@ -62,6 +67,7 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | Krankatze: fahren / heben, senken / aussteigen | links, rechts / hoch, runter / Leertaste | Stick / A |
 | Halfpipe-Kamera wechseln | C | – |
 | Nächster Titel / Musik an, aus | N / M | – |
+| Nächste Ziele einblenden | Tab halten | Back halten |
 | Pause / Neustart | Esc / R | Start / – |
 
 ## Fünf Ebenen und Sammelalbum
@@ -112,6 +118,9 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
+- `klein`: fährt jeden umstoßbaren Gegenstand an (`-- hafen`)
+- `blick`: schreibt Kamerastellungen mit; `tools/nachbearbeitung/blick.py` zählt daraus Blicke durch Wände und ins Leere
+- `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
 
 ## Online-Version aktualisieren
 In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen* und *Flug* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck` und `docs/flug.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
@@ -127,6 +136,8 @@ Einkaufszentrum: `tools/mall/` (`mall_build.py` → `bake_m.py` → `post_m.py` 
 Hafen: `tools/hafen/` (`hafen_build.py` → `bake_h.py` → `post_h.py` → `pano_h.py` → `assets_h.py`, bewegte Dinge in `rides_h.py`, Himmel in `himmel_h.py`, Klänge in `music/`).
 
 Flughafen: `tools/flug/` (`flug_build.py` → `bake_f.py` → `post_f.py` → `pano_f.py` → `assets_f.py`, bewegte Dinge in `rides_f.py`, Himmel in `himmel_f.py`, Klänge in `music/`).
+
+**Danach immer nachbearbeiten** (`tools/nachbearbeitung/`): `fix.py` gibt Requisiten und Bauteilen Kollision und trennt Kleinkram ab, `sicht.py` legt Sichtsperren für die Kamera an, `ruecken.py` ergänzt Rückseiten, wo man Flächen von hinten sieht (braucht Mitschriften aus `tests/blick`).
 
 Prüfen, ob Rampen genug Luft, Anlauf und Landung haben: `tools/pruef/karte.py`.
 

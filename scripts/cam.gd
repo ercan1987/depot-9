@@ -2,6 +2,7 @@ class_name ChaseCam
 extends Camera3D
 ## Verfolgerkamera im Stil der Klassiker: tief, nah, dreht über dem Coping mit
 
+const VIEW := 11               ## Wände, Glas und reine Sichtsperren
 var sk: Skater
 var rig: Rig
 var level: Level
@@ -28,7 +29,7 @@ var lead := 0.0
 var lift := 0.0
 
 func snap() -> void:
-	dir = sk.fwd; dir.y = 0; dir = dir.normalized(); yaw = atan2(dir.x, dir.z); yv = 0; foc = sk.position + Vector3.UP * .95; fy = foc.y; fyv = 0; cd = .4; swing = 0; swing_to = 0; swing_t = 0; pipe_k = 1.0; pos = foc - dir * 4.2 + Vector3.UP * 1.0; title = false; pipe = 0; pipe_eye = Vector3.ZERO; pipe_tgt = Vector3.ZERO
+	dir = sk.fwd; dir.y = 0; dir = dir.normalized(); yaw = atan2(dir.x, dir.z); yv = 0; foc = sk.position + Vector3.UP * .95; fy = foc.y; fyv = 0; cd = .4; block_t = 0; swing = 0; swing_to = 0; swing_t = 0; pipe_k = 1.0; pos = foc - dir * 4.2 + Vector3.UP * 1.0; title = false; pipe = 0; pipe_eye = Vector3.ZERO; pipe_tgt = Vector3.ZERO
 
 func _process(dt: float) -> void:
 	if sk == null: return
@@ -60,21 +61,23 @@ func _process(dt: float) -> void:
 	var free_ride: bool = (sk.mover >= 0 and level.movers[sk.mover].hold) or tr > .6   # in Gondel, Schiff und Achterbahn stören vorbeiziehende Streben nicht
 	# Blickpunkt, der sicher vor jeder Wand liegt: Hüfte des Skaters, etwas von der Fläche weg
 	var hip: Vector3 = fp + sk.vis()[1] * .40 + Vector3.UP * .30 if sk.st != Skater.S.BAIL else foc
-	if not free_ride: var hd := sk.ray(hip, hip + Vector3.UP * .55, 3); hip.y += .45 if hd.is_empty() else maxf(hip.distance_to(hd.position) - .15, 0.0)
+	if not free_ride: var hd := sk.ray(hip, hip + Vector3.UP * .55, VIEW); hip.y += .45 if hd.is_empty() else maxf(hip.distance_to(hd.position) - .15, 0.0)
 	_choose_side(dt, hip, free_ride); var cdir := dir.rotated(Vector3.UP, swing); var up_k := smoothstep(.55, .18, cd)   # wird es eng, schaut die Kamera von oben
 	var want_p := foc - cdir * dist + Vector3.UP * (hgt - .35 + up_k * .9); var full := hip.distance_to(want_p); var u := (want_p - hip) / full
-	var free := _clear(hip, want_p) / full if not free_ride else 1.0; cd = minf(lerpf(cd, free, 1.0 - exp(-dt * (15.0 if free < cd else 2.6))), free)
+	var free := _clear(hip, want_p) / full if not free_ride else 1.0; block_t = block_t + dt if free < cd - .06 else 0.0
+	cd = lerpf(cd, free, 1.0 - exp(-dt * (16.0 if free < cd else 2.6)))
+	if block_t > .03: cd = minf(cd, lerpf(cd, free, 1.0 - exp(-dt * 80.0)))   # echte Wand: sofort davor; ein einzelnes Bild lang verdeckt (Stange, Kiste) zählt nicht
 	want_p = hip + u * full * cd
-	var g := sk.ray(want_p + Vector3.UP * .55, want_p - Vector3.UP * .45, 3); var need := 0.0
+	var g := sk.ray(want_p + Vector3.UP * .55, want_p - Vector3.UP * .45, VIEW); var need := 0.0
 	if g and g.normal.y > .3: need = clampf(g.position.y + .38 - want_p.y, 0.0, .75)
 	lift = lerpf(lift, need, 1.0 - exp(-dt * (13.0 if need > lift else 4.0))); want_p.y += lift
 	if not free_ride: want_p = _nudge(want_p, cdir)
 	pos = want_p; var look := foc + cdir * .8 + Vector3.UP * .12
 	if shake > 0 and Opt.shake: look += Vector3(sin(tt * 91), cos(tt * 77), 0) * shake * .05
 	pos = pos.lerp(pipe_eye, pw); look = look.lerp(pipe_tgt, pw); var tw := _coaster(dt)
-	if not free_ride and tw <= 0.0 and (pw > 0.0 or lift > .01):   # letzte Sicherung: zwischen Skater und Kamera darf keine Wand stehen
-		var ql := hip.distance_to(pos); var qf := _clear(hip, pos); pipe_k = minf(lerpf(pipe_k, qf / ql, 1.0 - exp(-dt * 3.0)), qf / ql) if ql > .1 else 1.0; pos = hip + (pos - hip) * pipe_k
-	else: pipe_k = 1.0
+	# letzte Sicherung: zwischen Skater und Kamera darf keine Wand stehen (Halfpipe-Seitenblick, angehobene Kamera)
+	var ql := hip.distance_to(pos); var qf := clampf(_clear(hip, pos) / ql, 0, 1) if not free_ride and tw <= 0.0 and (pw > 0.0 or lift > .01) and ql > .1 else 1.0; block2_t = block2_t + dt if qf < pipe_k - .06 else 0.0
+	pipe_k = lerpf(pipe_k, qf, 1.0 - exp(-dt * (80.0 if block2_t > .03 else (14.0 if qf < pipe_k else 3.5)))); pos = hip + (pos - hip) * pipe_k
 	rig.visible = tw > .3 or pos.distance_to(hip) > .62; pos = pos.lerp(tr_eye, tw); look = look.lerp(tr_at, tw); var cu := Vector3.UP.lerp(tr_up, tw).normalized() if tw > 0 else Vector3.UP
 	if pos.distance_to(look) > .2 and absf((look - pos).normalized().dot(cu)) < .995: look_at_from_position(pos, look, cu)
 	roll = lerpf(roll, -lead * .035 * clampf(sk.speed() / 8.0, 0, 1), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, roll * (1.0 - pw))
@@ -92,6 +95,8 @@ func _title_hit(t: float) -> bool:
 		if sk.ray(p, p + d * .7, 7): return true
 	return not sk.ray(level.title_cam(t - .4)[0], p, 7).is_empty()
 
+var block_t := 0.0
+var block2_t := 0.0
 var swing := 0.0               ## seitliches Ausweichen, wenn hinter dem Skater eine Wand steht
 var swing_to := 0.0
 var swing_t := 0.0
@@ -101,13 +106,13 @@ var pipe_k := 1.0
 func _clear(a: Vector3, b: Vector3) -> float:
 	var l := a.distance_to(b)
 	if l < .05: return l
-	var d := (b - a) / l; var h := sk.ray(a, b + d * .25, 3)
+	var d := (b - a) / l; var h := sk.ray(a, b + d * .25, VIEW)
 	if h.is_empty(): return l
 	var x := a.distance_to(h.position); var s := d.cross(Vector3.UP)
-	if s.length() > .2 and x > .5:
-		s = s.normalized() * .20; var e := a + d * minf(x + .6, l + .25)
-		if sk.ray(a + d * .3 + s, e + s, 3).is_empty() and sk.ray(a + d * .3 - s, e - s, 3).is_empty():
-			var k := sk.ray(a + d * (x + .12), b + d * .25, 3)   # hinter der Stange weiterschauen
+	if s.length() > .2:
+		s = s.normalized() * .20; var e := a + d * minf(x + .6, l + .25); var b0 := a + d * minf(.3, x * .5)
+		if sk.ray(b0 + s, e + s, VIEW).is_empty() and sk.ray(b0 - s, e - s, VIEW).is_empty() and sk.ray(a, b0 + s, VIEW).is_empty() and sk.ray(a, b0 - s, VIEW).is_empty():
+			var k := sk.ray(a + d * (x + .12), b + d * .25, VIEW)   # hinter der Stange weiterschauen
 			if k.is_empty(): return l if absf(l - x) > .3 else maxf(x - .2, .1)
 			return clampf(a.distance_to(k.position) - .28, .1, l)
 	return clampf(x - .28, .1, l)
@@ -116,7 +121,7 @@ func _clear(a: Vector3, b: Vector3) -> float:
 func _nudge(p: Vector3, d: Vector3) -> Vector3:
 	var s := d.cross(Vector3.UP).normalized()
 	for v: Vector3 in [s, -s, Vector3.UP, Vector3.DOWN, -d]:
-		var h := sk.ray(p, p + v * .26, 3)
+		var h := sk.ray(p, p + v * .26, VIEW)
 		if h: p -= v * (.26 - p.distance_to(h.position))
 	return p
 

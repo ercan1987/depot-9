@@ -18,10 +18,10 @@ void fragment() {
 		if (kind.a > 0.75) {
 			vec2 q = UV / vec2(3.1, 3.6); vec2 id = floor(q), f = fract(q); vec2 w = fwidth(q) * 0.7 + 0.005; float m = smoothstep(0.24 - w.x, 0.24 + w.x, f.x) * smoothstep(0.76 + w.x, 0.76 - w.x, f.x) * smoothstep(0.26 - w.y, 0.26 + w.y, f.y) * smoothstep(0.78 + w.y, 0.78 - w.y, f.y) * step(0.5, id.y + 0.3);
 			float r = h1(id + kind.rg * 91.0); vec3 day = mix(vec3(0.10, 0.13, 0.17), vec3(0.42, 0.52, 0.62), pow(r, 3.0) + f.y * 0.25);
-			vec3 lit = r > 0.70 ? mix(vec3(1.0, 0.72, 0.34), vec3(0.55, 0.85, 1.0), step(0.93, r)) * (0.5 + r) : vec3(0.012, 0.012, 0.03);
+			vec3 lit = r > 0.70 ? mix(vec3(1.0, 0.72, 0.34), vec3(0.55, 0.85, 1.0), step(0.93, r)) * (0.35 + 0.7 * r) * (0.55 + 0.45 * f.y) : vec3(0.012, 0.012, 0.03);
 			c = mix(c, mix(day, vec3(0.02), night), m); e = lit * m * night * 0.85;
 		} else if (kind.a > 0.25) { c *= 0.80 + 0.20 * sin(UV.x * 22.0) * exp(-d * 0.012); c *= smoothstep(0.0, 0.05, abs(fract(UV.y / 2.6) - 0.0)) ; }
 	}
-	float l = max(dot(n, sun_dir), 0.0); vec3 day_l = vec3(0.50, 0.57, 0.68) + vec3(1.25, 1.12, 0.95) * l; vec3 ngt_l = vec3(0.30, 0.21, 0.46) * (0.75 + 0.35 * n.x + 0.5 * n.y) + vec3(0.62, 0.17, 0.52) * exp(-UV.y * 0.05) * step(abs(n.y), 0.5) * 0.7;
+	float l = max(dot(n, sun_dir), 0.0); vec3 day_l = vec3(0.50, 0.57, 0.68) + vec3(1.25, 1.12, 0.95) * l; vec3 ngt_l = vec3(0.17, 0.125, 0.27) * (0.75 + 0.35 * n.x + 0.5 * n.y) + vec3(0.42, 0.12, 0.36) * exp(-UV.y * 0.05) * step(abs(n.y), 0.5) * 0.7;
 	c = c * mix(day_l, ngt_l, night) + e; ALBEDO = mix(c, haze, 1.0 - exp(-pow(d / dist, 1.5)));
 }

@@ -217,7 +217,7 @@ func _meshes(n: Node) -> Array:
 	return n.find_children("*", "MeshInstance3D", true, false)
 
 func _collision() -> void:
-	_solids(solid, data.collision, "Solid_"); _solids(FileAccess.get_file_as_bytes(asset_dir + "extra.bin").to_float32_array(), more.extra, "Extra_")
+	_solids(solid, data.collision, "Solid_"); _solids(FileAccess.get_file_as_bytes(asset_dir + "extra.bin").to_float32_array(), more.extra, "Extra_"); _solids(FileAccess.get_file_as_bytes(asset_dir + "sicht.bin").to_float32_array(), more.get("sicht", {}), "Sicht_")
 
 func _solids(f: PackedFloat32Array, parts: Dictionary, prefix: String) -> void:
 	for s: String in parts:
@@ -226,7 +226,8 @@ func _solids(f: PackedFloat32Array, parts: Dictionary, prefix: String) -> void:
 		# Jolt/Godot erwarten im Uhrzeigersinn -> Reihenfolge drehen
 		for i in range(0, fa.size(), 3): var t := fa[i + 1]; fa[i + 1] = fa[i + 2]; fa[i + 2] = t
 		var b := StaticBody3D.new(); b.name = prefix + s; b.set_meta("surf", s); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(fa); cs.shape = sh; b.add_child(cs); add_child(b)
-		if s == "glass": b.collision_layer = 2   # Glas und unsichtbare Grenzen halten kein Licht auf
+		if prefix == "Sicht_": b.collision_layer = 8   # nur für die Kamera: Markisen, Schilder, Planen
+		elif s == "glass": b.collision_layer = 2   # Glas und unsichtbare Grenzen halten kein Licht auf
 
 func _borders() -> void:
 	# Unsichtbare Begrenzung: Fensterflächen, Giebel und Luftraum über den Hofmauern
@@ -297,7 +298,7 @@ func _small_step(dt: float) -> void:
 		if push and p.age <= 0.0:
 			var d := n.position - b
 			if d.y > -p.h - .1 and d.y < p.h + 1.35 and Vector2(d.x, d.z).length() < p.r + r and d.x * v.x + d.z * v.z > -.05:
-				var side := Vector3(d.x, 0, d.z).normalized() * 1.3; p.st = 1; p.age = .35; p.v = Vector3(v.x, 0, v.z) * randf_range(.85, 1.15) + side + Vector3.UP * (randf_range(1.6, 2.6) + sp * .14); p.w = Vector3(v.z, randf_range(-3, 3), -v.x) * randf_range(.7, 1.3) / maxf(p.h + p.r, .3) * .6
+				var sv := Vector3(v.z, 0, -v.x) / maxf(sp, .1); var sg := signf(d.dot(sv) + randf_range(-.08, .08)); p.st = 1; p.age = 1.1; p.v = Vector3(v.x, 0, v.z) * randf_range(.75, .95) + sv * sg * (2.4 + sp * .22) + Vector3.UP * (randf_range(2.0, 3.0) + sp * .16); p.w = Vector3(v.z, randf_range(-3, 3), -v.x) * randf_range(.7, 1.3) / maxf(p.h + p.r, .3) * .6
 				Sfx.play("can" if p.t in ["trash", "kanister", "spray"] else "bump", -7 if p.t != "trash" else -2, randf_range(.7, 1.05) if p.t != "spray" else 1.4)
 				if r < .5: sk.vel *= .95
 		p.age -= dt
@@ -313,10 +314,11 @@ func _small_step(dt: float) -> void:
 			flat = cr.length() < .06
 		if p.w.length() > .05: n.basis = (Basis(p.w.normalized(), p.w.length() * dt) * n.basis).orthonormalized()
 		if flat and p.v.length() < .15: p.st = 2
-		if n.position.y < p.home.y - 45.0 or p.age < -9.0: p.st = 2
+		if n.position.y < p.home.y - 14.0: p.st = 2; n.visible = false
+		elif p.age < -8.0: p.st = 2
 
 func small_reset() -> void:
-	for p in small: p.st = 0; p.age = 0.0; p.n.transform = Transform3D(Basis.IDENTITY, p.home)
+	for p in small: p.st = 0; p.age = 0.0; p.n.visible = true; p.n.transform = Transform3D(Basis.IDENTITY, p.home)
 
 func dyn_material(tex: Texture2D, rough := 0.8) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = dyn_shader; m.set_shader_parameter("albedo_tex", tex); m.set_shader_parameter("rough", rough); return m

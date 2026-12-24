@@ -334,6 +334,7 @@ func _jet(n: Node3D) -> CPUParticles3D:
 # ================================================================ Ablauf
 func holds() -> bool: return sk.st == Skater.S.GROUND and sk.mover >= 0 and movers[sk.mover].hold and sk.up_hold <= 0 and not sk.inp.jump_down
 func _physics_process(dt: float) -> void:
+	if sk: _small_step(dt)
 	_turn_wheel(dt); _spin(dt); _swing(dt); _drive(dt); _drive_bumpers(dt); _spook(dt)
 	for v in vents:
 		if v.cool > 2.4 and v.mesh: v.mesh.scale.y = 1.0

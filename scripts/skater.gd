@@ -124,7 +124,7 @@ func grounded() -> bool: return st == S.GROUND
 func speed() -> float: return vel.length()
 func right() -> Vector3: return fwd.cross(up).normalized()
 
-func ray(a: Vector3, b: Vector3, mask := 0xFFFFFFFF) -> Dictionary:
+func ray(a: Vector3, b: Vector3, mask := 0xFFFFFFF7) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(a, b, mask); q.hit_back_faces = false; return get_world_3d().direct_space_state.intersect_ray(q)
 
 func is_ramp(h: Dictionary) -> bool:

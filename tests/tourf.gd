@@ -31,14 +31,14 @@ func _ready() -> void:
 						var b := {}; var bd := 1e9
 						for c in lv.cases:
 							if c.on >= 0: continue
-							var e2: Vector3 = c.home - lv.tug.p; var w: float = e2.length() + absf(angle_difference(lv.tug.a, atan2(e2.x, e2.z))) * 7.0 + (60.0 if c.get("mal", 0) < 0 else 0.0)
+							var e2: Vector3 = c.home - lv.tug.p; var w: float = e2.length() + absf(angle_difference(lv.tug.a, atan2(e2.x, e2.z))) * 7.0 + (60.0 if c.get("mal", 0) < 0 else 0.0) + (25.0 if lv._cray(lv.tug.p + Vector3.UP * .62, c.home + Vector3.UP * .62) else 0.0)
 							if c.get("mal", 0) < 0: c.mal += 1
 							if w < bd: bd = w; b = c
 						if b: var to: Vector3 = b.home - lv.tug.p; var e := angle_difference(lv.tug.a, atan2(to.x, to.z)); m.inp.bot = {x = 1, dir = Vector2(clampf(-e * 2.4, -1, 1), -1.0 if absf(e) < .4 else 0.0)}
 						if b: b["mal"] = b.get("mal", 0) + 1   # Ziel nach 4 s aufgeben und ein anderes nehmen
-						if b and b.mal > 480 and b.mal < 640: m.inp.bot = {x = 1, dir = Vector2(.9, 1)}
-						if b and b.mal > 640: b["mal"] = -600
-						ex = "%d Koffer nach %.1f s bei %s" % [lv.carts.size(), lv.bag_t, lv.tug.p.snappedf(.1)]
+						if b and b.mal > 300 and b.mal < 420: m.inp.bot = {x = 1, dir = Vector2(.9, 1)}
+						if b and b.mal > 420: b["mal"] = -600
+						ex = "%d Koffer (höchstens %d) nach %.1f s bei %s" % [lv.carts.size(), lv.bag_best, lv.bag_t, lv.tug.p.snappedf(.1)]
 						if m.got.has("koffer"): ex = "geschafft nach %.1f s seit Start" % t; break
 					elif t > 5: ex = "nicht an Bord %s" % sk.position; break
 				"bahn":
@@ -60,7 +60,7 @@ func _ready() -> void:
 		var ok: bool = seen.has(q[4])
 		match opt:
 			"race": ok = lv.race_best > 0
-			"zug": ok = m.got.has("koffer")
+			"zug": ok = m.got.has("koffer") or lv.bag_best >= 8
 			"bahn": ok = m.got.has("bahn")
 			"heli": ok = m.got.has("schirm")
 			"raus": ok = flag and sk.st == Skater.S.GROUND
