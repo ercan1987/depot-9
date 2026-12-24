@@ -87,7 +87,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	add_small(); _materials(); _collision(); _borders(); _rails(); track = Track.new(); track.setup(data.track); _coaster_rail(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); lift_parts[-1].visible = false; lift_parts[-2].visible = false
+	add_small(); _materials(); _collision(); _borders(); _rails(); _horizon(); track = Track.new(); track.setup(data.track); _coaster_rail(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); lift_parts[-1].visible = false; lift_parts[-2].visible = false
 	_panels(); _field(); _lights(); _belts(); _carousel(); _train(); _plane(); _rings(); _tug(); _pylons(); _dynamics(); _tafel()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top)])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
@@ -553,6 +553,11 @@ func _touch_train(dt: float) -> void:
 		if c.distance_to(cars[i].position + cars[i].basis.y * .5) < 1.15: sk.vel = track.dir(td) * tv * .7 + Vector3.UP * 4.0; sk.bail("hinten"); t_cool = 1.5; game.hud.msg("VON DER KOFFERBAHN ERWISCHT!", Color(1, .4, .3)); return
 func _photo() -> void:
 	var f := track.frame(td + 1.0); shot_cam.look_at_from_position(f * Vector3(1.5, 1.4, -3.8), f * Vector3(0, .8, .3), Vector3.UP.lerp(f.basis.y, .6).normalized()); shot_cam.environment = null; shot.render_target_update_mode = SubViewport.UPDATE_ONCE; Sfx.play("shutter", 0); game.hud.photo(shot.get_texture())
+
+## Waldrand und dunstige Höhenzüge statt endloser Wiese
+func _horizon() -> void:
+	var hz := Vector3(.66, .69, .70); var li := Vector3(1.15, 1.0, .72)
+	add_child(Umland.forest(Vector3(-10, -.4, -6), 176, 158, 17, 118, li, hz, 640, .05, 3)); add_child(Umland.forest(Vector3(-10, -1.0, -6), 214, 196, 27, 176, li * .8, hz, 560, .05, 8)); add_child(Umland.forest(Vector3(-10, -2.0, -6), 420, 400, 62, 520, li * .8, hz, 300, .08, 5))
 
 # ================================================================ Pylonen und Koffer zum Umfahren
 var pyl: Array[Dictionary] = []

@@ -33,7 +33,7 @@ func snap() -> void:
 func _process(dt: float) -> void:
 	if sk == null: return
 	if title:
-		tt += dt; var tc := level.title_cam(tt); look_at_from_position(tc[0], tc[1]); fov = 66; return
+		tt += dt; _title_skip(); var tc := level.title_cam(tt); look_at_from_position(tc[0], tc[1]); fov = 66; return
 	dt = minf(dt, .05); shake = maxf(0, shake - dt * 2.5); tt += dt; var want := dir; var d := 3.6; var h := 1.45; var fp: Vector3 = sk.vis()[0]; var fup := .95; var rate := 4.6
 	match sk.st:
 		Skater.S.VERT, Skater.S.LIP: want = -sk.vert_n; d = 4.9; h = 1.3 if sk.vel.y > 0 else 2.3; rate = 3.4; fup = .7
@@ -52,7 +52,7 @@ func _process(dt: float) -> void:
 	if want.length() > .1:
 		var e := angle_difference(yaw, atan2(want.x, want.z)); var w := rate * 1.55; yv += (e * w * w * float(rate > 0) - yv * 2.0 * w) * dt if rate > 0 else -yv * minf(dt * 6.0, 1.0); yv = clampf(yv, -5.5, 5.5); yaw += yv * dt
 	dir = Vector3(sin(yaw), 0, cos(yaw))
-	dist = lerpf(dist, d + clampf(sk.speed() - 7, 0, 6) * .10, 1.0 - exp(-dt * 2.6)); hgt = lerpf(hgt, h, 1.0 - exp(-dt * 2.6)); var tf := fp + Vector3.UP * fup
+	dist = lerpf(dist, d * [.80, 1.0, 1.28][Opt.cam] + clampf(sk.speed() - 7, 0, 6) * .10, 1.0 - exp(-dt * 2.6)); hgt = lerpf(hgt, h * [.88, 1.0, 1.2][Opt.cam], 1.0 - exp(-dt * 2.6)); var tf := fp + Vector3.UP * fup
 	# Höhe federt nach, seitlich bleibt der Skater fest im Bild
 	var wy := 11.0; fyv += ((tf.y - fy) * wy * wy - fyv * 2.0 * wy) * dt; fy += fyv * dt; fy = clampf(fy, tf.y - .9, tf.y + .9)
 	if sk.st == Skater.S.BAIL: foc = foc.lerp(tf, 1.0 - exp(-dt * 9.0)); fy = foc.y
@@ -70,7 +70,7 @@ func _process(dt: float) -> void:
 	lift = lerpf(lift, need, 1.0 - exp(-dt * (13.0 if need > lift else 4.0))); want_p.y += lift
 	if not free_ride: want_p = _nudge(want_p, cdir)
 	pos = want_p; var look := foc + cdir * .8 + Vector3.UP * .12
-	if shake > 0: look += Vector3(sin(tt * 91), cos(tt * 77), 0) * shake * .05
+	if shake > 0 and Opt.shake: look += Vector3(sin(tt * 91), cos(tt * 77), 0) * shake * .05
 	pos = pos.lerp(pipe_eye, pw); look = look.lerp(pipe_tgt, pw); var tw := _coaster(dt)
 	if not free_ride and tw <= 0.0 and (pw > 0.0 or lift > .01):   # letzte Sicherung: zwischen Skater und Kamera darf keine Wand stehen
 		var ql := hip.distance_to(pos); var qf := _clear(hip, pos); pipe_k = minf(lerpf(pipe_k, qf / ql, 1.0 - exp(-dt * 3.0)), qf / ql) if ql > .1 else 1.0; pos = hip + (pos - hip) * pipe_k
@@ -79,6 +79,18 @@ func _process(dt: float) -> void:
 	if pos.distance_to(look) > .2 and absf((look - pos).normalized().dot(cu)) < .995: look_at_from_position(pos, look, cu)
 	roll = lerpf(roll, -lead * .035 * clampf(sk.speed() / 8.0, 0, 1), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, roll * (1.0 - pw))
 	fov = lerpf(fov, lerpf(lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 66.0 + clampf(sk.speed() - 6, 0, 16) * 1.3, tw), 1.0 - exp(-dt * 3.0))
+
+## Titelfahrt: führt die Bahn gleich durch ein Bauteil, wird auf die nächste freie Stelle geschnitten
+func _title_skip() -> void:
+	if not _title_hit(tt + .5): return
+	for i in 60:
+		tt += .5
+		if not _title_hit(tt) and not _title_hit(tt + .5) and not _title_hit(tt + 1.5) and not _title_hit(tt + 3.0): return
+func _title_hit(t: float) -> bool:
+	var p: Vector3 = level.title_cam(t)[0]
+	for d: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		if sk.ray(p, p + d * .7, 7): return true
+	return not sk.ray(level.title_cam(t - .4)[0], p, 7).is_empty()
 
 var swing := 0.0               ## seitliches Ausweichen, wenn hinter dem Skater eine Wand steht
 var swing_to := 0.0
@@ -133,7 +145,6 @@ func _coaster(dt: float) -> float:
 var pipe_c := Vector3.ZERO
 var pipe_z := 0.0              ## fester Kameraabstand auf der offenen Seite, wo hinten eine Wand steht (0 = Normalfall)
 var pipe := 0.0
-var pipe_on := true
 var pipe_eye := Vector3.ZERO
 var pipe_tgt := Vector3.ZERO
 func _pipe(dt: float) -> float:
@@ -142,7 +153,7 @@ func _pipe(dt: float) -> float:
 		var e: Vector3 = p - q[0]
 		if e.y > -.5 and e.y < q[2] and absf(e.x) < q[1].x and absf(e.z) < q[1].y: hp = true; hc = q[0]; pipe_z = q[3] if q.size() > 3 else 0.0
 	if not hp: hc = pipe_c
-	pipe_c = hc; var inside := pipe_on and hp and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
+	pipe_c = hc; var inside := Opt.pipe and hp and (sk.up.y < .97 or sk.st == Skater.S.VERT or absf(sk.vel.x) > absf(sk.vel.z) * 1.4) and sk.st != Skater.S.BAIL
 	if sk.st == Skater.S.BAIL and pipe > .5: inside = true; p = rig.rag_center()
 	pipe = clampf(pipe + (dt * 1.9 if inside else -dt * 1.6), 0, 1)
 	if pipe <= 0: pipe_eye = Vector3.ZERO; return 0.0

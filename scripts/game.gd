@@ -61,6 +61,7 @@ var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
 var busy := false
+var loading_id := ""
 
 func _attach(l: Level) -> void:
 	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sun_dir = l.sun_dir(); l.env_setup(env.environment)
@@ -73,10 +74,10 @@ func _lift_msg(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % 
 ## Anderes Level laden; im Browser wird das Paket erst jetzt geholt
 func set_world(id: String) -> void:
 	if busy or id == world: return
-	_save(); combo.reset(); combo_top = 0; busy = true; hud.loading("LÄDT …", 0.0)
+	_save(); combo.reset(); combo_top = 0; busy = true; loading_id = id; hud.loading("Lädt …", 0.0)
 	if PACKS.has(id) and not ResourceLoader.exists("res://assets/%s/level.glb" % id):
 		if not await _fetch(id + ".pck", PACKS[id]): hud.loading("", -1.0); hud.msg("Laden fehlgeschlagen"); busy = false; hud.show_title(); return
-	hud.loading("BAUT AUF …", 1.0)
+	hud.loading("Baut auf …", 1.0)
 	for i in 3: await get_tree().process_frame
 	var l: Level
 	if id == "park": l = Park.new()
@@ -86,7 +87,7 @@ func set_world(id: String) -> void:
 	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
 	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 1100.0 if id in ["hafen", "flug"] else 400.0
 	for i in 4: await get_tree().process_frame
-	hud.loading("", -1.0); busy = false; hud.show_title(); _save()
+	hud.loading("", -1.0); busy = false; loading_id = ""; hud.show_title(); _save()
 
 ## Im Browser lädt fetch() selbst: GitHub Pages komprimiert das Paket, damit kommt HTTPRequest nicht zurecht
 const FETCH := """(function(u){var p=window.d9pk={n:0,ok:0,b:null};fetch(u).then(async function(r){if(!r.ok)throw r.status;var rd=r.body.getReader(),c=[];for(;;){var x=await rd.read();if(x.done)break;c.push(x.value);p.n+=x.value.length}var b=new Uint8Array(p.n),o=0;c.forEach(function(q){b.set(q,o);o+=q.length});p.b=b;p.ok=1}).catch(function(e){console.log('Paket: '+e);p.ok=-1})})(new URL('%s',location.href).href)"""
@@ -94,7 +95,7 @@ func _fetch(file: String, bytes: float) -> bool:
 	if not OS.has_feature("web"): return ProjectSettings.load_resource_pack("res://docs/" + file, false)
 	JavaScriptBridge.eval(FETCH % ("%s?v=%s" % [file, ProjectSettings.get_setting("application/config/version", "1")]), true); var ok := 0
 	while ok == 0:
-		await get_tree().process_frame; ok = int(JavaScriptBridge.eval("window.d9pk.ok", true)); hud.loading("LÄDT …", clampf(float(JavaScriptBridge.eval("window.d9pk.n", true)) / bytes, 0, .99))
+		await get_tree().process_frame; ok = int(JavaScriptBridge.eval("window.d9pk.ok", true)); hud.loading("Lädt …", clampf(float(JavaScriptBridge.eval("window.d9pk.n", true)) / bytes, 0, .99))
 	if ok < 0: return false
 	var body: PackedByteArray = JavaScriptBridge.eval("window.d9pk.b", true); JavaScriptBridge.eval("window.d9pk=null", true)
 	if body.is_empty(): return false
@@ -364,8 +365,12 @@ func _quality(dt: float) -> void:
 	if q_from > 0.0:   # Wirkung der letzten Stufe prüfen
 		if fps < q_from * 1.08 and fps < 52: q_lvl -= 1; q_hold = 45.0; _apply_quality(v)
 		q_from = 0.0; return
+	if Opt.gfx != 0: return
 	q_bad = q_bad + 1 if fps < 52 else 0
 	if q_bad >= 2 and q_lvl < 4 and q_hold <= 0: q_bad = 0; q_from = fps; q_lvl += 1; _apply_quality(v)
+
+## Einstellung „Grafik“: automatisch, schön, schnell
+func apply_gfx() -> void: q_lvl = [0, 0, 3][Opt.gfx]; q_bad = 0; q_from = 0.0; q_hold = 0.0; _apply_quality(get_viewport())
 
 func _apply_quality(v: Viewport) -> void:
 	v.scaling_3d_scale = scale0 * [1.0, .82, .68, .56, .46][q_lvl]; v.msaa_3d = Viewport.MSAA_2X if q_lvl < 3 else Viewport.MSAA_DISABLED; env.environment.glow_enabled = q_lvl < 4

@@ -7,7 +7,7 @@ var on := false
 var ids := {}
 var stick_id := -1
 var stick := Vector2.ZERO
-const B := {jump = [Vector2(-108, -62), "OLLIE"], flip = [Vector2(-186, -128), "FLIP"], grab = [Vector2(-40, -138), "GRAB"], grind = [Vector2(-116, -206), "GRIND"], man = [Vector2(-202, -42), "MANUAL"]}
+const B := {jump = [Vector2(-112, -66), "OLLIE"], flip = [Vector2(-196, -138), "FLIP"], grab = [Vector2(-48, -150), "GRAB"], grind = [Vector2(-122, -224), "GRIND"], man = [Vector2(-212, -44), "MANUAL"]}
 
 func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; on = DisplayServer.is_touchscreen_available() and (OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile"))
 func _bp(k: String) -> Vector2: return size + (B[k][0] as Vector2)
@@ -20,7 +20,7 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			if p.distance_to(Vector2(size.x - 40, 44)) < 44: hud.game.pause(true); return
 			for k: String in B:
-				if p.distance_to(_bp(k)) < 48: ids[e.index] = k; _push(); return
+				if p.distance_to(_bp(k)) < 52: ids[e.index] = k; _push(); return
 			if p.x < size.x * .45: stick_id = e.index; _stick(p)
 		else:
 			ids.erase(e.index)
@@ -36,8 +36,11 @@ func _push() -> void:
 
 func _process(_d: float) -> void:
 	if visible: queue_redraw()
+const COL := {jump = Color(.36, .74, .32), flip = Color(.27, .52, .90), grab = Color(.86, .30, .26), grind = Color(.95, .72, .20), man = Color(.62, .42, .85)}
 func _draw() -> void:
-	var c := _sc(); draw_circle(c, 82, Color(0, 0, 0, .28)); draw_arc(c, 82, 0, TAU, 40, Color(1, 1, 1, .35), 2, true); draw_circle(c + stick * 48, 32, Color(1, 1, 1, .45))
+	var c := _sc(); draw_circle(c, 86, Color(Ui.INK, .42), true, -1, true); draw_arc(c, 86, 0, TAU, 48, Color(Ui.CREAM, .35), 2, true)
+	for a: float in [0.0, PI * .5, PI, -PI * .5]: Ui.arrow(self, c + Vector2.from_angle(a) * 66, 9, a, Color(Ui.CREAM, .55))
+	draw_circle(c + stick * 50, 34, Color(Ui.ORANGE, .85) if stick != Vector2.ZERO else Color(Ui.CREAM, .55), true, -1, true)
 	for k: String in B:
-		var p := _bp(k); var h: bool = k in ids.values(); draw_circle(p, 41, Color(1, .55, .16, .75) if h else Color(0, 0, 0, .36)); draw_arc(p, 41, 0, TAU, 32, Color(1, 1, 1, .5), 2, true); hud._txt(self, hud.fa, p + Vector2(0, 7), B[k][1], 18 if k != "man" else 16, Color(1, 1, 1, .95), 1)
-	var q := Vector2(size.x - 40, 44); draw_circle(q, 24, Color(0, 0, 0, .35)); draw_rect(Rect2(q + Vector2(-8, -9), Vector2(5, 18)), Color.WHITE); draw_rect(Rect2(q + Vector2(3, -9), Vector2(5, 18)), Color.WHITE)
+		var p := _bp(k); var h: bool = k in ids.values(); var r := 44.0 if not h else 40.0; draw_circle(p, r, Color(COL[k], .95 if h else .50), true, -1, true); draw_arc(p, r, 0, TAU, 40, Color(Ui.CREAM, .9 if h else .55), 2.5, true); Ui.txt(self, Ui.fa, p + Vector2(0, 7), B[k][1], 18 if k != "man" else 15, Color.WHITE, 1, 4)
+	var q := Vector2(size.x - 44, 46); draw_circle(q, 27, Color(Ui.INK, .6), true, -1, true); Ui.box(self, Rect2(q + Vector2(-10, -11), Vector2(7, 22)), Ui.CREAM, 0, 2); Ui.box(self, Rect2(q + Vector2(3, -11), Vector2(7, 22)), Ui.CREAM, 0, 2)

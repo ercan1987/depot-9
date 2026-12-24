@@ -74,7 +74,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	add_small(); _materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _water(); _tugs(); _race_setup(); _crane(); _gulls(); _beam()
+	add_small(); _materials(); _collision(); _borders(); _rails(); _horizon(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _water(); _tugs(); _race_setup(); _crane(); _gulls(); _beam()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top), 5.9])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -430,3 +430,28 @@ func sounds(live: bool) -> void:
 	var c: Vector3 = game.cam.global_position; var q := 1.0 if live or game.mode == "title" else 0.0; var t := tugs[0]; var sp: float = t.v.length()
 	Sfx.loop("schlepper", (.8 if rider >= 0 else clampf(1.0 - c.distance_to(t.p) / 14.0, 0, 1) * .35) * q, .8 + sp / 22.0); Sfx.loop("kran", clampf(k_v.length() / 5.0, 0, 1) * (.7 if k_on else 0.0) * q, .85 + k_v.length() * .03)
 	var wd := maxf(absf(c.y - WY) - 2.0, 0.0) + maxf(18.0 - c.z, 0.0) * (0.0 if c.x > 22.0 else 1.0); Sfx.loop("wellen", clampf(1.0 - wd / 16.0, 0, 1) * .5 * q * outside(c)); Sfx.loop("moewen", (.28 + .2 * clampf(c.y / 20.0, 0, 1)) * q * outside(c))
+
+## Hafenbecken statt offenes Meer: Kaimauer, Speicher und Kräne am Gegenufer, dahinter Wald und Hügel
+func _horizon() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 7; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var hz := Vector3(.62, .70, .78); var c0 := Vector3(0, 0, 6); var pal := [Color(.55, .26, .19), Color(.62, .34, .24), Color(.48, .24, .20), Color(.70, .62, .50), Color(.72, .74, .74), Color(.40, .46, .52)]; var bunt := [Color(.62, .16, .12, .5), Color(.12, .30, .55, .5), Color(.80, .45, .10, .5), Color(.14, .42, .32, .5), Color(.75, .75, .72, .5)]
+	var n := 120; var RX := 172.0; var RZ := 164.0
+	for i in n:   # Kaimauer und Uferstraße
+		var a := TAU * (i + .5) / n; var p := c0 + Vector3(cos(a) * (RX + 45), -5, sin(a) * (RZ + 45)); Umland.box(st, p, Vector3(90, 6.6, TAU * (RX + 90) / n + 2), -a, Color(.40, .39, .37, 0))
+	var a := 0.0
+	while a < TAU:
+		var w := r.randf_range(13, 32); var da := w / RX; var m := a + da * .5; var k := r.randf(); var ra := r.randf_range(14, 24)
+		var at := func(o: float) -> Vector3: return c0 + Vector3(cos(m) * (RX + o), 1.6, sin(m) * (RZ + o))
+		if k < .60:   # Speicherhäuser
+			var c: Color = pal[r.randi() % 6] * r.randf_range(.85, 1.1); c.a = 1.0; Umland.box(st, at.call(ra), Vector3(16, r.randf_range(9, 22), w), -m, c, 0.0 if r.randf() < .4 else r.randf_range(3, 6))
+			if r.randf() < .3: Umland.box(st, at.call(ra + 16), Vector3(4, r.randf_range(30, 46), 4), -m, Color(.55, .30, .24, 0))
+		elif k < .85:   # Containerstapel
+			for j in r.randi_range(3, 6): Umland.box(st, at.call(r.randf_range(8, 26)) + Vector3.UP * 2.6 * r.randi_range(0, 3), Vector3(2.5, 2.6, 12.2), -m + (0.0 if r.randf() < .7 else PI / 2), bunt[r.randi() % 5])
+			Umland.box(st, at.call(16), Vector3(2.5, 5.2, 12.2), -m, bunt[r.randi() % 5])
+		else:   # Containerbrücke
+			var kc := Color(.16, .33, .55, 0) if r.randf() < .6 else Color(.75, .30, .12, 0); var u := Vector3(-sin(m), 0, cos(m)); var o := Vector3(cos(m), 0, sin(m)); var q: Vector3 = at.call(8)
+			for s: float in [-8.0, 8.0]:
+				for v: float in [0.0, 14.0]: Umland.box(st, q + u * s + o * v, Vector3(1.3, 32, 1.3), -m, kc)
+				Umland.box(st, q + u * s + o * 2.0 + Vector3.UP * 32, Vector3(58, 1.9, 1.5), -m, kc)
+			Umland.box(st, q + o * 7.0 + Vector3.UP * 32, Vector3(3, 2, 17), -m, kc); Umland.box(st, q + o * 14.0 + Vector3.UP * 32, Vector3(1.4, 15, 1.4), -m, kc)
+		a += da + r.randf_range(.012, .05)
+	add_child(Umland.houses(st, hz, 0.0, 520.0, grime)); add_child(Umland.forest(c0, RX + 62, RZ + 62, 26, 190, Vector3(.85, .95, .85), hz, 430, .04, 4)); add_child(Umland.forest(c0 - Vector3.UP * 3.0, 460, 440, 70, 560, Vector3(.6, .75, .8), hz, 330, .08, 6))

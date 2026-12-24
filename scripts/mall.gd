@@ -76,7 +76,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	add_small(); _materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _belts(); _record(); _panes(); _pins(); _bots(); _carts(); _race_setup(); _panels(); _mill(); _mirrors()
+	add_small(); _materials(); _collision(); _borders(); _rails(); _horizon(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _belts(); _record(); _panes(); _pins(); _bots(); _carts(); _race_setup(); _panels(); _mill(); _mirrors()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top), 5.9])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -500,3 +500,20 @@ func sounds(live: bool) -> void:
 	var sp := ride_speed() if live and rider >= 0 else 0.0; Sfx.loop("wagen", clampf(sp / 10.0, 0, 1) * .85 if sp > .3 and not carts[rider].air else 0.0, .7 + sp / 24.0)
 	var ln := pow(clampf(1.0 - c.distance_to(Vector3(27.6, lift_y + 1.2, -14)) / 5.5, 0, 1), .7) * q; Sfx.loop("muzak", ln * .7)
 	if ln > .1: Sfx.duck = maxf(Sfx.duck, ln * 14.0)
+
+## Nachbarhäuser rings um das Einkaufszentrum: Blick vom Dach und aus den Fenstern endet in der Stadt
+func _horizon() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 21; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var x0 := -52.0; var x1 := 78.0; var z1 := 33.0; var pal := [Color(.42, .28, .40), Color(.30, .27, .42), Color(.50, .36, .38), Color(.25, .30, .42), Color(.38, .24, .34), Color(.46, .42, .50)]
+	for ring in 3:
+		var off: float = [24.0, 62.0, 108.0][ring]
+		for side in 4:
+			var along := x0 - off if side < 2 else -z1 - off; var end := x1 + off if side < 2 else z1 + off
+			while along < end:
+				var w := r.randf_range(15, 30); var d := r.randf_range(16, 24); var h: float = [r.randf_range(20, 41), r.randf_range(30, 62), r.randf_range(48, 100)][ring]
+				if r.randf() < .16: h *= 1.35
+				var q := off + d * .5 + r.randf_range(0, 7); var c: Color = pal[r.randi() % 6] * r.randf_range(.75, 1.2); c.a = 1.0; var p := Vector3(along + w * .5, -8, (z1 + q) * (1.0 if side == 0 else -1.0)) if side < 2 else Vector3(x1 + q if side == 2 else x0 - q, -8, along + w * .5)
+				Umland.box(st, p, Vector3(w, h + 8, d) if side < 2 else Vector3(d, h + 8, w), 0, c)
+				if r.randf() < .5: Umland.box(st, p + Vector3(r.randf_range(-3, 3), h + 8, r.randf_range(-3, 3)), Vector3(6, r.randf_range(2, 6), 5), 0, Color(c.r, c.g, c.b, 0))
+				along += w + r.randf_range(1.5, 9.0)
+	add_child(Umland.houses(st, Vector3(.20, .09, .24), 1.0, 330.0, grime))
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(900, 900); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(.035, .025, .06); pm.material = sm; g.mesh = pm; g.position = Vector3(0, -8.6, 0); add_child(g)
