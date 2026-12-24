@@ -273,6 +273,13 @@ func _ground(dt: float) -> void:
 			if w and w.normal.dot(up) < .45 and not (is_ramp(w) and w.normal.dot(fwd) > -.93 and w.normal.y > .1):
 				if _hit_crate(w): continue
 				_bump(w.normal, sp); return
+		for lat: float in [0.0, -.16, .16]:   # Tischkanten, Querstangen, Hauben: auf Hüfthöhe
+			var o := position + up * .86 + right() * lat; var w := ray(o, o + fwd * (sp * dt + .30))
+			if w and absf(w.normal.dot(up)) < .45 and not is_ramp(w) and not w.collider.has_meta("crate"): _bump(w.normal, sp); return
+		var fe := level.fence(position + step, vel, .17, 1.5) if up.y > .75 else Vector3.ZERO
+		if fe != Vector3.ZERO:
+			if inp.grind_held and manual == 0 and rail_cool <= 0: inp.grind_buf = .6; _ollie(.6); return
+			_bump(fe.normalized(), sp); return
 	var p1 := position + step
 	if gn.y < .45 and vel.y > 1.0:   # Rampenkante direkt vor einer Wand: abheben statt die Wand hochzurollen
 		var lp := _lip_near(.45)
@@ -401,6 +408,9 @@ func _air(dt: float) -> void:
 	up = up.slerp(Vector3.UP, 1.0 - exp(-dt * 4.0)).normalized(); fwd = (fwd - up * fwd.dot(up)).normalized()
 	if ghost > 0: ghost -= dt; position += vel * dt; return
 	if _try_grind(): return
+	if rail_cool <= 0:
+		var fe := level.fence(position + vel * dt, vel, .20, 1.05, .18)
+		if fe != Vector3.ZERO: var fn := fe.normalized(); vel -= fn * vel.dot(fn) * 1.15; position += fe * .5
 	var p1 := position + vel * dt; var h2 := Vector3(vel.x, 0, vel.z); var hv := h2.length()
 	if hv > .3:
 		var o := position + Vector3.UP * .5; var w := ray(o, o + h2 * dt + h2 / hv * .32)

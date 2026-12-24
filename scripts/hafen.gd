@@ -74,7 +74,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	_materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _water(); _tugs(); _race_setup(); _crane(); _gulls(); _beam()
+	add_small(); _materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _water(); _tugs(); _race_setup(); _crane(); _gulls(); _beam()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top), 5.9])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

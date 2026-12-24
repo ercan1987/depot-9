@@ -72,10 +72,11 @@ var grime: Texture2D
 var dyn_shader: Shader = preload("res://shaders/dyn.gdshader")
 
 func _ready() -> void:
-	load_data("res://assets/"); _materials(); _collision(); _borders(); _rails(); _gate(); _crates(); _boards(); _pickups(); _vents(); _lift(); _rays(); _glass()
+	load_data("res://assets/"); add_small(); _materials(); _collision(); _borders(); _rails(); _gate(); _crates(); _boards(); _pickups(); _vents(); _lift(); _rays(); _glass()
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func load_data(dir: String) -> void:
+	asset_dir = dir; more = JSON.parse_string(FileAccess.get_file_as_string(dir + "extra.json"))
 	data = JSON.parse_string(FileAccess.get_file_as_string(dir + "level.json")); pinfo = JSON.parse_string(FileAccess.get_file_as_string(dir + "probes.json")); probes = FileAccess.get_file_as_bytes(dir + "probes.bin").to_float32_array(); solid = FileAccess.get_file_as_bytes(dir + "collision.bin").to_float32_array(); grime = load("res://assets/tex/grime.png")
 var solid: PackedFloat32Array
 
@@ -216,13 +217,15 @@ func _meshes(n: Node) -> Array:
 	return n.find_children("*", "MeshInstance3D", true, false)
 
 func _collision() -> void:
-	var f := solid
-	for s: String in data.collision:
-		var r: Array = data.collision[s]; var fa := PackedVector3Array(); fa.resize(int(r[1]) * 3); var o := int(r[0]) * 9
+	_solids(solid, data.collision, "Solid_"); _solids(FileAccess.get_file_as_bytes(asset_dir + "extra.bin").to_float32_array(), more.extra, "Extra_")
+
+func _solids(f: PackedFloat32Array, parts: Dictionary, prefix: String) -> void:
+	for s: String in parts:
+		var r: Array = parts[s]; var fa := PackedVector3Array(); fa.resize(int(r[1]) * 3); var o := int(r[0]) * 9
 		for i in fa.size(): fa[i] = Vector3(f[o + i * 3], f[o + i * 3 + 1], f[o + i * 3 + 2])
 		# Jolt/Godot erwarten im Uhrzeigersinn -> Reihenfolge drehen
 		for i in range(0, fa.size(), 3): var t := fa[i + 1]; fa[i + 1] = fa[i + 2]; fa[i + 2] = t
-		var b := StaticBody3D.new(); b.name = "Solid_" + s; b.set_meta("surf", s); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(fa); cs.shape = sh; b.add_child(cs); add_child(b)
+		var b := StaticBody3D.new(); b.name = prefix + s; b.set_meta("surf", s); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(fa); cs.shape = sh; b.add_child(cs); add_child(b)
 		if s == "glass": b.collision_layer = 2   # Glas und unsichtbare Grenzen halten kein Licht auf
 
 func _borders() -> void:
@@ -242,6 +245,78 @@ func _rails() -> void:
 		if r.out is String:
 			var cc: Array = r.get("c", [50, -7]); var c := Vector3(cc[0], 0, cc[1]); var q := R.at(0); R.pool_sign = 1.0 if R.inward(0).dot(c - q) > 0 else -1.0
 		rails.append(R)
+		if not R.lip and R.kind != "ledge": _fence_add(R)
+
+# ================================================================ Geländer und Stangen sind Hindernisse
+var _fence: Dictionary = {}                 ## Raster 3 m -> Nummern der Abschnitte
+var _fa: PackedVector3Array
+var _fb: PackedVector3Array
+func _fence_add(R: Rail) -> void:
+	for i in R.cum.size() - 1:
+		var a := R.pts[i]; var b := R.pts[(i + 1) % R.pts.size()]; var k := _fa.size(); _fa.append(a); _fb.append(b); var last := Vector2i(9999, 9999)
+		for x in range(floori((minf(a.x, b.x) - .4) / 3.0), floori((maxf(a.x, b.x) + .4) / 3.0) + 1):
+			for z in range(floori((minf(a.z, b.z) - .4) / 3.0), floori((maxf(a.z, b.z) + .4) / 3.0) + 1):
+				last = Vector2i(x, z)
+				if not _fence.has(last): _fence[last] = PackedInt32Array()
+				_fence[last].append(k)
+
+## Stange im Weg? Liefert die Richtung von ihr weg (Länge = Eindringtiefe), sonst Null. lo/hi = Höhe über den Füßen
+func fence(p: Vector3, v: Vector3, lo: float, hi: float, r := .20) -> Vector3:
+	var c := Vector2i(floori(p.x / 3.0), floori(p.z / 3.0)); var best := Vector3.ZERO
+	if not _fence.has(c): return best
+	for k: int in _fence[c]:
+		var a := _fa[k]; var ab := _fb[k] - a; var l2 := ab.x * ab.x + ab.z * ab.z
+		if l2 < 1e-6: continue
+		var q := a + ab * clampf(((p.x - a.x) * ab.x + (p.z - a.z) * ab.z) / l2, 0, 1); var h := q.y - p.y
+		if h < lo or h > hi: continue
+		var d := Vector3(p.x - q.x, 0, p.z - q.z); var e := d.length()
+		if e > r: continue
+		var n := d / e if e > .01 else Vector3(ab.z, 0, -ab.x).normalized() * -signf(ab.z * v.x - ab.x * v.z + 1e-6)
+		if n.dot(v) < 0 and r - e + .001 > best.length(): best = n * (r - e + .001)
+	return best
+
+# ================================================================ Kleinkram zum Umfahren (Mülleimer, Reifen, Kartons, Stühle …)
+var asset_dir := ""
+var more: Dictionary
+var small: Array[Dictionary] = []
+func add_small() -> void:
+	if not ResourceLoader.exists(asset_dir + "klein.glb"): return
+	var s: Node3D = (load(asset_dir + "klein.glb") as PackedScene).instantiate(); s.name = "Klein"; $Props.add_child(s); var i := 0
+	for q: Array in more.klein:
+		var n: MeshInstance3D = s.get_node("k%d" % i); n.visibility_range_end = 46.0; n.visibility_range_end_margin = 4.0; i += 1
+		small.append({n = n, t = q[0], home = Vector3(q[1], q[2], q[3]), r = float(q[4]), h = float(q[5]), st = 0, v = Vector3.ZERO, w = Vector3.ZERO, age = 0.0})
+
+## Wer schiebt? [Ort, Geschwindigkeit, Radius] – Fahrzeuge überschreiben das
+func pusher() -> Array: return [sk.position, sk.vel, .34]
+
+func _small_step(dt: float) -> void:
+	if small.is_empty(): return
+	var q := pusher(); var b: Vector3 = q[0]; var v: Vector3 = q[1]; var sp := v.length(); var r: float = q[2]; var push := sp > 1.2 and sk.st != Skater.S.BAIL and sk.ghost <= 0
+	for p in small:
+		var n: Node3D = p.n
+		if push and p.age <= 0.0:
+			var d := n.position - b
+			if d.y > -p.h - .1 and d.y < p.h + 1.35 and Vector2(d.x, d.z).length() < p.r + r and d.x * v.x + d.z * v.z > -.05:
+				var side := Vector3(d.x, 0, d.z).normalized() * 1.3; p.st = 1; p.age = .35; p.v = Vector3(v.x, 0, v.z) * randf_range(.85, 1.15) + side + Vector3.UP * (randf_range(1.6, 2.6) + sp * .14); p.w = Vector3(v.z, randf_range(-3, 3), -v.x) * randf_range(.7, 1.3) / maxf(p.h + p.r, .3) * .6
+				Sfx.play("can" if p.t in ["trash", "kanister", "spray"] else "bump", -7 if p.t != "trash" else -2, randf_range(.7, 1.05) if p.t != "spray" else 1.4)
+				if r < .5: sk.vel *= .95
+		p.age -= dt
+		if p.st != 1: continue
+		p.v.y -= 14.0 * dt; var low := minf(p.r, p.h); var step: Vector3 = p.v * dt; var h := sk.ray(n.position, n.position + step + step.normalized() * low * .9, 5)
+		if h: p.v = p.v.bounce(h.normal) * Vector3(.55, .55, .55); step = Vector3.ZERO
+		n.position += step; var g := sk.ray(n.position, n.position + Vector3.DOWN * (low + .02), 5); var flat := false
+		if g and p.v.y <= 0.0:
+			# liegend: nächste Körperachse nach oben drehen, damit nichts schief stehen bleibt
+			var u := n.basis.inverse() * Vector3.UP; var ax := 0 if absf(u.x) > maxf(absf(u.y), absf(u.z)) else (1 if absf(u.y) > absf(u.z) else 2); var a: Vector3 = n.basis[ax] * signf(u[ax]); var cr := a.cross(g.normal); var rest: float = p.h if ax == 1 else (p.r if p.t in ["trash", "tyre"] else p.r * .8)
+			n.position.y = lerpf(n.position.y, maxf(g.position.y + low, n.position.y), .5); n.position.y = lerpf(n.position.y, g.position.y + rest, minf(dt * 14.0, 1.0)); p.v.y = maxf(-p.v.y * .32, 0.0) if p.v.y < -1.2 else 0.0; var f := exp(-dt * 3.2); p.v.x *= f; p.v.z *= f; p.w *= exp(-dt * 7.0)
+			if cr.length() > .01: n.basis = Basis(cr.normalized(), cr.length() * minf(dt * 9.0, 1.0)) * n.basis
+			flat = cr.length() < .06
+		if p.w.length() > .05: n.basis = (Basis(p.w.normalized(), p.w.length() * dt) * n.basis).orthonormalized()
+		if flat and p.v.length() < .15: p.st = 2
+		if n.position.y < p.home.y - 45.0 or p.age < -9.0: p.st = 2
+
+func small_reset() -> void:
+	for p in small: p.st = 0; p.age = 0.0; p.n.transform = Transform3D(Basis.IDENTITY, p.home)
 
 func dyn_material(tex: Texture2D, rough := 0.8) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = dyn_shader; m.set_shader_parameter("albedo_tex", tex); m.set_shader_parameter("rough", rough); return m
@@ -288,7 +363,7 @@ func open_gate() -> bool:
 	gate_open = true; Sfx.play("gate"); return true
 
 func reset() -> void:
-	reset_extra(); RenderingServer.global_shader_parameter_set("gate_glow", 0.0)
+	small_reset(); reset_extra(); RenderingServer.global_shader_parameter_set("gate_glow", 0.0)
 	for c in crates:
 		if c.broken: c.broken = false; c.node.visible = true; add_child(c.body)
 	for p in pickups: p.taken = false; p.back = 0.0; p.k = 0.0; p.node.scale = Vector3.ONE; p.node.position = p.pos; p.node.visible = true
@@ -449,7 +524,9 @@ func _lift_pose() -> void:
 func on_lift(p: Vector3) -> bool: return not stops.is_empty() and absf(p.x - data.lift.x) < data.lift.w * .5 and absf(p.z - data.lift.z) < data.lift.d * .5 and absf(p.y - lift_y) < .45
 
 func _physics_process(dt: float) -> void:
-	if sk == null or stops.is_empty(): return
+	if sk == null: return
+	_small_step(dt)
+	if stops.is_empty(): return
 	lift_rider = on_lift(sk.position) and sk.st == Skater.S.GROUND; var tgt: float = stops[lift_i]
 	if lift_busy:
 		var d := tgt - lift_y; var sp := clampf(absf(d) * 3.2, .5, 4.6) * clampf(lift_t * 2.5 + .1, 0, 1); lift_t += dt; lift_y += signf(d) * minf(absf(d), sp * dt); _lift_pose()

@@ -3,7 +3,7 @@ extends Node
 const T := {
 	"Halle zum Vorfeld": [[-30, 0, -26], [0, 0, 1], 6, 5, "feld"], "Rampe Gates": [[-30, 0, -36.1], [1, 0, 0], 9, 5, "halle", "hoch6"], "Gates zum Dach": [[4.2, 6, -23], [0, 0, -1], 9, 4, "halle", "hoch11"], "Dachrampe": [[.8, 11, -36], [0, 0, 1], 7, 6, "dach"], "Rutsche Keller": [[-12.5, 0, -36], [0, 0, 1], 6, 5, "keller"], "Rampe Keller": [[33, 0, -10], [-1, 0, 0], 7, 6, "keller"], "Keller hinaus": [[6, -8, -10], [1, 0, 0], 11, 6, "feld"], "Steigband": [[-3, -8, -10.6], [0, 0, -1], 5, 8, "halle"], "Kofferkatapult": [[-35.3, -8, -14.4], [0, 0, 1], 4, 5, "feld"],
 	"Dachwelle runter": [[-42, 16, -24], [0, 0, 1], 5, 6, "feld"], "Dachwelle hoch": [[-42, 0, 7], [0, 0, -1], 13, 7, "dach", "crouch"], "Karussell": [[-26, 0, -22], [0, 0, -1], 6, 5, "halle", "disc"], "Rollsteig": [[-48, 6, -41.2], [1, 0, 0], 4, 7, "halle"], "Brücke zum Jumbo": [[-2, 6, -22], [0, 0, 1], 7, 7, "jumbo"], "Treppe Jumbo": [[8, 0, 33], [0, 0, -1], 9, 6, "jumbo"], "Notrutsche": [[-30, 4.5, 15.6], [0, 0, -1], 5, 5, "feld"], "Tragfläche": [[-12, 4.5, 16], [0, 0, 1], 6, 6, "jumbo"], "Triebwerksbö": [[-15, 4.6, 20], [0, 0, 1], 5, 5, "jumbo", "hoch9"],
-	"Aufzug Tower": [[24.95, 0, -31], [0, 0, -1], 3, 26, "tower", "lift"], "Towersprung": [[13, 26, -36], [-1, 0, 0], 8, 7, "dach", "crouch"], "Radarböe": [[14.2, 26, -30], [1, 0, 0], 3, 4, "tower", "hoch29"], "Schirm Tower": [[17, 26, -30.5], [0, 0, 1], 7, 16, "feld", "schirm"], "Punktlandung": [[14, 34, -34], [-1, 0, 0], 8, 25, "dach", "heli"], "Windhose": [[24, 0, -46], [1, 0, 0], 4, 5, "dach"], "Druckluft": [[51, 0, -26], [1, 0, 0], 4, 4, "feld", "hoch4"], "Hangar durch": [[44, 0, -20], [0, 0, -1], 7, 5, "feld"], "Strahlschub": [[-20, 0, 21], [0, 0, 1], 5, 5, "feld", "schub"], "Schleuse": [[-10, 0, -32.4], [1, 0, 0], 6, 3, "halle", "piep"],
+	"Aufzug Tower": [[24.95, 0, -31], [0, 0, -1], 3, 26, "tower", "lift"], "Towersprung": [[13.2, 26, -36], [-1, 0, 0], 4, 7, "dach", "ueber12.05"], "Radarböe": [[14.2, 26, -30], [1, 0, 0], 3, 4, "tower", "hoch29"], "Schirm Tower": [[17, 26, -31.2], [0, 0, 1], 3, 16, "feld", "schirm"], "Punktlandung": [[14, 34, -34], [-1, 0, 0], 8, 25, "dach", "heli"], "Windhose": [[24, 0, -46], [1, 0, 0], 4, 5, "dach"], "Druckluft": [[51, 0, -26], [1, 0, 0], 4, 4, "feld", "hoch4"], "Hangar durch": [[44, 0, -20], [0, 0, -1], 7, 5, "feld"], "Strahlschub": [[-20, 0, 21], [0, 0, 1], 5, 5, "feld", "schub"], "Schleuse": [[-10, 0, -32.4], [1, 0, 0], 6, 3, "halle", "piep"],
 	"Oberlicht quer": [[-32, 16, -46], [0, 0, 1], 12, 3, "dach", "kante-35"], "Teichsprung": [[29, 0, 25], [1, 0, 0], 12, 3, "feld", "kantex37.2"], "Pyramide": [[20, 0, 7], [1, 0, 0], 12, 4, "feld"], "Werkstatt": [[38.7, 0, -18.6], [0, 0, -1], 9, 3, "feld"], "Teich": [[36, 0, 25], [1, 0, 0], 7, 7, "feld"], "Kofferbahn": [[-26, -8, -34.6], [1, 0, -.4], 4, 110, "keller", "bahn"], "Gepäckzug": [[2, 0, 33.6], [0, 0, 1], 4, 110, "feld", "zug"], "Flugzeug": [[50, 0, 48.6], [0, 0, 1], 4, 110, "feld", "race"], "Schleudersitz": [[50, 0, 48.6], [0, 0, 1], 4, 40, "feld", "raus"]}
 func _ready() -> void:
 	seed(2); var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m); await get_tree().process_frame; await get_tree().process_frame; await m.set_world("flug"); m.start(true); var sk: Skater = m.sk; var lv: Flug = m.level; var a := OS.get_cmdline_user_args(); var bad := 0
@@ -11,9 +11,10 @@ func _ready() -> void:
 		if a and not k in a: continue
 		var q: Array = T[k]; var opt: String = q[5] if q.size() > 5 else ""; lv.reset(); lv.race_best = 0.0; m.extra.clear(); sk.boost.clear(); m.combo.reset(); m.got.clear(); m.gap_n.clear(); var p := Vector3(q[0][0], q[0][1] + .03, q[0][2]); var d := Vector3(q[1][0], 0, q[1][2]).normalized()
 		for v in lv.vents: v.cool = 0
-		sk.spawn(p, d); sk.vel = d * float(q[2]); m.inp.bot = {x = 1, jump = opt == "crouch"}; var t := 0.0; var bails := 0; var last := -1; var seen := {}; var ex := ""; var top := p.y; var low := p.y; var gi := 0; var flag := false; var mv := 0.0; var crash := 0
+		sk.spawn(p, d); sk.vel = d * float(q[2]); m.inp.bot = {x = 1, jump = opt == "crouch" or opt.begins_with("ueber")}; var t := 0.0; var bails := 0; var last := -1; var seen := {}; var ex := ""; var top := p.y; var low := p.y; var gi := 0; var flag := false; var mv := 0.0; var crash := 0
 		while t < q[3]:
 			await get_tree().physics_frame; t += 1.0 / 120; seen[lv.floor_of(sk.position)] = true; top = maxf(top, sk.position.y); low = minf(low, sk.position.y); mv = maxf(mv, sk.vel.length())
+			if opt.begins_with("ueber") and sk.position.x < float(opt.substr(5)): m.inp.bot = {x = 1}
 			match opt:
 				"race", "raus":
 					if lv.ride == "flug":
@@ -30,9 +31,13 @@ func _ready() -> void:
 						var b := {}; var bd := 1e9
 						for c in lv.cases:
 							if c.on >= 0: continue
-							var e2: Vector3 = c.home - lv.tug.p; var w: float = e2.length() + absf(angle_difference(lv.tug.a, atan2(e2.x, e2.z))) * 7.0
+							var e2: Vector3 = c.home - lv.tug.p; var w: float = e2.length() + absf(angle_difference(lv.tug.a, atan2(e2.x, e2.z))) * 7.0 + (60.0 if c.get("mal", 0) < 0 else 0.0)
+							if c.get("mal", 0) < 0: c.mal += 1
 							if w < bd: bd = w; b = c
 						if b: var to: Vector3 = b.home - lv.tug.p; var e := angle_difference(lv.tug.a, atan2(to.x, to.z)); m.inp.bot = {x = 1, dir = Vector2(clampf(-e * 2.4, -1, 1), -1.0 if absf(e) < .4 else 0.0)}
+						if b: b["mal"] = b.get("mal", 0) + 1   # Ziel nach 4 s aufgeben und ein anderes nehmen
+						if b and b.mal > 480 and b.mal < 640: m.inp.bot = {x = 1, dir = Vector2(.9, 1)}
+						if b and b.mal > 640: b["mal"] = -600
 						ex = "%d Koffer nach %.1f s bei %s" % [lv.carts.size(), lv.bag_t, lv.tug.p.snappedf(.1)]
 						if m.got.has("koffer"): ex = "geschafft nach %.1f s seit Start" % t; break
 					elif t > 5: ex = "nicht an Bord %s" % sk.position; break
@@ -40,6 +45,7 @@ func _ready() -> void:
 					if lv.ride == "bahn": flag = true; m.inp.bot = {x = 1, grab = true}; ex = "td %.0f v %.1f" % [lv.td, lv.tv]
 					elif flag: ex = "ausgestiegen bei %s" % sk.position.snappedf(.1); break
 				"schirm", "heli":
+					if opt == "schirm" and sk.st == Skater.S.GROUND and not flag: m.inp.bot = {x = 1, jump = sk.position.z < -30.1}
 					if sk.st == Skater.S.AIR and not lv.chute_on and sk.vel.y < 0: m.inp.bot = {x = 1, jump = int(t * 20) % 2 == 0}
 					elif lv.chute_on:
 						flag = true; m.inp.bot = {x = 1}

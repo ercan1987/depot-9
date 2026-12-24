@@ -76,7 +76,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	_materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _belts(); _record(); _panes(); _pins(); _bots(); _carts(); _race_setup(); _panels(); _mill(); _mirrors()
+	add_small(); _materials(); _collision(); _borders(); _rails(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); _belts(); _record(); _panes(); _pins(); _bots(); _carts(); _race_setup(); _panels(); _mill(); _mirrors()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top), 5.9])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -114,7 +114,8 @@ func _materials() -> void:
 			mi.set_surface_override_material(i, memo[key])
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(P + "props.json")); var psh: Shader = load("res://shaders/prop.gdshader"); var ksh: Shader = load("res://shaders/karte.gdshader")
 	for mi: MeshInstance3D in _meshes($Props):
-		var z := String(mi.name).trim_prefix("Props"); zones.get_or_add("P" + z if z in PY else "KARTEN", []).append(mi)
+		var z := String(mi.name).trim_prefix("Props")
+		if not z.begins_with("k"): zones.get_or_add("P" + z if z in PY else "KARTEN", []).append(mi)
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
 			if not memo.has(n):
@@ -332,6 +333,7 @@ func _face(c: Dictionary) -> Vector3: return Vector3(sin(c.a), 0, cos(c.a))
 func _cart_pose(c: Dictionary) -> void:
 	var u: Vector3 = c.up; var f := _face(c); f = (f - u * f.dot(u)).normalized(); c.n.transform = Transform3D(Basis(f.cross(u), u, -f) * Basis(Vector3.BACK, c.tilt), c.p)
 func seat() -> Transform3D: var t: Transform3D = carts[rider].n.transform if rider >= 0 else Transform3D.IDENTITY; return Transform3D(t.basis.orthonormalized(), t * Vector3(0, .44, .10))
+func pusher() -> Array: return [carts[rider].p, carts[rider].v, .72] if rider >= 0 else super.pusher()
 func ride_speed() -> float: return carts[rider].v.length() if rider >= 0 else 0.0
 func leave_ride() -> void:
 	if rider >= 0: carts[rider].idle = 0.0

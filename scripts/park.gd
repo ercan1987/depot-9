@@ -66,7 +66,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); data.cash.append_array(data.ridecash); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	_materials(); _collision(); _borders(); _rails(); track = Track.new(); track.setup(data.track); _coaster_rail()
+	add_small(); _materials(); _collision(); _borders(); _rails(); track = Track.new(); track.setup(data.track); _coaster_rail()
 	_items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _wheel(); _carousel(); _ship(); _train(); _bumpers(); _ghosts()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top)])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])

@@ -87,7 +87,7 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	_materials(); _collision(); _borders(); _rails(); track = Track.new(); track.setup(data.track); _coaster_rail(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); lift_parts[-1].visible = false; lift_parts[-2].visible = false
+	add_small(); _materials(); _collision(); _borders(); _rails(); track = Track.new(); track.setup(data.track); _coaster_rail(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); lift_parts[-1].visible = false; lift_parts[-2].visible = false
 	_panels(); _field(); _lights(); _belts(); _carousel(); _train(); _plane(); _rings(); _tug(); _pylons(); _dynamics(); _tafel()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top)])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
@@ -656,9 +656,13 @@ func _physics_process(dt: float) -> void:
 	if sk == null: return
 	var b := sk.position; var v := sk.vel; var r := .62; var out := off_field(b); _blast(dt); _detect(dt)
 	for w in walls: w.collision_layer = 0 if out else 2   # wer mit dem Schirm von draußen kommt, darf herein
-	if ride == "zug": b = tug.p; v = tug.v; r = 1.25
-	elif ride == "flug": b = pl.p; v = _face(pl.a) * pl.v; r = 1.6
+	if ride != "": var q := pusher(); b = q[0]; v = q[1]; r = q[2]
 	_knock(dt, b, v, r)
+
+func pusher() -> Array:
+	if ride == "zug": return [tug.p, tug.v, 1.25]
+	if ride == "flug": return [pl.p, _face(pl.a) * pl.v, 1.6]
+	return super.pusher()
 
 func _process(dt: float) -> void:
 	super._process(dt); var cam3 := get_viewport().get_camera_3d(); var cp := cam3.global_position if cam3 else Vector3.ZERO; var t := Time.get_ticks_msec() * .001; _roll(dt, cp)

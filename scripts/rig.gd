@@ -383,7 +383,18 @@ func start_ragdoll(v0: Vector3) -> void:
 			_: w = v0 * lerpf(.8, 1.0, h) + side * lerpf(-1.0, 2.4, h) + Vector3.UP * lerpf(1.2, .4, h)
 		w += Vector3(randf_range(-.3, .3), randf_range(-.2, .3), randf_range(-.3, .3)); rag.append({p = q, o = q - w / 120.0, r = .12 if i in [0, 1] else (.115 if i == 2 else .055), c = false})
 	for c: Array in RB: rag_c.append([c[0], c[1], rag[c[0]].p.distance_to(rag[c[1]].p)])
+	rag_safe = sk.position + sk.up * .35 + Vector3.UP * .15 - f_dir * .1; _inside()
 	global_transform = Transform3D.IDENTITY
+
+var rag_safe := Vector3.ZERO     ## letzter Punkt der Hüfte, der sicher im Raum lag
+## Kein Körperteil darf hinter eine Wand geraten: von der Hüfte aus muss jedes sichtbar sein
+func _inside() -> void:
+	for i in rag.size():
+		var a: Vector3 = rag_safe if i == 0 else rag[0].p; var q: Dictionary = rag[i]; var d: Vector3 = q.p - a; var l := d.length()
+		if l < .02: continue
+		var h := sk.ray(a, q.p + d / l * .03)
+		if h: var n: Vector3 = h.position + h.normal * (q.r if i else .16); var v: Vector3 = q.p - q.o; v -= h.normal * minf(v.dot(h.normal), 0.0) * 1.2; q.p = n; q.o = n - v
+	rag_safe = rag[0].p
 
 func stop_ragdoll() -> void:
 	var was := fph; rag_on = false; fph = F.NONE; caught = true; lvel = sk.vel; getup = .55
@@ -456,7 +467,8 @@ func _rag_phys(dt: float) -> void:
 			var hn: Vector3 = h.normal; var hs := -dv.dot(hn) / dt; n = q.p; q.o = n - (dv - hn * dv.dot(hn) * 1.35) * .8
 			if hs > 3.0 and thud_t < 0: _thud(n, hs)
 		q.p = n
-	_solve(7)
+	_solve(7); _inside()
+	if rag[0].p.y < sk.safe_p.y - 3.0 and sk.ray(rag[0].p + Vector3.UP * .3, rag[0].p + Vector3.DOWN * 45.0).is_empty(): _finish(sk.safe_p)
 
 func _thud(at: Vector3, sp: float) -> void:
 	thud_t = .13; Sfx.play("thud", clampf(-13.0 + sp * 1.9, -12, 2), randf_range(.88, 1.12)); sk.event.emit("thud", [at, sp])
@@ -500,6 +512,7 @@ func _run_phys(dt: float) -> void:
 	var hv := Vector3(run_v.x, 0, run_v.z); var w := sk.ray(run_p + Vector3.UP * .5, run_p + Vector3.UP * .5 + hv * dt + hv.normalized() * .35)
 	if w and absf(w.normal.y) < .4: run_v -= w.normal * run_v.dot(w.normal) * 1.3; np = run_p
 	if on: hv = hv.move_toward(Vector3.ZERO, dt * 6.2); run_v.x = hv.x; run_v.z = hv.z
+	if on == false and run_p.y < sk.safe_p.y - 3.0 and sk.ray(np + Vector3.UP * .4, np + Vector3.DOWN * 45.0).is_empty(): _finish(sk.safe_p); return
 	run_p = np; var old := run_ph; run_ph += dt * lerpf(1.7, 3.1, clampf(hv.length() / 6.0, 0, 1))
 	if on and int(run_ph * 2.0) != int(old * 2.0): Sfx.play("step", -9 + hv.length(), randf_range(.9, 1.1))
 	if ft > 3.0 or run_p.y < sk.safe_p.y - 9.0: _finish(sk.safe_p if not on else run_p)
