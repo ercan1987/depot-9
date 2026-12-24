@@ -31,7 +31,7 @@ func goals() -> Array[Dictionary]:
 		{id = "letters", text = "O-R-B-I-T-A-L: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 7 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 25.000er-Combo"}, {id = "combo2", text = "Lande eine 100.000er-Combo"},
 		{id = "race", text = "Shuttle: Ringflug unter %d s" % int(RACE_GOAL)}, {id = "arm", text = "Greifarm: %d Satelliten in %d s bergen" % [ARM_GOAL, int(ARM_TIME)]}, {id = "bahn", text = "Rohrpost: 9 Energiezellen in einer Fahrt"}, {id = "runde", text = "Wohnring: volle Runde unter %d s" % int(ROUND_GOAL)},
 		{id = "fx", text = "Löse alle 6 Stationsereignisse aus"}, {id = "pappen", text = "Fahr 12 Putzroboter um"}, {id = "kristalle", text = "Finde alle 8 Datenkristalle", kind = "kristall"}, {id = "glibber", text = "Finde alle 6 Goldglibber", kind = "glibber"},
-		{id = "tuben", text = "Finde alle 18 Astrotuben", kind = "tube"}, {id = "secrets", text = "Entdecke alle 10 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 30 Gaps", kind = "gap"}]
+		{id = "tuben", text = "Finde alle 18 Astrotuben", kind = "tube"}, {id = "secrets", text = "Entdecke alle 10 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 27 Gaps", kind = "gap"}]
 func gap_goals() -> Dictionary: return {}
 func sun_dir() -> Vector3: return Vector3(-.62, .545, .565).normalized()
 

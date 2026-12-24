@@ -55,8 +55,8 @@ func _ready() -> void:
 	_shadow_map(); _load(); _attach(level); hud.show_title()
 
 # ================================================================ Level wechseln
-const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase"}
-const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6}   ## eigene Pakete: Größe für den Ladebalken
+const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase", raum = "Raumstation Schraube locker"}
+const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6, raum = 40.0e6}   ## eigene Pakete: Größe für den Ladebalken
 var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found

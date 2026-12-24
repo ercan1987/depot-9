@@ -2,7 +2,7 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit sieben Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit acht Leveln (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
@@ -10,6 +10,7 @@
 5. **Flughafen Bodennebel International** am Abend auf sechs Ebenen: Gepäckkeller, Vorfeld mit Startbahn, Abflughalle mit Gates, begehbarer Jumbo, Dächer und Tower. Ein Propellerflugzeug mit Fallschirm und ein Gepäckzug lassen sich selbst fahren, das lange Gepäckband trägt Skater vom Check-in durch den Keller bis aufs Karussell. Der Betrieb ist stillgelegt und ringsum eingezäunt; nur auf der Piste wird noch gestartet und gelandet.
 6. **Filmstudio Nebelglanz** zur blauen Stunde auf sechs Ebenen: Requisitenfundus, Studiogelände mit Westernstadt und Stuntplatz, zwei Filmhallen, Beleuchtergalerien, Dächer und Wasserturm. In Halle 1 herrscht Mondschwerkraft, in Halle 2 sitzt der Riesenfrosch Quakor. Stuntauto, Kamerakran und Studio-Express lassen sich selbst fahren, sechs Zünder lösen Spezialeffekte aus.
 7. **Skigebiet Frostnase** bei Polarlicht auf sechs Ebenen: Eishöhle, Weihnachtsdorf, Funpark, Nasenalm, Gletscher und Gipfel, 63 m Höhenunterschied am Stück. Hier wird Snowboard gefahren: Torlauf, Superpipe, Big Air, Skiflugschanze, Waldabfahrt. Zweierbob, Sessellift, Schneemobil und Pistenraupe lassen sich selbst fahren, sechs Zünder lösen unter anderem eine Lawine aus.
+8. **Raumstation „Schraube locker“** in der Erdumlaufbahn auf sieben Ebenen: Maschinendeck, Hauptdeck mit Reaktorkern, Galerien, Gewächskuppel, Außenhaut, Dockturm und ein Wohnring, in dem man rundherum im Kreis fährt. Draußen gelten 40 % Schwerkraft, innen schalten Taster sie um. Shuttle, Greifarm, Rohrpost und Jetpack lassen sich selbst fahren.
 
 **Regel für Rampen, seit Version 8 in allen Leveln:** Über jeder senkrechten Kante sind mindestens 4,3 m frei, davor ist Platz für Anlauf und dahinter eine Landefläche. `tests/rampen` fährt jede Kante nach und zählt Deckenstöße. Seit Version 13 passt sich der Absprung außerdem der Deckenhöhe an.
 
@@ -40,6 +41,9 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `assets/studio/` | Alle Daten des Filmstudios, eigenes Paket (`docs/studio.pck`) |
 | `scripts/ski.gd` | Skigebiet: Bob, Sessellift, Schneemobil und Bergrennen, Pistenraupe, Torlauf, Skiflug, Lawine, Yeti, sechs Zünder |
 | `scripts/ski_welt.gd` | Skigebiet, Optik: Schnee, Bergkulisse, Polarlicht, Schneefall, Pulverschnee und Spuren |
+| `scripts/raum.gd` | Raumstation: Shuttle und Ringflug, Greifarm, Rohrpost, Zentrifuge, Schwerkrafttaster, Kernimpuls, Schleuse, Meteoriten, Jetpack, Glashelm, Wohnring |
+| `shaders/vorhang.gdshader`, `feld`, `helm` | Energievorhang der Tore, Schutzfeld am Rand der Außenhaut, Glashelm |
+| `assets/raum/` | Alle Daten der Raumstation, eigenes Paket (`docs/raum.pck`) |
 | `shaders/schnee.gdshader`, `kulisse`, `aurora`, `tanne` | Schneedecke mit Glitzern, Berge am Horizont, Polarlicht, Nadelbäume |
 | `assets/ski/` | Alle Daten des Skigebiets, eigenes Paket (`docs/ski.pck`) |
 | `shaders/wasser.gdshader` | Hafenwasser mit Wellen, Schaum und Spiegelung |
@@ -133,6 +137,17 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Schneller als das Wasser**: Mit genug Tempo trägt der Teich, sonst nicht.
 - Schneekugeln, Goldyetis, Lebkuchen, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
+## Raumstation
+- **Wohnring**: Durch die Tore im Norden und Süden des Hauptdecks geht es in den Ring. Er ist ein Rad, das man von innen befährt: immer geradeaus fahren und man kommt am Start wieder an. Eine volle Runde unter 13 Sekunden ist ein Ziel. Technisch ist der Ring flach gebaut; Grafik und Kamera biegen ihn, an der Naht wird der Skater unbemerkt versetzt.
+- **Schwerkraft**: Auf der Außenhaut gelten 40 %. Lila Taster schalten die ganze Station für 30 Sekunden auf 40 oder 14 %.
+- **Shuttle**: steht im Hangar, einfach hineinrollen. Hoch/runter steigt und sinkt, links/rechts lenkt, L gibt Schub, die Leertaste springt ab. Der Ringflug führt durch 14 Ringe rund um die Station, Ziel unter 32 Sekunden.
+- **Greifarm**: auf dem Hangardach an der Säule einsteigen, Satelliten greifen und in die Ladewiege bringen.
+- **Rohrpost**: durch die Glasröhre über die Dächer. Links/rechts läuft man an der Röhrenwand herum, die Leertaste wechselt auf die Gegenseite, neun Energiezellen in einer Fahrt sind das Ziel. Auf dem Rücken der Röhre lässt sich grinden.
+- **Jetpack**: vier Stationen. In der Luft die Sprungtaste halten gibt Schub.
+- **Sechs Stationsereignisse**: Kernimpuls (alle vier Kontakte im Reaktorbecken treffen), Schleuse, Zentrifuge, Meteoritenschauer, Sternenprojektor, Schwerkrafttaster.
+- **Putzroboter** lassen sich umfahren, Goldglibber schwimmt in den Tanks des Labors.
+- Datenkristalle, Goldglibber, Astrotuben, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -146,10 +161,11 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `tourf`: dasselbe für den Flughafen samt Ringflug, Kofferjagd, Gepäckband, Linienflug und Punktlandung
 - `tourst`: dasselbe für das Filmstudio samt Rundkurs, Kamerafahrt, Studio-Express und allen Spezialeffekten
 - `tourski`: dasselbe für das Skigebiet samt Torlauf, Bob, Sessellift, Bergrennen, Lawine und Raketenritt
+- `tourr`: dasselbe für die Raumstation samt Ringflug, Greifarm, Rohrpost, Wohnring-Runde und Kernimpuls
 - `tunnel`, `bobsprung`, `bigair`: Eistunnel auf Lücken prüfen, Absprünge aus dem Bob und vom großen Kicker vermessen
-- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`)
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`, `-- 1 studio`, `-- 1 ski`)
-- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`)
+- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`, `-- raum`)
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`, `-- 1 studio`, `-- 1 ski`, `-- 1 raum`)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`, `-- raum`)
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
@@ -159,7 +175,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen*, *Flug*, *Studio* und *Ski* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck`, `docs/flug.pck`, `docs/studio.pck` und `docs/ski.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen*, *Flug*, *Studio*, *Ski* und *Raum* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck`, `docs/flug.pck`, `docs/studio.pck`, `docs/ski.pck` und `docs/raum.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
@@ -177,6 +193,8 @@ Filmstudio: `tools/studio/` (`studio_build.py` → `bake_s.py` → `post_s.py` �
 
 Skigebiet: `tools/ski/` (`ski_build.py` → `bake_b.py` → `post_b.py` → `pano_b.py` → `assets_b.py`; Berg in `gelaende.py`, bewegte Dinge in `rides_b.py`, Bergkulisse in `fern_b.py`, Kleidung in `winter_b.py`, Klänge in `music/`).
 
+Raumstation: `tools/raum/` (`raum_build.py` → `bake_r.py` → `post_r.py` → `pano_r.py` → `assets_r.py`; Module in `kern_r.py`, `module_r.py`, `keller_r.py`, `aussen_r.py`, `kuppel_r.py`, `ring_r.py`, `bahn_r.py`, bewegte Dinge in `rides_r.py`, Weltraum in `himmel_r.py`, schlanke Bäume in `baum_r.py`, Klänge in `music/`).
+
 **Danach immer nachbearbeiten** (`tools/nachbearbeitung/`): `fix.py` gibt Requisiten und Bauteilen Kollision und trennt Kleinkram ab, `sicht.py` legt Sichtsperren für die Kamera an, `ruecken.py` ergänzt Rückseiten, wo man Flächen von hinten sieht (braucht Mitschriften aus `tests/blick`).
 
 Prüfen, ob Rampen genug Luft, Anlauf und Landung haben: `tools/pruef/karte.py`.
@@ -186,7 +204,7 @@ Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spie
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: neunundzwanzig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`, `tools/studio/music/`, `tools/ski/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: dreiunddreißig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`, `tools/studio/music/`, `tools/ski/music/`, `tools/raum/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 
