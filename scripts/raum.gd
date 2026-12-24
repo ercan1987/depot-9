@@ -18,7 +18,7 @@ const DRAUSSEN := .40          ## Schwerkraft auf der Außenhaut
 
 var fenv: Environment
 func title() -> String: return "Schraube locker"
-func over_word() -> String: return "SENDESCHLUSS"
+func over_word() -> String: return "BODENKONTAKT"
 func subtitle() -> String: return "Die Raumstation: Wohnring rundherum, Schwerkraft-Schalter, Shuttle, Greifarm und Rohrpost"
 func word() -> String: return "ORBITAL"
 func floors() -> Dictionary: return {maschine = "MASCHINENDECK", deck = "HAUPTDECK", galerie = "GALERIEN", kuppel = "GEWÄCHSKUPPEL", huelle = "AUSSENHAUT", turm = "DOCKTURM", ring = "WOHNRING"}
@@ -31,7 +31,7 @@ func goals() -> Array[Dictionary]:
 		{id = "letters", text = "O-R-B-I-T-A-L: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 7 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 25.000er-Combo"}, {id = "combo2", text = "Lande eine 100.000er-Combo"},
 		{id = "race", text = "Shuttle: Ringflug unter %d s" % int(RACE_GOAL)}, {id = "arm", text = "Greifarm: %d Satelliten in %d s bergen" % [ARM_GOAL, int(ARM_TIME)]}, {id = "bahn", text = "Rohrpost: 9 Energiezellen in einer Fahrt"}, {id = "runde", text = "Wohnring: volle Runde unter %d s" % int(ROUND_GOAL)},
 		{id = "fx", text = "Löse alle 6 Stationsereignisse aus"}, {id = "pappen", text = "Fahr 12 Putzroboter um"}, {id = "kristalle", text = "Finde alle 8 Datenkristalle", kind = "kristall"}, {id = "glibber", text = "Finde alle 6 Goldglibber", kind = "glibber"},
-		{id = "tuben", text = "Finde alle 18 Astrotuben", kind = "tube"}, {id = "secrets", text = "Entdecke alle 10 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 30 Gaps", kind = "gap"}]
+		{id = "tuben", text = "Finde alle 18 Astrotuben", kind = "tube"}, {id = "secrets", text = "Entdecke alle 10 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 27 Gaps", kind = "gap"}]
 func gap_goals() -> Dictionary: return {}
 func sun_dir() -> Vector3: return Vector3(-.62, .545, .565).normalized()
 
@@ -77,8 +77,9 @@ func floor_entered(g: Node, f: String) -> void:
 	var t: Array = {deck = ["Tipp: Lila Taster schalten die Schwerkraft um", 1], huelle = ["Draußen gelten 40 % Schwerkraft – spring!", 1], ring = ["WOHNRING: immer geradeaus, und du bist wieder da", 1], galerie = ["Tipp: Aus 15 Metern in den Kern ist erlaubt", 1], maschine = ["Tipp: Im Süden bläst der Windkanal", 1]}.get(f, [])
 	if t and ride == "" and not tipp.has(f): tipp[f] = 1; g.hud.msg(t[0], Color(1, .9, .6))
 func floor_stay(_g: Node, _f: String) -> void: pass
+const EXPO := {Kern = .84, Fracht = .95, Hangar = .95, Labor = .78, Prom = .64}
 func eye(cp: Vector3) -> Array:
-	var k := outside(cp); return [lerpf(1.45 if in_cellar(cp) else (1.12 if in_ring(cp) else 1.18), 1.0, clampf(k * 1.2, 0, 1)), 0.0008 if k > .5 else .0022, 0.0]
+	var k := outside(cp); return [lerpf(1.25 if in_cellar(cp) else (.70 if in_ring(cp) else float(EXPO.get(modul(cp), .85))), 1.05, clampf(k * 1.2, 0, 1)), 0.0008 if k > .5 else .0022, 0.0]
 func ambience(cp: Vector3) -> Dictionary:
 	var c := 1.0 if in_cellar(cp) else 0.0; var r := 1.0 if in_ring(cp) else 0.0; var k := 1.0 if in_kuppel(cp) else 0.0; var o := 1.0 if outside(cp) > .9 else 0.0; var i := 1.0 - maxf(maxf(c, r), maxf(k, o)); return {amb_maschine = c * .85, amb_ring = r * .8, amb_kuppel = k * .8, amb_all = o * .7, amb_station = i * .8}
 func title_cam(t: float) -> Array: var a := t * .05 + .9; return [Vector3(sin(a) * 56, 30.0 + cos(a * .7) * 4.0, cos(a) * 54), Vector3(-sin(a) * 6, 8.0, -cos(a) * 6)]
@@ -716,6 +717,7 @@ func _jet_step(dt: float) -> void:
 	if an and not jet_an: Sfx.play("vent", -4, 1.5)
 	jet_an = an; jet_fx.emitting = an; jet_n.visible = jet_t > 0 and sk.st not in [Skater.S.BAIL, Skater.S.RIDE]
 	if jet_n.visible:
+		if Engine.get_physics_frames() % 15 == 0: _lit(jet_n, sk.position + Vector3.UP); jet_n.set_instance_shader_parameter("isun", 1.0 if outside(sk.position) > .6 else 0.0)
 		var rig: Rig = game.rig; var sp := rig.jet_punkt(); jet_fx.position = sp * Vector3(0, -.3, 0); jet_fx.direction = -sp.basis.y
 # ---- Glashelm: klappt draußen zu, innen auf
 var helm: Node3D
@@ -731,7 +733,7 @@ func _helm_step(dt: float) -> void:
 var helm_s := Vector3.ONE
 func _notification(w: int) -> void:   # Level wird gewechselt: Anbauten an der Figur mit abräumen
 	if w == NOTIFICATION_PREDELETE or w == NOTIFICATION_EXIT_TREE:
-		for n: Node3D in [helm, jet_n]: if is_instance_valid(n) and n.get_parent() is BoneAttachment3D and not n.get_parent().is_queued_for_deletion(): n.get_parent().queue_free()
+		for n: Variant in [helm, jet_n]: if is_instance_valid(n) and n.get_parent() is BoneAttachment3D and not n.get_parent().is_queued_for_deletion(): n.get_parent().queue_free()
 
 var raeder: Array[MeshInstance3D] = []
 func _wheels() -> void:

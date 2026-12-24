@@ -14,6 +14,12 @@ vec3 ring_v(vec3 v, mat4 m) {
 	vec3 w = (m * vec4(v, 1.0)).xyz; if (w.y > -25.0) return v;
 	float a = (w.x - ringw.x) / ringw.z, r = ringw.z - (w.y - ringw.y); return (inverse(m) * vec4(ringw.x + sin(a) * r, ringw.y + ringw.z - cos(a) * r, w.z, 1.0)).xyz;
 }
+// Blickrichtung zur Kamera im flachen Bau des Rings, sonst wie üblich
+vec3 blick_v(vec3 c, vec3 p) {
+	if (ringw.w < 0.5 || p.y > -25.0) return normalize(c - p);
+	float a = (p.x - ringw.x) / ringw.z, r = ringw.z - (p.y - ringw.y); vec3 d = c - vec3(ringw.x + sin(a) * r, ringw.y + ringw.z - cos(a) * r, p.z);
+	return normalize(vec3(d.x * cos(a) + d.y * sin(a), -d.x * sin(a) + d.y * cos(a), d.z));
+}
 bool in_ringw(vec3 p) { return p.y < -25.0; }
 bool in_kuppel(vec3 p) { return p.y > 14.8 && p.y < 27.4 && length(p.xz - vec2(0.0, 37.4)) < 16.6; }
 bool in_maschine(vec3 p) { return p.y < -0.45 && p.y > -25.0 && p.x > -18.2 && p.x < 54.2 && p.z > -54.2 && p.z < -17.8; }

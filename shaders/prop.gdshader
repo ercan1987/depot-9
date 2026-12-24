@@ -17,7 +17,7 @@ void fragment() {
 	vec3 arm = has_arm > 0.5 ? texture(arm_tex, UV).rgb : vec3(1.0, 0.8, 0.0);
 	vec3 l = bounce(COLOR.rgb * COLOR.rgb * light_range, wpos); float r = clamp(arm.g, 0.15, 1.0), m = arm.b;
 	float rel = clamp(1.0 + dot(nw - wn, vec3(0.0, 0.8, 0.0) + sun_dir * 0.4), 0.4, 1.6);
-	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos); vec3 f0 = mix(vec3(0.04), a.rgb, m); float fr = pow(1.0 - clamp(dot(nw, V), 0.0, 1.0), 5.0);
+	vec3 V = blick_v(CAMERA_POSITION_WORLD, wpos); vec3 f0 = mix(vec3(0.04), a.rgb, m); float fr = pow(1.0 - clamp(dot(nw, V), 0.0, 1.0), 5.0);
 	vec3 c = a.rgb * (1.0 - m) * (l * rel + gate_light(wpos, nw)) * mix(1.0, arm.r, 0.6) + env_sample(wpos, reflect(-V, nw), r) * (f0 + (max(vec3(1.0 - r), f0) - f0) * fr) * clamp(dot(l, vec3(4.0)), 0.0, 1.0) + emit * a.rgb;
 	ALBEDO = c + (vsun > 0.004 ? a.rgb * (1.0 - m * 0.8) * sun_col * vsun * skater_shadow(wpos, 0.03) : vec3(0.0));
 }

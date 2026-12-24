@@ -37,7 +37,7 @@ void fragment() {
 	vec3 dom = normalize(vec3(0.0, 0.9, 0.0) + sun_dir * 0.5 + wn * 0.6);
 	float rel = clamp(1.0 + (dot(nw, dom) - dot(wn, dom)) * 0.9, 0.35, 1.7);
 	float r = clamp(texture(rough_tex, UV).g * rmul * mix(1.0, 1.35 - 0.7 * g, grime), 0.12, 1.0);
-	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
+	vec3 V = blick_v(CAMERA_POSITION_WORLD, wpos);
 	vec3 R = reflect(-V, nw);
 	vec3 f0 = mix(vec3(0.08 * spec), a, metal);
 	float fr = pow(1.0 - clamp(dot(nw, V), 0.0, 1.0), 5.0);

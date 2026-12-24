@@ -3,6 +3,7 @@ import sys,pickle,collections; from geo import *; from ghost import RI; from din
 from pygltflib import GLTF2,Accessor,BufferView,Buffer,Mesh,Primitive,Node,Scene,Material,Attributes
 OUT={l:f'/home/claude/{W[l]}/out/' for l in W}
 KICK=set('tyre pcrate carton kanister nass trash koffer bag spray ball kissen vase katze ukulele kiste2 hocker mono handk klappst korb entekl zwerg uke'.split())
+if 'raum' in __import__('sys').argv: KICK|={'stuhl'}
 WOOD=set('wcrate mcrate bank picknick wein fass karre carton kiste2 parkett wfass regalw schiff bett truhe stuhl sessel sofa1 sofa2 lounge ctisch konsole sitz pcrate'.split()); PLANT=set('pflanze1 pflanze2 pachira pflanze4 palme palme2'.split()); SKIP=set('lamp crane kamera segler shutter'.split())
 def hull(q):
     q=np.unique(np.round(q/.03)*.03,axis=0)
@@ -70,7 +71,7 @@ def run(l):
         if h>2.4: st['zu hoch']+=1; continue
         ov=[j for j in I if j is not it and len(j['tri']) and (j['blo'][[0,2]]<hi[[0,2]]-.05).all() and (j['bhi'][[0,2]]>lo[[0,2]]+.05).all() and j['blo'][1]>hi[1]-.12 and j['blo'][1]<hi[1]+.15]
         sz=hi-lo
-        if it['typ'] in KICK and not ov and sz.max()<1.15 and h<1.3 and it['cov']<.9: kick.append(it); st['umstoßbar']+=1; continue
+        if it['typ'] in KICK and not ov and sz.max()<(1.15 if it['typ']!='stuhl' else 1.7) and h<1.3 and it['cov']<.9: kick.append(it); st['umstoßbar']+=1; continue
         if it['cov']>=.9: st['schon fest']+=1; continue
         q=sample(it['tri']); f='wood' if it['typ'] in WOOD else 'metal'
         if it['typ'] in PLANT: t=cyl([it['p'][0],lo[1],it['p'][2]],.26,min(.8,sz[1]*.6))
