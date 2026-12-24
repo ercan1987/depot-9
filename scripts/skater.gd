@@ -383,10 +383,11 @@ func _balance(dt: float, input: float, k: float) -> bool:
 # ================================================================ Luft
 ## Zeit bis zur Landung (geschätzt)
 func eta() -> float:
-	if st == S.VERT: var h := maxf(position.y - rail.at(rail_d).y, 0); return (vel.y + sqrt(vel.y * vel.y + 2 * G_VERT * h)) / G_VERT
+	var gk := level.grav(position)
+	if st == S.VERT: var h := maxf(position.y - rail.at(rail_d).y, 0); var gv := G_VERT * minf(gk * 1.2, 1.0); return (vel.y + sqrt(vel.y * vel.y + 2 * gv * h)) / gv
 	var t := .8
 	for k: float in [.12, .25, .4, .6]:
-		var q := position + vel * k + Vector3.DOWN * G * k * k * .5
+		var q := position + vel * k + Vector3.DOWN * G * gk * k * k * .5
 		if ray(position + Vector3.UP * .4, q): t = k; break
 	return t
 
@@ -402,8 +403,15 @@ func _spin_input(dt: float, axis: Vector3) -> void:
 			if absf(spin_v) < 2.5: fwd = fwd.rotated(axis, step).normalized(); spin_acc += step
 	var a := -spin_v * dt; fwd = fwd.rotated(axis, a).normalized(); spin_acc += a
 
+## Schwerkraft am Ort; bei wenig Schwerkraft wird die Gipfelhöhe unter der Hallendecke gehalten
+func _gk(k := 1.0) -> float:
+	if ghost > 0: return 1.0
+	var g := minf(level.grav(position) * k, 1.0)
+	if g < 1.0 and vel.y > 0: vel.y = minf(vel.y, sqrt(2.0 * G * g * maxf(13.4 - position.y, .05)))
+	return g
+
 func _air(dt: float) -> void:
-	air_t += dt; vel.y -= G * dt * (.80 if has("Jump") and ghost <= 0 else 1.0); stats.max_air = maxf(stats.max_air, air_t)
+	air_t += dt; var gk := _gk(); vel.y -= G * gk * dt * (.80 if has("Jump") and ghost <= 0 else 1.0); stats.max_air = maxf(stats.max_air, air_t)
 	_spin_input(dt, up); _tricks(dt)
 	up = up.slerp(Vector3.UP, 1.0 - exp(-dt * 4.0)).normalized(); fwd = (fwd - up * fwd.dot(up)).normalized()
 	if ghost > 0: ghost -= dt; position += vel * dt; return
@@ -514,7 +522,7 @@ func _lip_near(r: float) -> Array:
 	return best
 
 func _vert(dt: float) -> void:
-	air_t += dt; vel.y -= G_VERT * dt; stats.max_air = maxf(stats.max_air, air_t); _spin_input(dt, vert_n); _tricks(dt)
+	air_t += dt; var gk := _gk(1.2); vel.y -= G_VERT * gk * dt; stats.max_air = maxf(stats.max_air, air_t); _spin_input(dt, vert_n); _tricks(dt)
 	if not rail.closed and absf(rail_v) < 3.6 or rail.name in ["Halfpipe", "Kanal"]:   # am Rampenende abbremsen statt rausfallen
 		if (rail_d < .9 and rail_v < 0) or (rail_d > rail.length - .9 and rail_v > 0): rail_v = 0
 	if not rail.closed and (rail_d + rail_v * dt < .1 or rail_d + rail_v * dt > rail.length - .1):

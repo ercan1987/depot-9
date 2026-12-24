@@ -2,8 +2,8 @@
 import sys,pickle,collections; from geo import *; from ghost import RI; from dinge import items,audit,W; import bau
 from pygltflib import GLTF2,Accessor,BufferView,Buffer,Mesh,Primitive,Node,Scene,Material,Attributes
 OUT={l:f'/home/claude/{W[l]}/out/' for l in W}
-KICK=set('tyre pcrate carton kanister nass trash koffer bag spray ball kissen vase katze ukulele kiste2 hocker mono handk'.split())
-WOOD=set('wcrate mcrate bank picknick wein fass karre carton kiste2 parkett stuhl sessel sofa1 sofa2 lounge ctisch konsole sitz pcrate'.split()); PLANT=set('pflanze1 pflanze2 pachira pflanze4 palme palme2'.split()); SKIP=set('lamp crane kamera segler shutter'.split())
+KICK=set('tyre pcrate carton kanister nass trash koffer bag spray ball kissen vase katze ukulele kiste2 hocker mono handk klappst korb entekl zwerg uke'.split())
+WOOD=set('wcrate mcrate bank picknick wein fass karre carton kiste2 parkett wfass regalw schiff bett truhe stuhl sessel sofa1 sofa2 lounge ctisch konsole sitz pcrate'.split()); PLANT=set('pflanze1 pflanze2 pachira pflanze4 palme palme2'.split()); SKIP=set('lamp crane kamera segler shutter'.split())
 def hull(q):
     q=np.unique(np.round(q/.03)*.03,axis=0)
     if len(q)<4 or (np.ptp(q,axis=0)<.02).any(): return np.zeros((0,3,3))
@@ -84,7 +84,7 @@ def run(l):
     for i in np.nonzero(fr>=4)[0]:
         m=r['c']==i; q=r['tri'][m].reshape(-1,3); s_=np.ptp(q,axis=0)
         if s_[[0,2]].min()>70: 
-            if l in('park','flug') and r['mat'][m][0] in('rot','gelb'): continue
+            if l in('park','flug') and r['mat'][m][0] in('rot','gelb') or r['mat'][m][0]=='schiene': continue
         if fr[i]/tot[i]<.02 and fr[i]<25: continue
         t=r['tri'][m&(Tb>.45)&~lampen]
         if len(t): ex['metal' if r['mat'][m][0] in('steel','stahl','rust','girder','rot','gelb','weissm','kran') else 'concrete'].append(t); ntri+=len(t); st['Bauteile']+=1

@@ -2,12 +2,13 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit fünf Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit sechs Leveln (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
 4. **Hafen Kap Klabauter** unter freiem Himmel auf sechs Ebenen: Trockendock mit Pumpenkammer, Kai mit Fischmarkt, Containerstapel, der Frachter „Hoffnung III“, Aufbauten mit Leuchtturm und ganz oben der Portalkran „Greta“. Krankatze und Hafenschlepper lassen sich selbst fahren.
 5. **Flughafen Bodennebel International** am Abend auf sechs Ebenen: Gepäckkeller, Vorfeld mit Startbahn, Abflughalle mit Gates, begehbarer Jumbo, Dächer und Tower. Ein Propellerflugzeug mit Fallschirm, ein Gepäckzug und eine Kofferbahn mit Looping lassen sich selbst fahren.
+6. **Filmstudio Nebelglanz** zur blauen Stunde auf sechs Ebenen: Requisitenfundus, Studiogelände mit Westernstadt und Stuntplatz, zwei Filmhallen, Beleuchtergalerien, Dächer und Wasserturm. In Halle 1 herrscht Mondschwerkraft, in Halle 2 sitzt der Riesenfrosch Quakor. Stuntauto, Kamerakran und Studio-Express lassen sich selbst fahren, sechs Zünder lösen Spezialeffekte aus.
 
 **Regel für Rampen, seit Version 8 in allen Leveln:** Über jeder senkrechten Kante sind mindestens 4,3 m frei, davor ist Platz für Anlauf und dahinter eine Landefläche. `tests/rampen` fährt jede Kante nach und zählt Deckenstöße.
 
@@ -33,6 +34,9 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `scripts/flug.gd` | Flughafen: Flugzeug und Ringflug, Fallschirm, Gepäckzug, Kofferbahn, Rollsteige, Gepäckkarussell, Strahlschub, Abflugtafel |
 | `shaders/wiese.gdshader` | Wiese rund um den Flughafen mit Gebäudeschatten und Dunst |
 | `assets/flug/` | Alle Daten des Flughafens, eigenes Paket (`docs/flug.pck`) |
+| `scripts/studio.gd` | Filmstudio: Stuntauto und Rundkurs, Kamerakran, Studio-Express, Quakor, sechs Spezialeffekte, Mondschwerkraft |
+| `shaders/kegel.gdshader` | Lichtkegel der Scheinwerfer |
+| `assets/studio/` | Alle Daten des Filmstudios, eigenes Paket (`docs/studio.pck`) |
 | `shaders/wasser.gdshader` | Hafenwasser mit Wellen, Schaum und Spiegelung |
 | `assets/hafen/` | Alle Daten des Hafens, eigenes Paket (`docs/hafen.pck`) |
 | `assets/mall/` | Alle Daten des Einkaufszentrums, eigenes Paket (`docs/mall.pck`) |
@@ -101,6 +105,15 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Rollsteige, Gepäckbänder und das Gepäckkarussell** nehmen den Skater mit. Das laufende **Triebwerk** schiebt ihn übers Vorfeld, **Düsen** heben ihn auf Tragfläche, Tower und Hangardach.
 - Reisepässe, Goldflieger, Tomatensäfte, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
+## Filmstudio
+- **Stuntauto „37“**: steht links vom Kamerakran, einfach hineinrollen. Hoch = Vollgas, runter = bremsen und zurück, links/rechts = lenken. Der Rundkurs führt durch 14 Tore: durch den Feuerring, um die Hallen, durch die Westernstadt und am Wassertank vorbei. Unter 28 Sekunden gibt es das Ziel, die Bestzeit wird gespeichert. Ein Sprung von mindestens 18 m durch den Feuerring ist ein eigenes Ziel.
+- **Kamerakran**: unten am Korb einsteigen. Links/rechts dreht, hoch/runter hebt und senkt. Fünf Klappen in 25 Sekunden sind das Ziel. Wer mit Schwung abspringt, nimmt den Schwung mit.
+- **Studio-Express**: am Bahnhof Staubloch einsteigen. 500 m über die Hallendächer, durch das Dach an Quakors Maul vorbei, Looping, Fundus und Westernstadt. Die Schiene lässt sich auch grinden.
+- **Sechs Zünder** (rote Kisten): Bankfassade kippt um und wird zur Schanze (am offenen Fenster passiert nichts), Rakete nimmt mit aufs Dach, Quakor wacht auf, Ölfässer schleudern auf den Regieturm, Regen über der Westernstadt, Felsbrocken rollt die Canyonrutsche hinunter.
+- **Mondhalle**: 45 % Schwerkraft, also etwa doppelt so hohe und lange Sprünge. Über dem großen Krater hängt eine Mondfähre als Landeziel.
+- **Quakor**: Die Zunge ist die Auffahrt, im Maul sitzt ein Rülpser, der auf die Galerie schleudert.
+- Filmrollen, Goldmöpse, Popcorntüten, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -112,9 +125,10 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `tourm`: dasselbe für das Einkaufszentrum samt Rennen
 - `tourh`: dasselbe für den Hafen samt Schlepper-Rennen und Kranführer
 - `tourf`: dasselbe für den Flughafen samt Ringflug, Kofferjagd, Kofferbahn und Punktlandung
-- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`)
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`)
-- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`)
+- `tourst`: dasselbe für das Filmstudio samt Rundkurs, Kamerafahrt, Studio-Express und allen Spezialeffekten
+- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`)
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`, `-- 1 studio`)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`)
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
@@ -123,7 +137,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen* und *Flug* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck` und `docs/flug.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen*, *Flug* und *Studio* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck`, `docs/flug.pck` und `docs/studio.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
@@ -137,6 +151,8 @@ Hafen: `tools/hafen/` (`hafen_build.py` → `bake_h.py` → `post_h.py` → `pan
 
 Flughafen: `tools/flug/` (`flug_build.py` → `bake_f.py` → `post_f.py` → `pano_f.py` → `assets_f.py`, bewegte Dinge in `rides_f.py`, Himmel in `himmel_f.py`, Klänge in `music/`).
 
+Filmstudio: `tools/studio/` (`studio_build.py` → `bake_s.py` → `post_s.py` → `pano_s.py` → `assets_s.py`, bewegte Dinge in `rides_s.py`, Himmel in `himmel_s.py`, Texturen in `tex_s.py`, Schilder in `decals_s.py`, Klänge in `music/`). `frei.py` prüft den Freiraum der Bahn.
+
 **Danach immer nachbearbeiten** (`tools/nachbearbeitung/`): `fix.py` gibt Requisiten und Bauteilen Kollision und trennt Kleinkram ab, `sicht.py` legt Sichtsperren für die Kamera an, `ruecken.py` ergänzt Rückseiten, wo man Flächen von hinten sieht (braucht Mitschriften aus `tests/blick`).
 
 Prüfen, ob Rampen genug Luft, Anlauf und Landung haben: `tools/pruef/karte.py`.
@@ -146,7 +162,7 @@ Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spie
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: einundzwanzig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: fünfundzwanzig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`, `tools/studio/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 

@@ -172,6 +172,7 @@ def props():
             if len(os_)>1: bpy.ops.object.join()
             o=bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
             t=sum(len(p.vertices)-2 for p in o.data.polygons)
+            if o.data.shape_keys: o.shape_key_clear()
             if t>tr*1.1: d=o.modifiers.new('d','DECIMATE'); d.ratio=tr/t; bpy.ops.object.modifier_apply(modifier='d')
             base[(k,g)]=o; b=[Vector(v) for v in o.bound_box]; print('Requisite',k,g,'Tris',sum(len(p.vertices)-2 for p in o.data.polygons),'min',[round(min(v[i] for v in b),2) for i in range(3)],'max',[round(max(v[i] for v in b),2) for i in range(3)],'mats',len(o.data.materials))
         for o in new:

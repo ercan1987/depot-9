@@ -123,6 +123,7 @@ func wood_lips() -> Array: return ["Halfpipe", "Kellerwand West", "Kellerwand Os
 func warm_pos() -> Vector3: return Vector3(4, 1.2, -4)
 var track: Track              ## Achterbahn, falls vorhanden
 func on_track() -> bool: return track != null   ## fährt der Skater gerade auf Schienen?
+func grav(_p: Vector3) -> float: return 1.0   ## Anteil der normalen Schwerkraft (Mondhalle)
 func seat() -> Transform3D: return Transform3D.IDENTITY      ## Sitz im vorderen Wagen
 func ride_speed() -> float: return 0.0
 func ride_pos() -> float: return 0.0
@@ -553,13 +554,13 @@ func _physics_process(dt: float) -> void:
 			if lift_call > .5: lift_i = best; lift_busy = true; lift_t = 0; lift_call = 0
 
 # ---------- Sammelobjekte
-const RIM := {ausweis = Color(1.0, .35, .30, .9), flieger = Color(1.0, .80, .30, .9), saft = Color(1.0, .30, .20, .8), flasche = Color(.35, 1.0, .55, .8), anker = Color(1.0, .80, .30, .9), fisch = Color(1.0, .55, .20, .8), vhs = Color(1.0, .30, .70, .9), ente = Color(1.0, .80, .30, .9), becher = Color(.30, .85, 1.0, .75), ticket = Color(1.0, .75, .25, .9), teddy = Color(1.0, .8, .35, .9), apfel = Color(1.0, .22, .25, .75), letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
-const MESH := {ausweis = "Pass", flieger = "Goldflieger", saft = "Saft", flasche = "Flasche", anker = "Anker", fisch = "Fisch", vhs = "VHS", ente = "Ente", becher = "Becher", ticket = "Ticket", teddy = "Teddy", apfel = "Apfel", tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
-const KEY := {ausweis = "paesse", flieger = "flieger", saft = "saefte", flasche = "flaschen", anker = "anker", fisch = "fische", apfel = "apples", vhs = "vhs", ente = "enten", becher = "becher"}
+const RIM := {rolle = Color(1.0, .78, .30, .9), mops = Color(1.0, .80, .30, .9), popcorn = Color(1.0, .35, .28, .8), ausweis = Color(1.0, .35, .30, .9), flieger = Color(1.0, .80, .30, .9), saft = Color(1.0, .30, .20, .8), flasche = Color(.35, 1.0, .55, .8), anker = Color(1.0, .80, .30, .9), fisch = Color(1.0, .55, .20, .8), vhs = Color(1.0, .30, .70, .9), ente = Color(1.0, .80, .30, .9), becher = Color(.30, .85, 1.0, .75), ticket = Color(1.0, .75, .25, .9), teddy = Color(1.0, .8, .35, .9), apfel = Color(1.0, .22, .25, .75), letter = Color(1.0, .62, .18, .85), tape = Color(1.0, .45, .20, .85), cash = Color(.35, 1.0, .42, .5), can = Color(.35, .7, 1.0, .7), wheel = Color(1.0, .78, .25, .9), clock = Color(1.0, .3, .25, .7), X2 = Color(1.0, .6, .15, .8), Turbo = Color(.25, .65, 1.0, .8), Jump = Color(.35, 1.0, .45, .8), Balance = Color(.85, .4, 1.0, .8)}
+const MESH := {rolle = "Filmrolle", mops = "GoldMops", popcorn = "PopcornTuete", ausweis = "Pass", flieger = "Goldflieger", saft = "Saft", flasche = "Flasche", anker = "Anker", fisch = "Fisch", vhs = "VHS", ente = "Ente", becher = "Becher", ticket = "Ticket", teddy = "Teddy", apfel = "Apfel", tape = "Tape", cash = "Cash", can = "Can", wheel = "Wheel", clock = "Clock"}
+const KEY := {rolle = "rollen", mops = "moepse", popcorn = "popcorn", ausweis = "paesse", flieger = "flieger", saft = "saefte", flasche = "flaschen", anker = "anker", fisch = "fische", apfel = "apples", vhs = "vhs", ente = "enten", becher = "becher"}
 static func key_of(kind: String) -> String: return KEY.get(kind, kind + "s" if kind != "cash" else "cash")
 func _pickups() -> void:
 	for l: Array in data.letters: _pick("letter", l[1], l[0])
-	for k: String in ["tape", "wheel", "can", "clock", "ticket", "teddy", "apfel", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft"]:
+	for k: String in ["tape", "wheel", "can", "clock", "ticket", "teddy", "apfel", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn"]:
 		var i := 0
 		for p: Array in data.get(KEY.get(k, k + "s"), []): _pick(k, p, str(i)); i += 1
 	var n := 0
@@ -569,7 +570,7 @@ func _pickups() -> void:
 func _pick(kind: String, p: Array, id: String) -> void:
 	var n := Node3D.new(); add_child(n); var pos := Vector3(p[0], p[1], p[2]); n.position = pos; var t := MeshInstance3D.new(); t.mesh = item_mesh["Letter_" + id if kind == "letter" else MESH.get(kind, "Token_" + kind)]; n.add_child(t); _lit(t, pos, RIM[kind])
 	if kind == "tape": t.scale = Vector3.ONE * 1.25
-	elif kind in ["vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft"]: t.scale = Vector3.ONE * 1.2
+	elif kind in ["vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn"]: t.scale = Vector3.ONE * 1.2
 	elif kind in ["can", "clock", "wheel", "ticket", "teddy", "apfel"]: t.scale = Vector3.ONE * (1.45 if kind != "ticket" else 1.7)
 	var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * (2.5 if kind not in ["cash", "can"] else 1.25); var c: Color = RIM[kind]; c.a = .22 if kind != "cash" else .15; n.add_child(h); h.set_instance_shader_parameter("col", c)
 	pickups.append({kind = kind, letter = id, pos = pos, node = n, mesh = t, halo = h, taken = false, k = 0.0, back = 0.0, near = true})

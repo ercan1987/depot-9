@@ -15,7 +15,7 @@ def teile(l,floorband=(.12,1.7)):
     C,s,nm,d=solid(l); F=np.arange(len(C)*3).reshape(-1,3); cm=trimesh.Trimesh(C.reshape(-1,3),F,process=False); ray=RI(cm); up=cm.face_normals[:,1]>.55
     pts=[]; A=cm.area_faces; rng=np.random.default_rng(1); N=2500000; f=rng.choice(len(C),N,p=A/A.sum()); w=rng.dirichlet([1,1,1],N); T=cKDTree((C[f]*w[...,None]).sum(1))
     Vv=[];Tt=[];Mm=[];o=0
-    for n,m,v,t in glb({'halle':'/home/claude/work','park':'/home/claude/park','mall':'/home/claude/mall','hafen':'/home/claude/hafen','flug':'/home/claude/flug'}[l]+'/out/level.glb'):
+    for n,m,v,t in glb({'halle':'/home/claude/work','park':'/home/claude/park','mall':'/home/claude/mall','hafen':'/home/claude/hafen','flug':'/home/claude/flug','studio':'/home/claude/studio'}[l]+'/out/level.glb'):
         if m.startswith(('decal','karte')): continue
         Vv.append(v);Tt.append(t+o);Mm+=[m.split('.')[0]]*len(t);o+=len(v)
     v=np.concatenate(Vv);t=np.concatenate(Tt);Mm=np.array(Mm); u,inv=np.unique(np.round(v,2),axis=0,return_inverse=True); c=comps(u,inv.reshape(-1)[t]); tri=v[t]; ar=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)/2

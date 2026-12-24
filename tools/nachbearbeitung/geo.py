@@ -1,7 +1,7 @@
 import json,numpy as np,trimesh,sys,os
 from pygltflib import GLTF2
 D='/home/claude/depot-9/assets/'
-P={'halle':'','park':'park/','mall':'mall/','hafen':'hafen/','flug':'flug/'}
+P={'halle':'','park':'park/','mall':'mall/','hafen':'hafen/','flug':'flug/','studio':'studio/'}
 CT={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}
 def glb(f):   # -> Liste (Knoten, Material, Punkte, Dreiecke)
     g=GLTF2().load(f); b=g.binary_blob(); out=[]
