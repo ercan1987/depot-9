@@ -1,5 +1,5 @@
 import sys; from geo import *; from ghost import RI; import collections
-SEE={'halle':None,'park':None,'mall':None,'hafen':-2.2,'flug':-.1,'studio':-.1}
+SEE={'halle':None,'park':None,'mall':None,'hafen':-2.2,'flug':-.1,'studio':-.1,'ski':None}
 def lade(l):
     T=[];M=[]
     for f in('level.glb','props.glb','klein.glb'):
@@ -7,6 +7,7 @@ def lade(l):
             m=m.split('.')[0]
             if m.startswith('decal'): continue
             T.append(v[t]); M+=[m]*len(t)
+    if l=='ski': q=np.load('/home/claude/ski/out/fern.npz'); t=q['p'][q['f'].reshape(-1,3).astype(int)][:,::-1]; T.append(t.astype('f8')); M+=['fern']*len(t)
     return np.concatenate(T),np.array(M)
 def fan(c,nx=22,ny=12):
     f=np.tan(np.radians(c[:,12])/2); x=np.linspace(-.97,.97,nx)*16/9; y=np.linspace(-.95,.95,ny); X,Y=np.meshgrid(x,y); X=X.ravel();Y=Y.ravel()

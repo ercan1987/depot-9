@@ -25,6 +25,11 @@ var rag_on := false
 var board_v := Vector3.ZERO
 var board_w := Vector3.ZERO
 var push_ph := 0.0
+var snow := false              ## Snowboard: Füße in der Bindung, Winterkleidung
+var deck_h := .098
+var winter: Array[MeshInstance3D] = []
+var sommer: Array[MeshInstance3D] = []
+var snowb: MeshInstance3D
 var pop := 0.0
 var wheel_a := 0.0
 var g := {}                    ## letzte globalen Knochenpositionen (lokal)
@@ -64,6 +69,35 @@ func setup(s: Skater, level: Level) -> void:
 				if idx.has(b): _curl(b, s2, .32 + k * .12)
 
 func _o(b: String) -> Vector3: return rest[b].origin
+
+## Umziehen fürs Skigebiet: Steppjacke, Schneehose, Brille und Snowboard statt T-Shirt und Skateboard
+func set_snow(on: bool) -> void:
+	snow = on; deck_h = .070 if on else .098
+	if on and winter.is_empty() and ResourceLoader.exists("res://assets/ski/winter.glb"):
+		var w: Node = load("res://assets/ski/winter.glb").instantiate()
+		for m: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
+			var n := MeshInstance3D.new(); n.name = m.name; n.mesh = m.mesh; n.skin = m.skin; n.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(n); n.skeleton = n.get_path_to(skel); var src: BaseMaterial3D = m.mesh.surface_get_material(0); var sm := sk.level.dyn_material(src.albedo_texture, src.roughness); sm.set_shader_parameter("tint", src.albedo_color); sm.set_shader_parameter("fuzz", .5 if String(m.name).begins_with("Schal") else .25); n.material_override = sm; winter.append(n); _schattenfigur(n)
+		w.free(); var b: Node = load("res://assets/ski/rides.glb").instantiate(); var o: MeshInstance3D = b.find_child("Snowboard", true, false); snowb = MeshInstance3D.new(); snowb.mesh = o.mesh; snowb.position.y = .018; board.add_child(snowb); snowb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in o.mesh.get_surface_count():
+			var src := o.mesh.surface_get_material(i); var nm := src.resource_name; var t: Texture2D = null; var c := Color.WHITE; var ro := .4; var me := 0.0
+			if src is BaseMaterial3D: t = src.albedo_texture; c = src.albedo_color; ro = src.roughness; me = src.metallic
+			elif src is ShaderMaterial: c = src.get_shader_parameter("tint"); ro = src.get_shader_parameter("rough"); me = src.get_shader_parameter("metal")
+			if nm == "BrettOben": t = load("res://assets/ski/brett_o.png"); c = Color.WHITE
+			elif nm == "BrettUnten": t = load("res://assets/ski/brett_u.png"); c = Color.WHITE
+			var sm := sk.level.dyn_material(t, ro); sm.set_shader_parameter("tint", c); sm.set_shader_parameter("metal", me); snowb.set_surface_override_material(i, sm)
+		b.free(); _schattenfigur(snowb)
+		for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			if String(m.name).left(6) == "Outfit" or String(m.name).left(5) == "Shoes": sommer.append(m)
+		for m: MeshInstance3D in board.find_children("*", "MeshInstance3D", true, false):
+			if m != snowb and m.get_parent() != snowb and m.layers != 1 << 9: sommer.append(m)
+	for m in winter: m.visible = on
+	if snowb: snowb.visible = on
+	for m in sommer: m.visible = not on
+## Kopie für die Schattenkarte der Sonne (Ebene 10)
+func _schattenfigur(m: MeshInstance3D) -> void:
+	var q := MeshInstance3D.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/tiefe.gdshader"); q.mesh = m.mesh; q.skin = m.skin; q.custom_aabb = m.custom_aabb; q.layers = 1 << 9; q.material_override = sm; m.add_child(q)
+	if m.skin: q.skeleton = q.get_path_to(skel)
+	else: q.skeleton = NodePath()
 
 func _curl(b: String, s: String, a: float) -> void:
 	# Beugeachse: Handfläche aus Ruhepose (Finger nach außen, Daumen vorne) -> um Fahrtachse Z
@@ -105,6 +139,15 @@ func _spring(dt: float) -> void:
 		var c: Array = SPR.get(k, FAST); var w: float = c[0] * soft; var z: float = c[1]; var x: float = p[k]; var y: float = v.get(k, 0.0); var tg: float = t[k]
 		for i in n: y += ((tg - x) * w * w - 2.0 * z * w * y) * h; x += y * h
 		p[k] = x; v[k] = y
+
+## Snowboard: beide Füße fest, breiter Stand, Kanten statt Anschieben
+func _snow_targets() -> void:
+	if sk.st == Skater.S.RIDE: return
+	t.fbl = 1.0; t.fbr = 1.0; t.flx = 0.0; t.frx = 0.0; t.fly = 0.0; t.fry = 0.0; t.flz = -.25; t.frz = .25; t.flyaw = .32; t.fryaw = -.22; t.yaw = clampf(t.yaw, -.1, .42); t.py = minf(t.py - .02, .80); t.bp *= .6; t.pz = clampf(t.pz, -.12, .12); t.px = clampf(t.px, -.05, .06)
+	if sk.st == Skater.S.GROUND:
+		var sp := clampf(sk.speed() / 14.0, 0, 1); var c := sk.steer * clampf(sk.speed() / 7.0, 0, 1); t.br = -c * .42 * (.4 + sp); t.roll = -c * .34 * (.5 + sp); t.py -= sp * .10 + absf(c) * .06; t.tilt += sp * .10; t.hls += .12 * sp; t.hrs += .14 * sp; t.hld += .10 * sp + maxf(c, 0) * .22; t.hrd += .08 * sp + maxf(-c, 0) * .22
+		if sk.speed() < .5 and not sk.crouching: t.py = .74; t.hld = -.46; t.hrd = -.46; t.hls = .18; t.hrs = .18; t.tilt = .12
+		if sk.down_hold > .14 and not sk.crouching and not sk.manual and sk.speed() > .6: t.by = 1.15; t.bp = 0.0; t.br = .34; t.py = .62; t.tilt = .30; t.hld = -.02; t.hrd = -.02; t.yaw = .1   # quer stellen und abschwingen
 
 func n1(ch: float, f: float) -> float: return noise.get_noise_2d(time * f * 100.0, ch * 531.0) * 1.8
 
@@ -169,7 +212,7 @@ func _targets(dt: float) -> void:
 			t.bh = .07 * (1.0 - reach)
 			if tr and not tr.get("grab", false) and tr.get("kind", "") in ["", "flip3", "mctwist"]: _flip_pose(clampf(tr.t / tr.dur, 0, 1)); caught = false
 			elif not caught: caught = true; on_event("catch", null)
-			if tr and (tr.get("grab", false) or tr.get("kind", "") in ["spin", "backflip", "mctwist"]):
+			if tr and (tr.get("grab", false) or tr.get("kind", "") in ["spin", "backflip", "mctwist", "snow"]):
 				_grab_pose(tr)
 				if t.grabr > .5: cr = 1.1
 				if t.grabl > .5: cl = 1.1
@@ -197,12 +240,12 @@ func _flip_pose(u: float) -> void:
 
 const GPOSE := {
 	"Indy": {tilt = .95, bend = .5, twist = .2, side = -.08, yaw = .15, o = [.50, .46, -.12]}, "Melon": {tilt = .92, bend = .5, twist = -.35, side = .14, yaw = -.1, o = [.52, .42, -.20]},
-	"Nosegrab": {tilt = .80, bend = .45, twist = .55, side = .22, pz = -.13, py = .50, frz = .30, o = [.55, .48, -.16]}, "Tailgrab": {tilt = .70, bend = .42, twist = -.30, side = -.26, pz = .15, py = .50, flz = -.30, o = [.55, .50, .10]},
+	"Crail": {tilt = .86, bend = .5, twist = .62, side = .16, pz = -.10, py = .48, o = [.52, .46, -.14]}, "Japan Air": {tilt = .30, bend = .10, twist = -.42, side = .10, px = .14, py = .50, bh = .16, head = .4, o = [.46, .60, -.12]}, "Nosegrab": {tilt = .80, bend = .45, twist = .55, side = .22, pz = -.13, py = .50, frz = .30, o = [.55, .48, -.16]}, "Tailgrab": {tilt = .70, bend = .42, twist = -.30, side = -.26, pz = .15, py = .50, flz = -.30, o = [.55, .50, .10]},
 	"Method": {tilt = .10, bend = -.18, twist = -.30, side = .12, px = .20, py = .58, bh = .20, head = .5, o = [.46, .62, -.15]}, "Stalefish": {tilt = .66, bend = .42, twist = .65, side = -.20, px = .06, o = [.54, .50, .15]},
 	"Madonna": {tilt = .72, bend = .40, twist = -.45, side = .20, pz = .06, free = 1.0, o = [.55, .52, -.10]}, "Crossbone": {tilt = .82, bend = .5, twist = .35, side = -.20, pz = -.08, o = [.54, .50, .06]}}
 
 func _grab_pose(tr: Dictionary) -> void:
-	var gd: Array = tr.def; var hold := 1.0 if tr.get("held", true) else 0.0; var w := smoothstep(.02, .30, tr.t) * hold; var q: Dictionary = GPOSE.get(gd[0], GPOSE.Indy); var poke := sin(time * 3.6) * .06 * w
+	var gd: Array = tr.get("def", Tricks.S_GRAB[0]); var hold := 1.0 if tr.get("held", true) else 0.0; var w := smoothstep(.02, .30, tr.t) * hold; var q: Dictionary = GPOSE.get(gd[0], GPOSE.Indy); var poke := sin(time * 3.6) * .06 * w
 	t.py = lerpf(.60, q.get("py", .45), hold); t.gz = gd[3]; t.gx = gd[4]; t.bp = (gd[5] + poke) * w; t.br = (gd[6] - poke) * w; t.bh = lerpf(.05, q.get("bh", .10), w)
 	for k: String in ["tilt", "bend", "twist", "side", "yaw", "pz", "px", "head", "flz", "frz"]:
 		if q.has(k): t[k] = lerpf(t[k], q[k], maxf(w, hold * .6))
@@ -251,16 +294,20 @@ func _process(dt: float) -> void:
 	if dt > 0:
 		var raw := (root.inverse() * (sk.vel - lvel) / dt).limit_length(55); lvel = sk.vel; acc = acc.lerp(raw, 1.0 - exp(-dt * 18.0)); var cv := sk.up.angle_to(lup) / dt * sk.speed() * float(sk.st == Skater.S.GROUND) * signf((sk.up - lup).dot(sk.vel) * -1.0 + .0001); lup = sk.up; press = lerpf(press, clampf(cv, -20, 45), 1.0 - exp(-dt * 12.0))
 		var q := minf(dt, .03); kick({hlf = -acc.x * .16 * q, hrf = -acc.x * .16 * q, hls = acc.z * .14 * q, hrs = -acc.z * .14 * q, hld = -acc.y * .20 * q, hrd = -acc.y * .20 * q, side = -acc.z * .10 * q, tilt = -acc.x * .09 * q})
-	_targets(dt); _spring(dt)
+	_targets(dt)
+	if snow: _snow_targets()
+	_spring(dt)
 	p.py = clampf(p.py, .30, .93); p.tilt = clampf(p.tilt, -.5, 1.35)
 	global_transform = Transform3D(root, pos)
 	var kind: String = sk.trick.get("kind", "") if sk.trick else ""; var whole := Basis.IDENTITY; var piv := Vector3(0, .75, 0)
+	if kind == "snow":   # ganzer Körper um die Trickachse, am Ende immer wieder aufrecht
+		var q := clampf(sk.trick.t / sk.trick.dur, 0, 1); var ax: Vector3 = sk.trick.axis; ax = Vector3(ax.x * (-1.0 if sk.switch else 1.0), ax.y, ax.z).normalized(); whole = Basis(ax, TAU * float(sk.trick.turns) * (smoothstep(0, 1, q) * .45 + q * .55)); piv = Vector3(0, .62, 0)
 	if kind in ["backflip", "mctwist"]:
 		var uu := smoothstep(0, 1, clampf(sk.trick.t / sk.trick.dur, 0, 1)); whole = Basis(Vector3.RIGHT, TAU * uu * (-1.0 if sk.switch else 1.0)) if kind == "backflip" else Basis(Vector3(1, 0, .3).normalized(), sin(uu * PI) * 1.9)
 	var lean := Basis(Vector3.FORWARD, p.roll * (-1.0 if sk.switch else 1.0))
 	# ----- Board
 	var bb := lean * Basis(Vector3.UP, p.by) * Basis(Vector3.RIGHT, p.bp) * Basis(Vector3.BACK, p.br + p.flip); var spinb := Basis.IDENTITY
-	if sk.trick and not sk.trick.get("grab", false) and not sk.trick.get("grind", false) and sk.trick.dur > 0:
+	if sk.trick and not sk.trick.get("grab", false) and not sk.trick.get("grind", false) and sk.trick.dur > 0 and kind != "snow":
 		var e := clampf(sk.trick.t / sk.trick.dur, 0, 1); e = smoothstep(.06, .90, e) * .55 + clampf((e - .06) / .84, 0, 1) * .45
 		spinb = Basis(Vector3.UP, TAU * float(sk.trick.get("yaw", 0)) * e) * Basis(Vector3.RIGHT, TAU * float(sk.trick.get("pitch", 0)) * e) * Basis(Vector3.BACK, TAU * float(sk.trick.get("roll", 0)) * e)
 	var pivot := Vector3(0, .055, 0)
@@ -277,7 +324,8 @@ func _process(dt: float) -> void:
 	else: board.transform = bt
 	var bstat := Transform3D(whole, piv - whole * piv) * Transform3D(bb, off + pivot - bb * pivot)
 	wheel_a += sk.speed() * dt / .027 * (1.0 if sk.st == Skater.S.GROUND else .4)
-	for w in wheels: w.rotation.x = -wheel_a
+	if not snow:
+		for w in wheels: w.rotation.x = -wheel_a
 	_pose(bstat, whole, piv, lean)
 	curl_t -= dt
 	if curl_t < 0: curl_t = .05; _fingers()
@@ -314,7 +362,7 @@ func _pose(bt: Transform3D, whole: Basis, piv: Vector3, lean: Basis) -> void:
 	# Beine
 	for s: String in ["l", "r"]:
 		var sg := 1.0 if s == "l" else -1.0; var hip := pp + pb * (_o("thigh_" + s) - _o("pelvis")); var k: float = p["fb" + s]; var fy: float = p["f" + s + "yaw"]
-		var loc := Vector3(p["f" + s + "x"], .098 + p["f" + s + "y"], p["f" + s + "z"]); var on := bt * loc; var free := lean * loc; var pos := free.lerp(on, k); var fb := Basis(Vector3.UP, PI / 2 + fy); var bas: Basis = Basis((lean.get_rotation_quaternion()).slerp(bt.basis.orthonormalized().get_rotation_quaternion(), k)) * fb
+		var loc := Vector3(p["f" + s + "x"], deck_h + p["f" + s + "y"], p["f" + s + "z"]); var on := bt * loc; var free := lean * loc; var pos := free.lerp(on, k); var fb := Basis(Vector3.UP, PI / 2 + fy); var bas: Basis = Basis((lean.get_rotation_quaternion()).slerp(bt.basis.orthonormalized().get_rotation_quaternion(), k)) * fb
 		var off := bas * Vector3(0, sole, -.045); var ank := pos + off
 		var knee := (bas * Vector3(sg * .06, .25, 1.0) + pb * Vector3(sg * .16, 0, .7)).normalized()
 		_limb("thigh_" + s, "calf_" + s, "foot_" + s, hip, ank, knee, Vector3(0, 0, 1)); _bone("foot_" + s, bas, g["foot_" + s]); _bone("ball_" + s, bas, g["foot_" + s] + bas * (_o("ball_" + s) - _o("foot_" + s)))

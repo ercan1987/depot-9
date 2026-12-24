@@ -6,7 +6,7 @@ func _ready() -> void:
 	if w != "halle": await m.set_world(w)
 	m.start(true); var sk: Skater = m.sk; var lv: Level = m.level; var sum := [0, 0, 0, 0]; var bad := 0; var ev := {bail = 0}
 	sk.event.connect(func(k: String, _v: Variant) -> void:
-		if k == "bail": ev.bail += 1)
+		if k == "bail": ev.bail += 1; ev.w = [_v, sk.position.snappedf(.1), sk.vel.snappedf(.1)])
 	for r: Level.Rail in lv.rails:
 		if not r.lip or (a.size() > 1 and not r.name.contains(a[1])): continue
 		var n := 0; var hit := 0; var bail := 0; var none := 0; var top := 0.0; var at := []
@@ -33,7 +33,7 @@ func _ready() -> void:
 					if ev.bail: break
 				top = maxf(top, hi); hit += h; bail += ev.bail
 				if not vert: none += 1
-				if ev.bail or not vert: at.append("%d%%/%d %s" % [int(f * 100), int(v), "Sturz" if ev.bail else "kein Flug, %s" % sk.position.snappedf(.1)])
+				if ev.bail or not vert: at.append("%d%%/%d %s" % [int(f * 100), int(v), "Sturz %s" % [ev.w] if ev.bail else "kein Flug, %s" % sk.position.snappedf(.1)])
 		var ok := hit == 0 and bail == 0 and none == 0; bad += 0 if ok else 1; sum[0] += n; sum[1] += hit; sum[2] += bail; sum[3] += none
 		print("%s %-22s bei %s  %d Fahrten, höchster Flug %.1f, Decke %d, Sturz %d, ohne Flug %d %s" % ["ok" if ok else "!!", r.name, r.at(r.length * .5).snappedf(1), n, top, hit, bail, none, "" if ok else at.slice(0, 4)])
 	print("RAMPEN ", w, ": auffällig ", bad, " Fahrten ", sum[0], " Decke ", sum[1], " Sturz ", sum[2], " ohne Flug ", sum[3]); get_tree().quit()

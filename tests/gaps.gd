@@ -15,7 +15,7 @@ func _ready() -> void:
 			var p := Vector3(randf_range(lo.x, hi.x), randf_range(lo.y + .5, hi.y), randf_range(lo.z, hi.z)); var h: Dictionary = sk.ray(p, p - Vector3(0, hi.y - lo.y + 2.5, 0), 1)
 			if h.is_empty() or h.normal.y < .3: continue
 			var q := Vector3(randf_range(B[0][0], B[1][0]), 0, randf_range(B[0][2], B[1][2])); var c := Vector3(clampf(p.x, B[0][0], B[1][0]), 0, clampf(p.z, B[0][2], B[1][2])); if randf() < .5: q = c
-			var d := q - p; d.y = 0; d = d.normalized() if d.length() > .3 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU); var v := randf_range(5, 13.5); var rel := randf_range(.05, 1.1); var gr := randf() < .4; var rot := randf() < .15; var hold := randf() < .3; if randf() < .25: v = randf_range(11, 13.5); d = (Vector3(signf(d.x), 0, 0) if absf(d.x) > absf(d.z) else Vector3(0, 0, signf(d.z)))
+			var d := q - p; d.y = 0; d = d.normalized() if d.length() > .3 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU); var sn := lv.snow(); var v := randf_range(5, 13.5) if not sn else randf_range(6, 20); var rel := randf_range(.05, 1.1); var gr := randf() < .4; var rot := randf() < .15; var hold := randf() < .3; if randf() < .25: v = randf_range(11, 13.5) * (1.4 if sn else 1.0); d = (Vector3(signf(d.x), 0, 0) if absf(d.x) > absf(d.z) else Vector3(0, 0, signf(d.z)))
 			if rot: d = Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
 			m.combo.reset(); m.gap_n.clear(); m.gap_cool.clear(); m.gap_a.clear(); sk.spawn(h.position + Vector3.UP * .03, d); sk.vel = (d - h.normal * d.dot(h.normal)).normalized() * v; var t := 0.0
 			while t < 6.0:
@@ -24,9 +24,9 @@ func _ready() -> void:
 				if sk.st == Skater.S.BAIL: break
 		if ok == 0: miss += 1
 		print("%s %-32s %d in %d  %s" % ["ok  " if ok else "NIE ", g.name, ok, tries, first])
-	if a[0] == "studio":
+	if a[0] in ["studio", "ski"]:
 		for r: Level.Rail in lv.rails:
-			if not Studio.SEILE.has(r.name): continue
+			if not lv.get_script().get_script_constant_map().get("SEILE", {}).has(r.name): continue
 			m.gap_n.clear(); m.combo.reset(); sk.spawn(r.at(1.0) + Vector3.UP * .3, r.dir(1.0)); sk.vel = r.dir(1.0) * 7.0; sk._start_grind(r, 1.0); var t := 0.0; var far := 0.0
 			while t < 14.0 and m.gap_n.is_empty():
 				await get_tree().physics_frame; t += 1.0 / 120; m.time = 100.0; if sk.st == Skater.S.GRIND: far = maxf(far, sk.rail_d)

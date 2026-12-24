@@ -1,5 +1,5 @@
 import re,sys,os,math,json,collections,pickle; from geo import *; from ghost import comps,RI
-W={'halle':'work','park':'park','mall':'mall','hafen':'hafen','flug':'flug','studio':'studio'}
+W={'halle':'work','park':'park','mall':'mall','hafen':'hafen','flug':'flug','studio':'studio','ski':'ski'}
 def rot(a,ax): return trimesh.transformations.rotation_matrix(a,ax)
 def place(l):
     if l=='halle':
@@ -22,6 +22,7 @@ def items(l):
         I.append(dict(typ=n,p=np.array(p),M=M,Mi=np.linalg.inv(M),lo=b[0],hi=b[1],vol=np.prod(b[1]-b[0]+.02)*s**3,tri=[],src=[],s=s))
     rest=0
     for gi,(n,m,v,t) in enumerate(glb(D+P[l]+'props.glb')):
+        if n.startswith('Baum'): continue
         u,inv=np.unique(np.round(v,3),axis=0,return_inverse=True); c=comps(u,inv.reshape(-1)[t]); o=np.argsort(c,kind='stable'); st=np.unique(c[o],return_index=True)[1]
         for idx in np.split(o,st[1:]):
             tr=v[t[idx]]; q=tr.reshape(-1,3); qh=np.c_[q,np.ones(len(q))]; best=None

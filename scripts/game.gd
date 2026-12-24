@@ -55,8 +55,8 @@ func _ready() -> void:
 	_shadow_map(); _load(); _attach(level); hud.show_title()
 
 # ================================================================ Level wechseln
-const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz"}
-const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 31.7e6, studio = 35.81e6}   ## eigene Pakete: Größe für den Ladebalken
+const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase"}
+const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 31.7e6, studio = 35.81e6, ski = 44.89e6}   ## eigene Pakete: Größe für den Ladebalken
 var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
@@ -64,7 +64,7 @@ var busy := false
 var loading_id := ""
 
 func _attach(l: Level) -> void:
-	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sun_dir = l.sun_dir(); l.env_setup(env.environment)
+	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sk.snow = l.snow(); rig.set_snow(sk.snow); sun_dir = l.sun_dir(); l.env_setup(env.environment)
 	if not l.lift_msg.is_connected(_lift_msg): l.lift_msg.connect(_lift_msg)
 	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y)
 	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; extra = w.get_or_add("extra", {}); best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
@@ -85,8 +85,9 @@ func set_world(id: String) -> void:
 	elif id == "hafen": l = Hafen.new()
 	elif id == "flug": l = Flug.new()
 	elif id == "studio": l = Studio.new()
+	elif id == "ski": l = Ski.new()
 	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
-	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 1100.0 if id in ["hafen", "flug"] else 400.0
+	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 2400.0 if id == "ski" else (1100.0 if id in ["hafen", "flug"] else 400.0)
 	for i in 4: await get_tree().process_frame
 	hud.loading("", -1.0); busy = false; loading_id = ""; hud.show_title(); _save()
 
@@ -160,7 +161,7 @@ func _light(dt: float) -> void:
 	var g := sk.ray(c + Vector3.UP * .2, c - Vector3.UP * 5) if sk.up.y > .5 else sk.ray(c, c - sk.up * 3)
 	blob.visible = not g.is_empty()
 	if g:
-		var n: Vector3 = g.normal; blob.position = g.position + n * .012; var x := n.cross(Vector3(.1, .2, 1)).normalized(); blob.basis = Basis(x, n, x.cross(n)); var d: float = c.distance_to(g.position); (blob.mesh as PlaneMesh).material.set_shader_parameter("k", clampf(.72 - (d - .8) * .22, .06, .72) * (1.0 - .55 * sun_vis)); blob.scale = Vector3.ONE * clampf(.9 + (d - .8) * .12, .85, 1.5)
+		var n: Vector3 = g.normal; blob.position = g.position + n * .012; var x := n.cross(Vector3(.1, .2, 1)).normalized(); blob.basis = Basis(x, n, x.cross(n)); var d: float = c.distance_to(g.position); (blob.mesh as PlaneMesh).material.set_shader_parameter("k", clampf(.72 - (d - .8) * .22, .06, .72) * (1.0 - .55 * sun_vis) * (.55 if sk.snow else 1.0)); (blob.mesh as PlaneMesh).material.set_shader_parameter("ton", Color(.02, .06, .17) if sk.snow else Color.BLACK); blob.scale = Vector3.ONE * clampf(.9 + (d - .8) * .12, .85, 1.5)
 
 ## Kleine Tiefenkarte: nur Skater und Board, aus Sicht der Sonne (Ebene 10)
 func _shadow_map() -> void:
@@ -181,8 +182,8 @@ func _sunny(p: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(p, p + sun_dir * 45, 1); q.hit_back_faces = true; return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func _audio() -> void:
-	var sp := sk.speed(); var live := mode in ["run", "free"]; var gr := live and sk.st == Skater.S.GROUND and sp > .25; var sf := "roll_asphalt" if sk.surf == "asphalt" else ("roll_wood" if sk.surf in ["wood", "ramp_wood"] else ("roll_metal" if sk.surf == "metal" else "roll_concrete"))
-	for n: String in ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal"]: Sfx.loop(n, clampf(sp / 11.0, .05, 1) * .95 if gr and n == sf else 0.0, .70 + sp / 20.0)
+	var sp := sk.speed(); var live := mode in ["run", "free"]; var gr := live and sk.st == Skater.S.GROUND and sp > .25; var sf := "roll_asphalt" if sk.surf == "asphalt" else ("roll_wood" if sk.surf in ["wood", "ramp_wood"] else ("roll_metal" if sk.surf == "metal" else ("roll_schnee" if sk.surf in ["snow", "ramp_snow"] else ("roll_eis" if sk.surf in ["ice", "ramp_ice"] else "roll_concrete"))))
+	for n: String in ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal", "roll_schnee", "roll_eis"]: Sfx.loop(n, clampf(sp / 11.0, .05, 1) * .95 if gr and n == sf else 0.0, .70 + sp / 20.0)
 	var gn := ""
 	if live and (sk.st == Skater.S.GRIND or sk.st == Skater.S.WALL): gn = "grind_wood" if sk.st == Skater.S.WALL else ("grind_ledge" if sk.rail.kind == "ledge" else ("grind_wood" if sk.rail.kind == "wood" else "grind_metal"))
 	for n: String in ["grind_metal", "grind_ledge", "grind_wood"]: Sfx.loop(n, .80 if n == gn else 0.0, .82 + sp / 26.0)
@@ -203,7 +204,7 @@ func _pick() -> void:
 			"letter":
 				letters[p.letter] = true; Sfx.play("letter"); hud.letter(); _bonus(250); var wd := level.word()
 				if letters.size() == wd.length(): done("letters"); _bonus(5000); hud.msg("-".join(wd.split("")) + " KOMPLETT  +5.000", Color(1, .75, .2))
-			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
+			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn", "kugel", "yeti", "lebkuchen": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
 			"cash":
 				cash += 1; Sfx.play("cash", -4, 1.0 + minf(cash_run, 12) * .035); cash_run += 1; cash_t = 2.0; _bonus(50); _collect("cash", p.letter, "", 0)
 				hud.msg("%d € · %d/%d" % [cash * 50, count_of("cash"), total_of("cash")], Color(.7, 1, .6))
@@ -214,7 +215,7 @@ func _pick() -> void:
 			_:
 				Sfx.play("power"); p.back = 35.0; sk.boost[p.kind] = POWER[p.kind][1]; hud.msg(POWER[p.kind][0] + "!", pc.lerp(Color.WHITE, .3)); cam.shake = .3
 ## Sammelobjekte: Klang, Name, Punkte
-const FINDS := {rolle = ["tape", "FILMROLLE", 1000], mops = ["wheel", "GOLDENER MOPS", 2500], popcorn = ["can", "POPCORN", 500], ausweis = ["tape", "REISEPASS", 1000], flieger = ["wheel", "GOLDFLIEGER", 2500], saft = ["can", "TOMATENSAFT", 500], flasche = ["tape", "FLASCHENPOST", 1000], anker = ["wheel", "GOLDANKER", 2500], fisch = ["can", "CLOWNFISCH", 500], ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
+const FINDS := {kugel = ["tape", "SCHNEEKUGEL", 1000], yeti = ["wheel", "GOLDYETI", 2500], lebkuchen = ["can", "LEBKUCHEN", 500], rolle = ["tape", "FILMROLLE", 1000], mops = ["wheel", "GOLDENER MOPS", 2500], popcorn = ["can", "POPCORN", 500], ausweis = ["tape", "REISEPASS", 1000], flieger = ["wheel", "GOLDFLIEGER", 2500], saft = ["can", "TOMATENSAFT", 500], flasche = ["tape", "FLASCHENPOST", 1000], anker = ["wheel", "GOLDANKER", 2500], fisch = ["can", "CLOWNFISCH", 500], ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
 var cash_run := 0
 var cash_t := 0.0
 

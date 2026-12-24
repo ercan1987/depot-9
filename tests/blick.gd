@@ -1,7 +1,7 @@
 extends Node
 ## Schreibt die Kamerastellungen einer Zufallsfahrt mit (für die Prüfung: Blicke hinter Wände und ins Leere)
 func _ready() -> void:
-	var ua := OS.get_cmdline_user_args(); var w: String = ua[1]; var F: GDScript = load("res://tests/fuzz.gd"); var P: Array = {halle = F.SP, park = F.SPP, mall = F.SPM, hafen = F.SPH, flug = F.SPF, studio = F.SPS}[w]
+	var ua := OS.get_cmdline_user_args(); var w: String = ua[1]; var F: GDScript = load("res://tests/fuzz.gd"); var P: Array = {halle = F.SP, park = F.SPP, mall = F.SPM, hafen = F.SPH, flug = F.SPF, studio = F.SPS, ski = F.SPK}[w]
 	var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m); await get_tree().process_frame
 	if w != "halle": await m.set_world(w)
 	seed(int(ua[0])); m.start(true); var sk: Skater = m.sk; var t := 0.0; var next := 0.0; var hop := 0.0; var out := FileAccess.open("/tmp/blick_%s.txt" % w, FileAccess.WRITE); var n := 0; var i := 0; var dur := float(ua[2]) if ua.size() > 2 else 300.0

@@ -1,0 +1,124 @@
+{
+ "street_lamp_02": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_02_glass": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "street_lamp_02_bulb": {
+  "diff": "street_lamp_02_diff_1k.jpg",
+  "arm": "street_lamp_02_arm_1k.jpg",
+  "nor": "street_lamp_02_nor_gl_1k.jpg"
+ },
+ "boulder_01": {
+  "diff": "boulder_01_diff_1k.jpg",
+  "nor": "boulder_01_nor_gl_1k.jpg"
+ },
+ "rock_09": {
+  "diff": "rock_09_diff_1k.jpg",
+  "nor": "rock_09_nor_gl_1k.jpg"
+ },
+ "rock_07": {
+  "diff": "rock_07_diff_1k.jpg",
+  "nor": "rock_07_nor_gl_1k.jpg"
+ },
+ "boulder_02": {},
+ "tree_stump_01": {
+  "diff": "tree_stump_01_diff_1k.jpg",
+  "nor": "tree_stump_01_nor_gl_1k.jpg"
+ },
+ "wooden_picnic_table_bottom": {
+  "diff": "wooden_picnic_table_bottom_diff_1k.jpg",
+  "arm": "wooden_picnic_table_bottom_arm_1k.jpg",
+  "nor": "wooden_picnic_table_bottom_nor_gl_1k.jpg"
+ },
+ "wooden_picnic_table_table": {
+  "diff": "wooden_picnic_table_top_diff_1k.jpg",
+  "arm": "wooden_picnic_table_top_arm_1k.jpg",
+  "nor": "wooden_picnic_table_top_nor_gl_1k.jpg"
+ },
+ "mid_century_lounge_chair": {
+  "diff": "mid_century_lounge_chair_diff_1k.jpg",
+  "arm": "mid_century_lounge_chair_arm_1k.jpg",
+  "nor": "mid_century_lounge_chair_nor_gl_1k.jpg"
+ },
+ "wine_barrel_01": {
+  "diff": "wine_barrel_01_diff_1k.jpg",
+  "arm": "wine_barrel_01_arm_1k.jpg",
+  "nor": "wine_barrel_01_nor_gl_1k.jpg"
+ },
+ "wicker_basket_01": {
+  "diff": "wicker_basket_01_diff_1k.jpg",
+  "nor": "wicker_basket_01_nor_gl_1k.jpg"
+ },
+ "wooden_lantern_01": {
+  "diff": "wooden_lantern_01_diff_1k.jpg",
+  "arm": "wooden_lantern_01_arm_1k.jpg",
+  "nor": "wooden_lantern_01_nor_gl_1k.jpg"
+ },
+ "wooden_lantern_01_glass": {
+  "arm": "wooden_lantern_01_glass_arm_1k.jpg",
+  "nor": "wooden_lantern_01_glass_nor_gl_1k.jpg"
+ },
+ "wooden_crate_01": {
+  "diff": "wooden_crate_01_diff_1k.jpg",
+  "arm": "wooden_crate_01_arm_1k.jpg",
+  "nor": "wooden_crate_01_nor_gl_1k.jpg"
+ },
+ "garden_gnome_01": {
+  "diff": "garden_gnome_diff_1k.jpg",
+  "arm": "garden_gnome_arm_1k.jpg",
+  "nor": "garden_gnome_nor_gl_1k.jpg"
+ },
+ "painted_wooden_bench": {
+  "diff": "painted_wooden_bench_diff_1k.jpg",
+  "nor": "painted_wooden_bench_nor_gl_1k.jpg"
+ },
+ "wooden_crate_02": {
+  "diff": "wooden_crate_02_diff_1k.jpg",
+  "arm": "wooden_crate_02_arm_1k.jpg",
+  "nor": "wooden_crate_02_nor_gl_1k.jpg"
+ },
+ "wooden_bucket_01": {
+  "diff": "wooden_bucket_01_diff_1k.jpg",
+  "arm": "wooden_bucket_01_arm_1k.jpg",
+  "nor": "wooden_bucket_01_nor_gl_1k.jpg"
+ },
+ "vintage_suitcase_01": {
+  "diff": "vintage_suitcase_01_diff_1k.jpg",
+  "arm": "vintage_suitcase_01_arm_1k.jpg",
+  "nor": "vintage_suitcase_01_nor_gl_1k.jpg"
+ },
+ "vintage_suitcase_02": {
+  "diff": "vintage_suitcase_02_diff_1k.jpg",
+  "arm": "vintage_suitcase_02_arm_1k.jpg",
+  "nor": "vintage_suitcase_02_nor_gl_1k.jpg"
+ },
+ "portable_generator": {
+  "diff": "portable_generator_diff_1k.jpg",
+  "arm": "portable_generator_arm_1k.jpg",
+  "nor": "portable_generator_nor_gl_1k.jpg"
+ },
+ "portable_generator_glass": {
+  "diff": "portable_generator_diff_1k.jpg",
+  "arm": "portable_generator_arm_1k.jpg",
+  "nor": "portable_generator_nor_gl_1k.jpg"
+ },
+ "treasure_chest": {
+  "diff": "treasure_chest_diff_1k.jpg",
+  "arm": "treasure_chest_arm_1k.jpg",
+  "nor": "treasure_chest_nor_gl_1k.jpg"
+ },
+ "Sofa_01": {
+  "diff": "Sofa_01_diff_1k.jpg",
+  "nor": "Sofa_01_nor_gl_1k.jpg"
+ },
+ "throw_pillows_01": {
+  "diff": "throw_pillows_01_diff_1k.jpg",
+  "nor": "throw_pillows_01_nor_gl_1k.jpg"
+ }
+}

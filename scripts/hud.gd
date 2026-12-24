@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	bank_t = maxf(0, bank_t - dt); lost_t = maxf(0, lost_t - dt); pop_t = maxf(0, pop_t - dt * 5.0); letter_t = maxf(0, letter_t - dt); fl_t = maxf(0, fl_t - dt); sg_t = maxf(0, sg_t - dt); ph_t = maxf(0, ph_t - dt); goals_t = maxf(0, goals_t - dt)
-	shown = lerpf(shown, game.combo.score, 1.0 - exp(-dt * 9.0)); hold_tab = Input.is_physical_key_pressed(KEY_TAB) or Input.is_joy_button_pressed(0, JOY_BUTTON_BACK); goals_a = move_toward(goals_a, 1.0 if goals_t > 0 or hold_tab else 0.0, dt * 5.0)
+	shown = lerpf(shown, game.combo.score, 1.0 - exp(-dt * 9.0)); hold_tab = Input.is_physical_key_pressed(KEY_TAB) or Input.is_joy_button_pressed(0, JOY_BUTTON_BACK); goals_a = move_toward(goals_a, 0.0 if _wide() and not hold_tab else 1.0 if goals_t > 0 or hold_tab else 0.0, dt * 5.0)
 	for m in msgs: m.t -= dt; m.a += dt
 	msgs = msgs.filter(func(m: Dictionary) -> bool: return m.t > 0)
 	if banner: banner[0].t -= dt; if banner[0].t <= 0: banner.pop_front()
@@ -59,7 +59,7 @@ func _record() -> void:
 func msg(t: String, c := CREAM) -> void:
 	if t.contains(" € · ") and msgs and String(msgs[-1].s).contains(" € · "): msgs[-1].s = t; msgs[-1].t = 1.8; return   # Geldbündel zählen in einer Zeile hoch
 	if msgs and msgs[-1].s == t: msgs[-1].t = 1.8; return
-	msgs.append({s = t, c = c, t = 2.2, a = 0.0})
+	msgs.append({s = t, c = c, t = maxf(2.2, t.length() * .055), a = 0.0})
 	if msgs.size() > 3: msgs.pop_front()
 func gap(n: String, p: int) -> void: msg("%s  +%s" % [n.to_upper(), Ui.num(p)], Ui.BLUE)
 func photo(t: Texture2D) -> void: ph_t = 5.0; ph_tex = t   ## Onride-Foto als Sofortbild
@@ -179,6 +179,9 @@ func _combo(W: float, H: float, co: Combo, sk: Skater, small: bool) -> void:
 		var k := clampf(bank_t / .4, 0, 1); var e := clampf(((1.9 if bank_w else 1.5) - bank_t) * 5.0, 0, 1); var ov := 1.0 + .45 * sin(e * PI) * (1.0 - e * .4); Ui.txt(view, Ui.fa, Vector2(W / 2, by + 22), "+" + Ui.num(bank_p), int(44 * ov), Color(Ui.GREEN, k), 1, 9)
 		if bank_w: Ui.txt(view, Ui.fa, Vector2(W / 2, by - 34), bank_w + "!", int((40 + mini(bank_p / 1500, 22)) * (.55 + .45 * e) * ov), Color(Ui.GOLD, k), 1, 10)
 	elif lost_t > 0: var k := clampf(lost_t * 2.0, 0, 1); Ui.txt(view, Ui.fa, Vector2(W / 2, by + 22 + (1.4 - lost_t) * 26), "COMBO WEG", 32, Color(Ui.RED, k), 1, 8)
+
+## Breite Meldung: die Zielliste macht solange Platz
+func _wide() -> bool: return msgs.any(func(m: Dictionary) -> bool: return String(m.s).length() > 44)
 
 func _toasts(W: float, H: float) -> void:
 	var y := H * .205 + (58 if banner else 0)

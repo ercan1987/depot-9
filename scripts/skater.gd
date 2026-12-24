@@ -20,6 +20,7 @@ const LAND_COS := 0.34       ## darunter: Sturz (quer gelandet)
 const CLEAN_COS := 0.70      ## darunter: wacklig
 const SNAP_R := 1.30         ## Rail-Magnet
 
+var snow := false            ## Skigebiet: Snowboard mit eigenem Tempo und eigenen Tricks
 var level: Level
 var combo: Combo
 var inp: Controls
@@ -200,7 +201,7 @@ func _jump_input(dt: float) -> void:
 
 func _jump_k() -> float: return 1.42 if has("Jump") else 1.0
 
-func on_ramp() -> bool: return surf.begins_with("ramp") and up.y < .985
+func on_ramp() -> bool: return surf.begins_with("ramp") and up.y < (.985 if not snow else .90)
 
 func _ollie(p: float) -> void:
 	if on_ramp() and vel.y > .25: _pop(p); return      # in der Rampe: Schwung fürs Coping statt Absprung in die Mitte
@@ -234,6 +235,8 @@ func _auto_pop() -> void:
 func _to_air() -> void:
 	if mover >= 0: var mv: Level.Mover = level.movers[mover]; vel += mv.velocity(position) * mv.fling; mover = -1
 	st = S.AIR; launch_ride = false; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = false; manual = 0; clean = true; popped = false; rolled = false
+	if up.y < -.12:   # kopfüber im Rohr: von der Decke wegfallen, nicht hindurch
+		var frei := ray(position + up * .1, position + up * 1.7); position += up * ((position.distance_to(frei.position) - .15) if frei else 1.55); vel -= up * minf(vel.dot(up), 0.0); vel += up * 1.2
 
 func _ground(dt: float) -> void:
 	var sp := vel.dot(fwd)
@@ -244,8 +247,8 @@ func _ground(dt: float) -> void:
 	fwd = fwd.rotated(up, -steer * turn * dt * clampf(sp / 1.5 + .55, 0, 1)).normalized(); _line_help(dt, want, sp)
 	# Kräfte
 	var dn := Vector3.DOWN if mover < 0 or not level.movers[mover].swing else -level.movers[mover].t1.basis.y   # in der Schaukel drückt die Fliehkraft aufs Deck
-	var slope := dn - up * dn.dot(up); var a := slope.dot(fwd) * G_SLOPE; sp += a * dt
-	var flat := up.dot(-dn) > .93; var brake: bool = down_hold > .14 and not crouching and manual == 0
+	var slope := dn - up * dn.dot(up); var a := slope.dot(fwd) * (G_SLOPE if not snow or on_ramp() else 7.4); sp += a * dt
+	var flat := up.dot(-dn) > (.93 if not snow else .86); var brake: bool = down_hold > .14 and not crouching and manual == 0
 	if manual:
 		sp -= .30 * dt; _manual(dt, sp)
 		if st == S.BAIL: return
@@ -254,10 +257,12 @@ func _ground(dt: float) -> void:
 		var tgt := CROUCH if crouching else CRUISE
 		if has("Turbo"): tgt *= 1.32
 		if land_t < .12: tgt = 0.0
+		if snow:   # bergauf wird es mühsam, bergab trägt der Hang
+			tgt *= clampf(1.0 - fwd.y * 1.55, .32, 1.0)
 		if sp < tgt: sp += (7.0 if not crouching else 5.5) * clampf((tgt - sp) / 2.2, .12, 1) * dt; push_t += dt
-		else: sp -= (sp - tgt) * .22 * dt
+		else: sp -= (sp - tgt) * (.22 if not snow else (.05 if surf in ["ice", "ramp_ice"] else .17)) * dt
 	if hold: sp *= exp(-dt * 9.0)
-	sp = clampf(sp - sp * .012 * dt, -VMAX, VMAX)
+	var vm := VMAX if not snow else 26.0; sp = clampf(sp - sp * .012 * dt, -vm, vm)
 	if absf(sp) < .02: sp = 0
 	vel = fwd * sp; idle = idle + dt if sp < .4 else 0.0
 	if not on_ramp() or vel.y < 0: pop_done = false
@@ -279,7 +284,9 @@ func _ground(dt: float) -> void:
 		var fe := level.fence(position + step, vel, .17, 1.5) if up.y > .75 else Vector3.ZERO
 		if fe != Vector3.ZERO:
 			if inp.grind_held and manual == 0 and rail_cool <= 0: inp.grind_buf = .6; _ollie(.6); return
-			_bump(fe.normalized(), sp); return
+			var fn := fe.normalized()
+			if -fwd.dot(fn) > .45: _bump(fn, sp); return
+			position += fe; fwd = (fwd - fn * fwd.dot(fn) * 1.08).normalized(); fwd = (fwd - up * fwd.dot(up)).normalized(); vel = fwd * sp; step = vel * dt   # streift nur entlang
 	var p1 := position + step
 	if gn.y < .45 and vel.y > 1.0:   # Rampenkante direkt vor einer Wand: abheben statt die Wand hochzurollen
 		var lp := _lip_near(.45)
@@ -288,7 +295,7 @@ func _ground(dt: float) -> void:
 	if not h or h.normal.dot(up) < .5:
 		position = p1; _launch(sp); return
 	var n: Vector3 = h.normal; gn = n; var fall := asin(clampf(n.dot(fwd), -1, 1))
-	if fall > 0.0 and sp * fall > 1.15 and up.angle_to(n) > .10:
+	if fall > 0.0 and sp * fall > (1.15 if not snow else 2.3) and up.angle_to(n) > (.10 if not snow else .13):
 		position = p1; _launch(sp); return
 	position = h.position; surf = h.collider.get_meta("surf", "concrete"); var mi: int = h.collider.get_meta("mv", -1)
 	if mi != mover: _mount(mi); sp = vel.dot(fwd)
@@ -312,18 +319,23 @@ func _launch(sp: float) -> void:
 		var r := _lip_near(1.0)
 		if r and (up_hold < .35 or crouching or pop_done or not ray(position + Vector3.UP * .5, position + Vector3.UP * .5 - r[0].inward(r[1]) * .8).is_empty()):
 			rail = r[0]; rail_d = r[1]; vert_n = rail.inward(rail_d); var t := rail.dir(rail_d); rail_v = vel.dot(t)
-			rail_v = signf(rail_v) * maxf(absf(rail_v) * (.45 if absf(inp.dir.x) < .3 else .75) - .3, 0)
-			st = S.VERT; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = true; clean = true; up = vert_n; fwd = (fwd - up * fwd.dot(up)).normalized(); vel = t * rail_v + Vector3.UP * clampf(vel.y, 3.4, 9.0); event.emit("vert", null); return
+			rail_v = signf(rail_v) * maxf(absf(rail_v) * (.45 if absf(inp.dir.x) < .3 else .75) - .3, 0) if not snow else rail_v * .90
+			st = S.VERT; air_t = 0; spin_acc = 0; launch_pos = position; launch_rail = false; combo_from = combo.items.size(); from_vert = true; clean = true; up = vert_n; fwd = (fwd - up * fwd.dot(up)).normalized(); vel = t * rail_v + Vector3.UP * clampf(vel.y, 3.4, minf(9.0 if not snow else 12.5, _lid())); event.emit("vert", null); return
 		if r: # Ausstieg auf das Deck
 			vel = Vector3.UP * minf(vel.y, 4.2) + -r[0].inward(r[1]) * 2.6
 	_to_air(); rolled = true
+
+## Höchste Absprunggeschwindigkeit, bei der man unter der Decke über der Kante bleibt
+func _lid() -> float:
+	var o := position + vert_n * .4; var h := ray(o, o + Vector3.UP * 14.0)
+	return 99.0 if h.is_empty() else sqrt(2.0 * G_VERT * _gk(1.2) * maxf(h.position.y - position.y - .75, .4))
 
 ## Spurhilfe: hält in Rampen die Falllinie und in der Halfpipe die Längsrichtung, solange man nicht lenkt
 func _line_help(dt: float, want: float, sp: float) -> void:
 	if absf(want) > .3 or sp < 1.0 or manual: return
 	var tgt := Vector3.ZERO; var rate := 0.0
 	if on_ramp():
-		tgt = Vector3.UP - up * up.y; rate = 4.2 * clampf(1.0 - up.y, 0, .8) + .6
+		tgt = Vector3.UP - up * up.y; rate = (4.2 * clampf(1.0 - up.y, 0, .8) + .6) * (1.0 if not snow else .30)
 	else:
 		for q: Array in level.guides():
 			var d: Vector3 = position - q[0]
@@ -349,7 +361,8 @@ func _hit_crate(w: Dictionary) -> bool:
 
 func _bump(n: Vector3, sp: float) -> void:
 	n = (n - up * n.dot(up)).normalized(); var head := -fwd.dot(n)
-	if head > .94 and sp > 11.8: bail("vorn"); return
+	if snow and head > .35 and sp > 6.0 and _hop(n, sp): return
+	if head > .94 and sp > (11.8 if not snow else 16.0): bail("vorn"); return
 	if head > .90:
 		vel = n * minf(sp * .34, 2.8); fwd = -fwd; switch = not switch
 		if sp > 2.5: Sfx.play("bump", -4)
@@ -357,6 +370,15 @@ func _bump(n: Vector3, sp: float) -> void:
 	if head > .5 and head <= .9 and sp > 5.0: Sfx.play("bump", -10)
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	if manual and sp > 2.5: manual = 0; _bank()
+
+## Auf dem Snowboard: über niedrige Kanten (Eisbalken, Bänke, Holzstapel) springt der Fahrer mit Schwung von selbst
+func _hop(n: Vector3, sp: float) -> bool:
+	var a := position - n * .75; var h := {}; var q := n.cross(Vector3.UP).normalized()
+	for o: float in [0.0, .45, -.45]:   # auch knapp an der Ecke
+		h = ray(Vector3(a.x, position.y + 1.25, a.z) + q * o, Vector3(a.x, position.y - .3, a.z) + q * o)
+		if h: break
+	if h.is_empty() or h.normal.y < .7 or not ray(position + Vector3.UP * .3, position + Vector3.UP * 2.7).is_empty() or not ray(position + Vector3.UP * 1.35, Vector3(a.x, position.y + 1.35, a.z)).is_empty(): return false
+	var to := Vector3(position.x, h.position.y + .06, position.z); var v := fwd * sp * .97; _to_air(); position = to; vel = Vector3(v.x, maxf(v.y, 0) + 2.2, v.z); popped = true; Sfx.play("ollie", -4, 1.1); event.emit("ollie", .3); return true
 
 func _manual_input() -> void:
 	var m: int = inp.take_manual()
@@ -422,12 +444,12 @@ func _air(dt: float) -> void:
 	var p1 := position + vel * dt; var h2 := Vector3(vel.x, 0, vel.z); var hv := h2.length()
 	if hv > .3:
 		var o := position + Vector3.UP * .5; var w := ray(o, o + h2 * dt + h2 / hv * .32)
-		if w and absf(w.normal.y) < .3 and not is_ramp(w):
+		if w and w.normal.y < .3 and (not is_ramp(w) or w.normal.y < -.3):
 			if _hit_crate(w): pass
 			elif inp.grind_held and vel.dot(w.normal) > -hv * .85 and hv > 3.0 and air_t > .08: _start_wall(w); return
 			else:
 				vel -= w.normal * vel.dot(w.normal) * 1.2; p1 = position + vel * dt
-				if hv > 10.5 and h2.normalized().dot(w.normal) < -.93: bail("vorn"); return
+				if hv > (10.5 if not snow else 16.0) and h2.normalized().dot(w.normal) < -.93: bail("vorn"); return
 		elif w and is_ramp(w) and w.normal.dot(vel) < 0 and w.normal.y < .5: _land(w); return
 	var h := ray(position + Vector3.UP * .45, p1 - Vector3.UP * .015)
 	if h.is_empty() and vel.y < -10.0: var of := Vector3(.013, 0, .017); h = ray(position + Vector3.UP * .45 + of, p1 - Vector3.UP * .015 + of)   # Strahl genau auf einer Dreieckskante
@@ -436,7 +458,9 @@ func _air(dt: float) -> void:
 		_land(h); return
 	if vel.y > 0:
 		var c := ray(position + Vector3.UP * 1.0, p1 + Vector3.UP * 1.75)
-		if c and c.normal.y < -.5: vel.y = 0
+		if c and c.normal.y < -.5 and h2.dot(c.normal) > -.5: vel.y = 0
+		elif c and c.normal.y < -.1:   # schräge Decke, z. B. Tunnelgewölbe: daran entlanggleiten statt hindurch
+			vel -= c.normal * vel.dot(c.normal) * 1.08; p1 = position + vel * dt
 	position = p1
 
 func _land(h: Dictionary) -> void:
@@ -456,7 +480,9 @@ func _touch(d: Vector3, f: Vector3, n: Vector3, sp: float, imp: float) -> void:
 	var fresh := combo.items.size() > combo_from; var half := int(round(absf(spin_acc) / PI)); combo.spin(half, combo_from); clean = absf(c) > CLEAN_COS
 	if not clean and combo.active(): combo.grow(-combo.items[-1].pts * .3); event.emit("sloppy", null)
 	Sfx.play("land", lerpf(-9, 1, land_imp), randf_range(.92, 1.08)); event.emit("land", imp)
-	if fresh or half > 0: event.emit("landed", clean)
+	if fresh or half > 0:
+		event.emit("landed", clean)
+		if snow and clean: vel += fwd * clampf(1.2 + combo.items.size() * .35, 0.0, 3.4)   # sauber gelandet gibt Schwung
 	grace = -1
 	if combo.active():
 		grace = .42
@@ -467,7 +493,7 @@ func _revert() -> void:
 	revert_t = .5; switch = not switch; combo.add("Revert", 100); grace = 1.9; Sfx.play("revert"); event.emit("revert", null)
 
 func _trick_open() -> bool:
-	return not trick.is_empty() and not trick.get("grab", false) and not trick.get("grind", false) and trick.t < trick.dur * (.62 if trick.get("kind", "") == "" else .80)
+	return not trick.is_empty() and not trick.get("grab", false) and not trick.get("grind", false) and trick.t < trick.dur * (.62 if trick.get("kind", "") == "" else (.80 if not snow else .76))
 
 func _finish_grab() -> void: pass
 
@@ -475,7 +501,7 @@ func _tricks(dt: float) -> void:
 	if not trick.is_empty():
 		var sp_up := 1.0
 		if not trick.get("grab", false) and trick.dur > 0:   # wird es knapp, dreht das Board schneller fertig
-			var rest: float = trick.dur - trick.t; var left := eta() - .05; sp_up = clampf(rest / maxf(left, .05), 1.0, 2.4 if trick.get("kind", "") == "" else 1.7)
+			var rest: float = trick.dur - trick.t; var left := eta() - .05; sp_up = clampf(rest / maxf(left, .05), 1.0, 2.4 if trick.get("kind", "") == "" else (1.7 if not snow else 2.0))
 		trick.t += dt * sp_up
 		if trick.get("grab", false):
 			trick.held = trick.held and inp.grab_held
@@ -492,24 +518,31 @@ func _tricks(dt: float) -> void:
 		if trick.is_empty():
 			inp.flip_press = false; _lock()
 			if sp: _start_special(sp); return
+			if snow: _snow_flip(); return
 			var f: Array = Tricks.FLIP[inp.dir8()]; trick = {name = f[0], t = 0.0, dur = f[2], roll = f[3], yaw = f[4], pitch = f[5], ph = 0.0}; combo.add(f[0], f[1]); stats.tricks += 1; Sfx.play("flip", -4, randf_range(.95, 1.1)); event.emit("trick", f[0])
+		elif snow:
+			if trick.get("kind", "") == "snow" and Tricks.S_MORE.has(trick.name) and trick.t > .12: inp.flip_press = false; var m: Array = Tricks.S_MORE[trick.name]; trick.dur += trick.one; trick.turns += 1; trick.name = m[0]; combo.rename_last(m[0], m[1])
 		elif Tricks.DOUBLE.has(trick.get("name", "")) and trick.t > .1 and trick.get("kind", "") == "" and not trick.get("grab", false):
 			inp.flip_press = false; var d: Array = Tricks.DOUBLE[trick.name]; trick.dur += d[2]; trick.roll += d[3]; trick.yaw += d[4]; trick.name = d[0]; combo.rename_last(d[0], d[1])
 	elif inp.grab_press and trick.is_empty():
 		inp.grab_press = false; _lock(); var sp := _special("grab")
 		if sp: _start_special(sp); return
-		var g: Array = Tricks.GRAB[inp.dir8()]; trick = {name = g[0], t = 0.0, dur = 99.0, grab = true, held = true, rel = 0.0, def = g}; combo.add(g[0], g[1]); stats.tricks += 1; Sfx.play("grab", -6); event.emit("trick", g[0])
+		var g: Array = (Tricks.GRAB if not snow else Tricks.S_GRAB)[inp.dir8()]; trick = {name = g[0], t = 0.0, dur = 99.0, grab = true, held = true, rel = 0.0, def = g}; combo.add(g[0], g[1]); stats.tricks += 1; Sfx.play("grab", -6); event.emit("trick", g[0])
 
 func _lock() -> void: dir_lock = .32; lock_dir = inp.dir8()
 
 func _special(btn: String) -> Dictionary:
 	if combo.special < .999: return {}
-	for s: Dictionary in Tricks.SPECIAL:
+	for s: Dictionary in (Tricks.SPECIAL if not snow else Tricks.S_SPECIAL):
 		if s.btn == btn and inp.sequence(s.keys): return s
 	return {}
 
+func _snow_flip() -> void:
+	var f: Array = Tricks.S_FLIP[inp.dir8()]; var one: float = f[2] / float(f[4]) if f[4] > 1 else f[2] * .72; trick = {name = f[0], t = 0.0, dur = f[2] * (1.0 if f[4] == 1 else 1.75), kind = "snow", axis = f[3], turns = f[4], one = one if f[4] == 1 else f[2] * .62, roll = 0.0, yaw = 0.0, pitch = 0.0}
+	combo.add(f[0], f[1]); stats.tricks += 1; Sfx.play("flip", -4, randf_range(.85, 1.0)); event.emit("trick", f[0])
+
 func _start_special(s: Dictionary) -> void:
-	trick = {name = s.name, t = 0.0, dur = s.dur, kind = s.kind, roll = 3.0 if s.kind == "flip3" else (1.0 if s.kind == "mctwist" else 0.0), yaw = 0.0, pitch = 0.0, def = Tricks.GRAB[0]}
+	trick = {name = s.name, t = 0.0, dur = s.dur, kind = s.kind, axis = s.get("axis", Vector3.RIGHT), turns = s.get("turns", 1), one = .4, roll = 3.0 if s.kind == "flip3" else (1.0 if s.kind == "mctwist" else 0.0), yaw = 0.0, pitch = 0.0, def = Tricks.GRAB[0]}
 	combo.add(s.name, s.pts); Sfx.play("special"); event.emit("special", s.name)
 
 # ================================================================ Vert (über dem Coping)
@@ -541,10 +574,10 @@ func _vert(dt: float) -> void:
 	if (inp.grind_buf > 0 or inp.grind_held) and rail_cool <= 0 and air_t > .05 and vel.y < 5.0 and _try_grind(true): return
 	if vel.y < 0 and position.y < c.y - .03:
 		var d := vel.normalized(); var sp := vel.length(); last_rail = ""; _touch(d, fwd, vert_n, sp, 2.5); 
-		if st == S.GROUND: surf = "ramp_wood" if rail.name in level.wood_lips() else "ramp_concrete"
+		if st == S.GROUND: surf = "ramp_snow" if snow else ("ramp_wood" if rail.name in level.wood_lips() else "ramp_concrete")
 
 func _start_lip() -> void:
-	st = S.LIP; inp.grind_buf = 0; lip_name = Tricks.LIP[inp.dir8()]; bal = randf_range(-.1, .1); bal_v = 0; bal_t = 0; bal_lock = true; _spin_bank(); trick = {}; combo.add(lip_name, 400 * combo.rail_factor(rail.group), false, rail.group); stats.tricks += 1; var c := rail.at(rail_d); position = c + vert_n * .02; vel = Vector3.ZERO; Sfx.play("grind_hit"); event.emit("lip", rail)
+	st = S.LIP; inp.grind_buf = 0; lip_name = (Tricks.LIP if not snow else Tricks.S_LIP)[inp.dir8()]; bal = randf_range(-.1, .1); bal_v = 0; bal_t = 0; bal_lock = true; _spin_bank(); trick = {}; combo.add(lip_name, 400 * combo.rail_factor(rail.group), false, rail.group); stats.tricks += 1; var c := rail.at(rail_d); position = c + vert_n * .02; vel = Vector3.ZERO; Sfx.play("grind_hit"); event.emit("lip", rail)
 	up = (vert_n * .22 + Vector3.UP).normalized(); fwd = rail.dir(rail_d) if lip_name == "Axle Stall" else vert_n; fwd = (fwd - up * fwd.dot(up)).normalized()
 	if lip_name != "Axle Stall": position += vert_n * .20
 
@@ -557,7 +590,7 @@ func _lip(dt: float) -> void:
 	if not inp.grind_held and bal_t > .35: _drop_in()
 
 func _drop_in() -> void:
-	st = S.GROUND; up = vert_n; switch = switch if fwd.dot(vert_n) > -.2 else not switch; fwd = Vector3.DOWN; vel = Vector3.DOWN * 2.6; position = rail.at(rail_d) + vert_n * .05 - Vector3.UP * .1; rail_cool = .4; grace = .3; land_t = 0; land_imp = .3; surf = "ramp_concrete"; Sfx.play("land", -6)
+	st = S.GROUND; up = vert_n; switch = switch if fwd.dot(vert_n) > -.2 else not switch; fwd = Vector3.DOWN; vel = Vector3.DOWN * 2.6; position = rail.at(rail_d) + vert_n * .05 - Vector3.UP * .1; rail_cool = .4; grace = .3; land_t = 0; land_imp = .3; surf = "ramp_concrete" if not snow else "ramp_snow"; Sfx.play("land", -6)
 
 # ================================================================ Grind
 func _try_grind(vert := false) -> bool:
@@ -578,11 +611,11 @@ func _start_grind(r: Level.Rail, d: float) -> void:
 	var t := r.dir(d); var hv := Vector3(vel.x, 0, vel.z); var along := vel.dot(t)
 	if absf(along) < .6: along = signf(fwd.dot(t) + .001) * hv.length() * .5
 	_spin_bank(); trick = {}; rail = r; rail_d = d; rail_sign = signf(along) if along != 0 else 1.0; rail_v = maxf(absf(along), maxf(hv.length() * .8, 3.6)); inp.grind_buf = 0
-	var side := fwd.dot(t * rail_sign); grind_dir = inp.dir8(); var sp := _special("grind"); var g: Array = Tricks.GRIND[grind_dir]
+	var side := fwd.dot(t * rail_sign); grind_dir = inp.dir8(); var sp := _special("grind"); var g: Array = (Tricks.GRIND if not snow else Tricks.S_GRIND)[grind_dir]
 	if sp: g = [sp.name, sp.pts, 1.57, 0.0]; Sfx.play("special"); event.emit("special", sp.name)
 	elif grind_dir == 0 and absf(side) < .6: g = ["Boardslide", 175, 1.57 * signf(fwd.dot(right_of(t * rail_sign)) + .001) * -1, 0.0]
 	if side < -.6: switch = not switch
-	trick = {name = g[0], t = 0.0, dur = 0.0, grind = true, yaw = g[2], pitch = g[3], dark = sp != {}}
+	trick = {name = g[0], t = 0.0, dur = 0.0, grind = true, yaw = g[2], pitch = g[3], dark = sp != {} and not snow}
 	st = S.GRIND; up = Vector3.UP; fwd = t * rail_sign; bal = randf_range(-.09, .09); bal_v = 0; bal_lock = true; bal_t = maxf(0.0, bal_t * .6 if last_rail == r.name else 0.0); grind_k = combo.rail_factor(r.group); combo.add(g[0], g[1] * grind_k, false, r.group); stats.tricks += 1; last_rail = r.name; grind_from = d; grind_len = 0.0; position = r.at(d); launch_rail = true
 	Sfx.play("grind_hit" if r.kind != "wood" else "land", 0, randf_range(.9, 1.1)); event.emit("grind", r)
 
