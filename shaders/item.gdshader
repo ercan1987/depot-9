@@ -14,7 +14,7 @@ instance uniform float isun = 0.0;
 instance uniform vec4 irim = vec4(0.0);   // Farbe + Stärke der Lichtkante (0 bei Kisten)
 varying vec3 wpos;
 varying vec3 lpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lpos = VERTEX; }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lpos = VERTEX; VERTEX = ring_v(VERTEX, MODEL_MATRIX); }
 vec3 cube(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? ia0 : ia1) + q.y * (n.y > 0.0 ? ia2 : ia3) + q.z * (n.z > 0.0 ? ia4 : ia5); }
 void fragment() {
 	vec3 a = texture(albedo_tex, UV * uvs).rgb * tint.rgb; vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);

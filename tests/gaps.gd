@@ -24,7 +24,7 @@ func _ready() -> void:
 				if sk.st == Skater.S.BAIL: break
 		if ok == 0: miss += 1
 		print("%s %-32s %d in %d  %s" % ["ok  " if ok else "NIE ", g.name, ok, tries, first])
-	if a[0] in ["studio", "ski"]:
+	if a[0] in ["studio", "ski", "raum"]:
 		for r: Level.Rail in lv.rails:
 			if not lv.get_script().get_script_constant_map().get("SEILE", {}).has(r.name): continue
 			m.gap_n.clear(); m.combo.reset(); sk.spawn(r.at(1.0) + Vector3.UP * .3, r.dir(1.0)); sk.vel = r.dir(1.0) * 7.0; sk._start_grind(r, 1.0); var t := 0.0; var far := 0.0

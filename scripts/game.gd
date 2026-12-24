@@ -56,7 +56,7 @@ func _ready() -> void:
 
 # ================================================================ Level wechseln
 const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase"}
-const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 31.7e6, studio = 35.81e6, ski = 44.89e6}   ## eigene Pakete: Größe für den Ladebalken
+const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6}   ## eigene Pakete: Größe für den Ladebalken
 var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
@@ -86,6 +86,7 @@ func set_world(id: String) -> void:
 	elif id == "flug": l = Flug.new()
 	elif id == "studio": l = Studio.new()
 	elif id == "ski": l = Ski.new()
+	elif id == "raum": l = Raum.new()
 	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
 	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 2400.0 if id == "ski" else (1100.0 if id in ["hafen", "flug"] else 400.0)
 	for i in 4: await get_tree().process_frame
@@ -204,7 +205,7 @@ func _pick() -> void:
 			"letter":
 				letters[p.letter] = true; Sfx.play("letter"); hud.letter(); _bonus(250); var wd := level.word()
 				if letters.size() == wd.length(): done("letters"); _bonus(5000); hud.msg("-".join(wd.split("")) + " KOMPLETT  +5.000", Color(1, .75, .2))
-			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn", "kugel", "yeti", "lebkuchen": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
+			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn", "kugel", "yeti", "lebkuchen", "kristall", "glibber", "tube": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
 			"cash":
 				cash += 1; Sfx.play("cash", -4, 1.0 + minf(cash_run, 12) * .035); cash_run += 1; cash_t = 2.0; _bonus(50); _collect("cash", p.letter, "", 0)
 				hud.msg("%d € · %d/%d" % [cash * 50, count_of("cash"), total_of("cash")], Color(.7, 1, .6))
@@ -215,7 +216,7 @@ func _pick() -> void:
 			_:
 				Sfx.play("power"); p.back = 35.0; sk.boost[p.kind] = POWER[p.kind][1]; hud.msg(POWER[p.kind][0] + "!", pc.lerp(Color.WHITE, .3)); cam.shake = .3
 ## Sammelobjekte: Klang, Name, Punkte
-const FINDS := {kugel = ["tape", "SCHNEEKUGEL", 1000], yeti = ["wheel", "GOLDYETI", 2500], lebkuchen = ["can", "LEBKUCHEN", 500], rolle = ["tape", "FILMROLLE", 1000], mops = ["wheel", "GOLDENER MOPS", 2500], popcorn = ["can", "POPCORN", 500], ausweis = ["tape", "REISEPASS", 1000], flieger = ["wheel", "GOLDFLIEGER", 2500], saft = ["can", "TOMATENSAFT", 500], flasche = ["tape", "FLASCHENPOST", 1000], anker = ["wheel", "GOLDANKER", 2500], fisch = ["can", "CLOWNFISCH", 500], ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
+const FINDS := {kristall = ["tape", "DATENKRISTALL", 1000], glibber = ["wheel", "GOLDGLIBBER", 2500], tube = ["can", "ASTROTUBE", 500], kugel = ["tape", "SCHNEEKUGEL", 1000], yeti = ["wheel", "GOLDYETI", 2500], lebkuchen = ["can", "LEBKUCHEN", 500], rolle = ["tape", "FILMROLLE", 1000], mops = ["wheel", "GOLDENER MOPS", 2500], popcorn = ["can", "POPCORN", 500], ausweis = ["tape", "REISEPASS", 1000], flieger = ["wheel", "GOLDFLIEGER", 2500], saft = ["can", "TOMATENSAFT", 500], flasche = ["tape", "FLASCHENPOST", 1000], anker = ["wheel", "GOLDANKER", 2500], fisch = ["can", "CLOWNFISCH", 500], ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
 var cash_run := 0
 var cash_t := 0.0
 
@@ -259,6 +260,8 @@ func _in(b: Array) -> bool:
 
 var _was_air := false
 var gap_n := {}
+var oob_t := -9999
+var oob_p := Vector3.ZERO
 func _gaps() -> void:
 	var air := sk.st in [Skater.S.AIR, Skater.S.VERT]; var now := Time.get_ticks_msec()
 	if air and not _was_air:
@@ -332,6 +335,8 @@ func _event(k: String, v: Variant) -> void:
 			fx.dust(v[0], clampf(v[1] / 7.0, .2, 1.0)); cam.shake = maxf(cam.shake, clampf(v[1] / 9.0, 0, .9))
 		"vent": hud.msg(String(v).to_upper(), Color(.6, .9, 1)); fx.dust(sk.position, 1.0); cam.shake = .5
 		"oob":
+			if Time.get_ticks_msec() - oob_t < 2500 and oob_p.distance_to(sk.safe_p) < 6.0: var st0: Array = level.data.start.pos; sk.safe_p = Vector3(st0[0], st0[1], st0[2])   # zweimal kurz hintereinander gefallen: zurück an den Start
+			oob_t = Time.get_ticks_msec(); oob_p = sk.safe_p
 			var sp := sk.safe_p; var fd := sk.fwd; var zur := Vector3(sp.x - sk.position.x, 0, sp.z - sk.position.z)
 			if world in ["hafen", "flug"] and zur.length() > .3: fd = zur.normalized()   # vom Wasser weg blicken, sonst rollt man gleich wieder hinein
 			rig.stop_ragdoll(); sk.spawn(sp, Vector3(fd.x, 0, fd.z) if Vector2(fd.x, fd.z).length() > .1 else Vector3.RIGHT); cam.snap(); combo.fail()

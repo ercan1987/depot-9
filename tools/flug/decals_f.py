@@ -57,6 +57,7 @@ im,d=neu(1024,420);
 for i in range(0,1024+420,26): d.line((i,0,i-420,420),fill=(150,154,158,255),width=3); d.line((i-420,0,i,420),fill=(150,154,158,255),width=3)
 for i in range(4): d.rectangle((i*256,0,i*256+12,420),fill=(120,124,128,255))
 d.rectangle((0,0,1024,10),fill=(130,134,138,255)); im.save('decal/zaun.png')
+im=Image.new('RGBA',(1024,420),(246,240,222,255)); d=ImageDraw.Draw(im); d.rectangle((0,0,1023,419),outline=(196,34,28,255),width=26); txt(d,(512,150),'STILLGELEGT',fit('STILLGELEGT',A,200,940),(196,34,28,255)); txt(d,(512,310),'NUR DIE PISTE LÄUFT NOCH',fit('NUR DIE PISTE LÄUFT NOCH',A,110,900),(40,44,52,255)); im.save('decal/still.png')
 def graf(n,s,c1,c2,seed,w=1024,h=440):
     im,d=neu(w,h); fo=fit(s,M,300,w-110); txt(d,(w/2+14,h/2+18),s,fo,(10,10,16,235),26,(10,10,16,235)); txt(d,(w/2,h/2),s,fo,c1,16,W); g=np.asarray(im).astype(float).copy(); m=(np.abs(g[...,:3]-np.array(c1[:3])).sum(2)<60)&(g[...,3]>200); y=np.linspace(0,1,h)[:,None,None]; g[...,:3]=np.where(m[...,None],np.array(c1[:3])*(1-y)+np.array(c2[:3])*y,g[...,:3]); out(n,Image.fromarray(g.astype(np.uint8)),seed,.3)
 graf('g1','JETLAG',(255,120,60,255),(200,20,90,255),81); graf('g2','TURBULENZ',(60,220,240,255),(40,60,200,255),82); graf('g3','DURCHSTARTEN',(140,240,90,255),(10,130,120,255),83); graf('g4','HANDGEPÄCK',(255,214,60,255),(240,80,40,255),84)

@@ -455,6 +455,15 @@ func stop_ragdoll() -> void:
 	else: kick({py = 2.2, hld = 2.0, hrd = 2.0})
 const UPP := {py = .58, tilt = .62, bend = .42, hld = -.30, hrd = -.26, hls = .34, hrs = .36, hlf = .18, hrf = .10, head = -.1}
 
+## Platz des Jetpacks: hinter dem Brustkorb
+func jet_punkt() -> Transform3D:
+	var b: Transform3D = skel.global_transform * skel.get_bone_global_pose(idx["spine_03"]); var c := Basis(b.basis.x.normalized(), b.basis.y.normalized(), b.basis.z.normalized()).orthonormalized(); return Transform3D(c, b.origin + c.z * -.17 + c.y * -.02)
+
+## Hängt einen Knoten fest an einen Knochen (läuft ohne Nachzug mit); off in Metern entlang der Knochenachsen
+func anhaengen(n: Node3D, bone: String, off: Vector3) -> void:
+	var a := BoneAttachment3D.new(); skel.add_child(a); a.bone_name = bone; if n.get_parent(): n.get_parent().remove_child(n)
+	a.add_child(n); var sc := (skel.global_transform.basis * skel.get_bone_global_pose(idx[bone]).basis).get_scale(); n.transform = Transform3D(Basis.from_scale(Vector3.ONE / sc), off / sc)
+
 func rag_center() -> Vector3:
 	if fph == F.RUN: return run_p + Vector3.UP * .85
 	return rag[0].p if rag else sk.position

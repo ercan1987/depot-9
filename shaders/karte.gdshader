@@ -8,7 +8,7 @@ uniform float far_soft = 0.0;
 varying vec3 wpos;
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float h = 1.0 - UV.y;
-	VERTEX.x += sin(TIME * 1.3 + wpos.x * 0.6 + wpos.z * 0.8) * sway * h * h; VERTEX.z += cos(TIME * 1.1 + wpos.z * 0.7) * sway * 0.7 * h * h;
+	VERTEX.x += sin(TIME * 1.3 + wpos.x * 0.6 + wpos.z * 0.8) * sway * h * h; VERTEX.z += cos(TIME * 1.1 + wpos.z * 0.7) * sway * 0.7 * h * h; VERTEX = ring_v(VERTEX, MODEL_MATRIX);
 }
 void fragment() {
 	vec4 a = texture(albedo_tex, UV); ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = 0.42;

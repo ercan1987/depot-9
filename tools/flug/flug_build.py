@@ -3,7 +3,7 @@ src=open('/home/claude/park/park_build.py').read(); exec(src[:src.index("exec(op
 _K='terrazzo teppich2 decke ltweiss tiles vorfeld weg asphalt hboden gras concwall'.split(); _M='wellblech alu fweiss fblau frot fgrau orange kran zebra schwarz stahl weissm gelb kabine tread'.split()
 geo.TILE.update(terrazzo=4.,teppich2=3.,decke=4.8,ltweiss=4.,vorfeld=6.,weg=6.,hboden=5.,wellblech=3.2,alu=4.,fweiss=7.,fblau=5.,frot=5.,fgrau=6.,orange=3.,kran=5.,zebra=2.4,schwarz=3.2,stahl=1.8,weissm=2.,kabine=3.,steg=2.4,gras=5.)
 geo.SURF.update({k:'concrete' for k in _K},**{k:'metal' for k in _M}); geo.SURF.update(teppich2='wood',weg='asphalt',asphalt='asphalt',gras='asphalt',steg='wood',kabine='concrete')
-rng=np.random.default_rng(55); GRP=dict(Halle=0,Gate=0,Keller=1,Feld=1,Bahn=2,Dach=2,Jumbo=0,Hangar=2,Tower=2,Fern=2); L=PL(); K=X(L)
+rng=np.random.default_rng(55); GRP=dict(Halle=0,Gate=0,Keller=1,Feld=1,Band=1,Dach=2,Jumbo=0,Hangar=2,Tower=2,Fern=2); L=PL(); K=X(L)
 def Zn(z,g=None): L.zone=z; L.grp=GRP[z] if g is None else g
 NEONL=[];LAMPL=[];PROPL=[];CARDS=[];V=[];GLAS=[];BELTS=[]
 def glas(a,b,c,d,art=0): GLAS.append([[round(float(v),3) for v in p] for p in(a,b,c,d)]+[art])
@@ -43,11 +43,11 @@ def wanne(x0,x1,z0,z1,y0,R,H,mat,name,offen='',dens=9,seg=14,fuell=None,cop='ste
             L.patch(orient(Q,UP),fuell,dens=dens*.8)
     L.tube([tuple(p+[0,.0,0]) for p in lip],.045,cop,seg=8,dens=5,closed=not offen); L.rail(name,[tuple(p+[0,.045,0]) for p in lip],'coping',lip=True,closed=not offen,out='pool'); L.rails[-1]['c']=[(x0+x1)/2,(z0+z1)/2]; return e
 exec(open('halle.py').read())
-for f_ in('feld.py','jumbo.py','tower.py','bahn_f.py','fern_f.py','deko_f.py','inhalt_f.py'):
+for f_ in('feld.py','jumbo.py','tower.py','band_f.py','fern_f.py','deko_f.py','inhalt_f.py'):
     if os.path.exists(f_): exec(open(f_).read())
 if 'game' not in globals(): game={}
 if __name__=='__main__':
-    ZD=dict(Halle=1.,Gate=1.,Keller=1.,Feld=1.,Bahn=.8,Dach=.9,Jumbo=1.,Hangar=.95,Tower=.9,Fern=.25)
+    ZD=dict(Halle=1.,Gate=1.,Keller=1.,Feld=1.,Band=1.,Dach=.9,Jumbo=1.,Hangar=.95,Tower=.9,Fern=.25)
     for p in L.p: p['dens']*=ZD[p['zone']]*1.6*(1.4,1.3,1.75)[p['grp']]
     for g in(0,1,2):
         F=1.

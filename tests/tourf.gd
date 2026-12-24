@@ -1,10 +1,10 @@
 extends Node
 ## Test: Wege durch den Flughafen. [Start, Richtung, Tempo, Dauer, Ziel-Ebene, Option]
 const T := {
-	"Halle zum Vorfeld": [[-30, 0, -26], [0, 0, 1], 6, 5, "feld"], "Rampe Gates": [[-30, 0, -36.1], [1, 0, 0], 9, 5, "halle", "hoch6"], "Gates zum Dach": [[4.2, 6, -23], [0, 0, -1], 9, 4, "halle", "hoch11"], "Dachrampe": [[.8, 11, -36], [0, 0, 1], 7, 6, "dach"], "Rutsche Keller": [[-12.5, 0, -36], [0, 0, 1], 6, 5, "keller"], "Rampe Keller": [[33, 0, -10], [-1, 0, 0], 7, 6, "keller"], "Keller hinaus": [[6, -8, -10], [1, 0, 0], 11, 6, "feld"], "Steigband": [[-3, -8, -10.6], [0, 0, -1], 5, 8, "halle"], "Kofferkatapult": [[-35.3, -8, -14.4], [0, 0, 1], 4, 5, "feld"],
+	"Halle zum Vorfeld": [[-21, 0, -26], [0, 0, 1], 6, 5, "feld"], "Rampe Gates": [[-30, 0, -36.1], [1, 0, 0], 9, 5, "halle", "hoch6"], "Gates zum Dach": [[4.2, 6, -23], [0, 0, -1], 9, 4, "halle", "hoch11"], "Dachrampe": [[.8, 11, -36], [0, 0, 1], 7, 6, "dach"], "Rutsche Keller": [[-12.5, 0, -36], [0, 0, 1], 6, 5, "keller"], "Rampe Keller": [[33, 0, -10], [-1, 0, 0], 7, 6, "keller"], "Keller hinaus": [[6, -8, -10], [1, 0, 0], 11, 6, "feld"], "Steigband": [[-3, -8, -10.6], [0, 0, -1], 5, 8, "halle"], "Kofferkatapult": [[-35.3, -8, -14.4], [0, 0, 1], 4, 5, "feld"],
 	"Dachwelle runter": [[-42, 16, -24], [0, 0, 1], 5, 6, "feld"], "Dachwelle hoch": [[-42, 0, 7], [0, 0, -1], 13, 7, "dach", "crouch"], "Karussell": [[-26, 0, -22], [0, 0, -1], 6, 5, "halle", "disc"], "Rollsteig": [[-48, 6, -41.2], [1, 0, 0], 4, 7, "halle"], "Brücke zum Jumbo": [[-2, 6, -22], [0, 0, 1], 7, 7, "jumbo"], "Treppe Jumbo": [[8, 0, 33], [0, 0, -1], 9, 6, "jumbo"], "Notrutsche": [[-30, 4.5, 15.6], [0, 0, -1], 5, 5, "feld"], "Tragfläche": [[-12, 4.5, 16], [0, 0, 1], 6, 6, "jumbo"], "Triebwerksbö": [[-15, 4.6, 20], [0, 0, 1], 5, 5, "jumbo", "hoch9"],
 	"Aufzug Tower": [[24.95, 0, -31], [0, 0, -1], 3, 26, "tower", "lift"], "Towersprung": [[13.2, 26, -36], [-1, 0, 0], 4, 7, "dach", "ueber12.05"], "Radarböe": [[14.2, 26, -30], [1, 0, 0], 3, 4, "tower", "hoch29"], "Schirm Tower": [[17, 26, -31.2], [0, 0, 1], 3, 16, "feld", "schirm"], "Punktlandung": [[14, 34, -34], [-1, 0, 0], 8, 25, "dach", "heli"], "Windhose": [[24, 0, -46], [1, 0, 0], 4, 5, "dach"], "Druckluft": [[51, 0, -26], [1, 0, 0], 4, 4, "feld", "hoch4"], "Hangar durch": [[44, 0, -20], [0, 0, -1], 7, 5, "feld"], "Strahlschub": [[-20, 0, 21], [0, 0, 1], 5, 5, "feld", "schub"], "Schleuse": [[-10, 0, -32.4], [1, 0, 0], 6, 3, "halle", "piep"],
-	"Oberlicht quer": [[-32, 16, -46], [0, 0, 1], 12, 3, "dach", "kante-35"], "Teichsprung": [[29, 0, 25], [1, 0, 0], 12, 3, "feld", "kantex37.2"], "Pyramide": [[20, 0, 7], [1, 0, 0], 12, 4, "feld"], "Werkstatt": [[38.7, 0, -18.6], [0, 0, -1], 9, 3, "feld"], "Teich": [[36, 0, 25], [1, 0, 0], 7, 7, "feld"], "Kofferbahn": [[-26, -8, -34.6], [1, 0, -.4], 4, 110, "keller", "bahn"], "Gepäckzug": [[2, 0, 33.6], [0, 0, 1], 4, 110, "feld", "zug"], "Flugzeug": [[50, 0, 48.6], [0, 0, 1], 4, 110, "feld", "race"], "Schleudersitz": [[50, 0, 48.6], [0, 0, 1], 4, 40, "feld", "raus"]}
+	"Oberlicht quer": [[-32, 16, -46], [0, 0, 1], 12, 3, "dach", "kante-35"], "Teichsprung": [[29, 0, 25], [1, 0, 0], 12, 3, "feld", "kantex37.2"], "Pyramide": [[20, 0, 7], [1, 0, 0], 12, 4, "feld"], "Werkstatt": [[38.7, 0, -18.6], [0, 0, -1], 9, 3, "feld"], "Teich": [[36, 0, 25], [1, 0, 0], 7, 7, "feld"], "Gepäckband": [[-44, .45, -45.9], [1, 0, 0], 6, 75, "halle", "bahn"], "Gepäckband stehend": [[-40, .42, -45.9], [1, 0, 0], 3, 75, "halle", "bahnh"], "Pistenende": [[52, 0, 48], [1, 0, 0], 11, 4, "feld"], "Linienflug": [[0, 0, 30], [1, 0, 0], 2, 75, "feld", "linie"], "Gepäckzug": [[2, 0, 33.6], [0, 0, 1], 4, 110, "feld", "zug"], "Flugzeug": [[50, 0, 48.6], [0, 0, 1], 4, 110, "feld", "race"], "Schleudersitz": [[50, 0, 48.6], [0, 0, 1], 4, 40, "feld", "raus"]}
 func _ready() -> void:
 	seed(2); var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m); await get_tree().process_frame; await get_tree().process_frame; await m.set_world("flug"); m.start(true); var sk: Skater = m.sk; var lv: Flug = m.level; var a := OS.get_cmdline_user_args(); var bad := 0
 	for k: String in T:
@@ -41,9 +41,15 @@ func _ready() -> void:
 						ex = "%d Koffer (höchstens %d) nach %.1f s bei %s" % [lv.carts.size(), lv.bag_best, lv.bag_t, lv.tug.p.snappedf(.1)]
 						if m.got.has("koffer"): ex = "geschafft nach %.1f s seit Start" % t; break
 					elif t > 5: ex = "nicht an Bord %s" % sk.position; break
-				"bahn":
-					if lv.ride == "bahn": flag = true; m.inp.bot = {x = 1, grab = true}; ex = "td %.0f v %.1f" % [lv.td, lv.tv]
-					elif flag: ex = "ausgestiegen bei %s" % sk.position.snappedf(.1); break
+				"bahn", "bahnh":
+					var c := sk.position; ex = "s %.0f von %.0f" % [lv.bd_max, lv.bd.L]
+					if sk.mover == lv.bd_id:
+						var w := lv.bd.weg(c); var to := lv.bd.at(minf(w + 3.0, lv.bd.L)) - c; var e := (Vector3(sk.fwd.x, 0, sk.fwd.z)).signed_angle_to(Vector3(to.x, 0, to.z), Vector3.UP); m.inp.bot = {x = 1, dir = Vector2(clampf(-e * 2.5, -1, 1), .9 if opt == "bahnh" else 0.0)}
+					if m.got.has("bahn"): ex += " fertig nach %.1f s" % t; break
+				"linie":
+					m.inp.bot = {x = 1, dir = Vector2(0, 1)}
+					if lv.au_on: flag = true; ex = "s %.0f p %s v %.0f" % [lv.au_s, lv.pl.p.snappedf(.1), lv.pl.v]
+					elif flag: ex = "gelandet nach %.0f s bei %s" % [t, lv.pl.p.snappedf(.1)]; break
 				"schirm", "heli":
 					if opt == "schirm" and sk.st == Skater.S.GROUND and not flag: m.inp.bot = {x = 1, jump = sk.position.z < -30.1}
 					if sk.st == Skater.S.AIR and not lv.chute_on and sk.vel.y < 0: m.inp.bot = {x = 1, jump = int(t * 20) % 2 == 0}
@@ -61,7 +67,8 @@ func _ready() -> void:
 		match opt:
 			"race": ok = lv.race_best > 0
 			"zug": ok = m.got.has("koffer") or lv.bag_best >= 8
-			"bahn": ok = m.got.has("bahn")
+			"bahn", "bahnh": ok = m.got.has("bahn")
+			"linie": ok = flag and not lv.au_on
 			"heli": ok = m.got.has("schirm")
 			"raus": ok = flag and sk.st == Skater.S.GROUND
 			"piep": ok = lv.piep_n > 0

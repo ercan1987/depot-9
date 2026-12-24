@@ -6,8 +6,9 @@ const LOOPS := ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal", "gri
 const AMB := ["ambience", "amb_cellar", "amb_roof", "amb_park", "amb_geist", "amb_mall", "amb_hafen", "amb_flug", "amb_halle", "amb_hof", "amb_mond", "amb_monster", "amb_dorf", "amb_berg", "amb_hoehle"]
 const PARK := ["bahn", "kette", "orgel", "scooter", "amb_park", "amb_geist"]   ## Schleifen, die erst mit dem Freizeitpark geladen werden
 const HAFEN := ["amb_hafen", "schlepper", "kran", "wellen", "moewen"]
-const FLUG := ["amb_flug", "amb_halle", "propeller", "zug", "triebwerk", "band", "bahn", "kette", "jet", "wind"]
+const FLUG := ["amb_flug", "amb_halle", "propeller", "zug", "triebwerk", "band", "jet", "wind"]
 const STUDIO := ["amb_hof", "amb_mond", "amb_monster", "motor", "kran", "fels", "feuer", "windmaschine", "regen", "bahn", "kette", "wind"]
+const RAUM := ["amb_station", "amb_all", "amb_maschine", "amb_ring", "amb_kuppel", "triebwerk", "kran", "kern", "rohr", "windmaschine", "zentrifuge", "jet", "wind"]
 const SKI := ["amb_dorf", "amb_berg", "amb_hoehle", "roll_schnee", "roll_eis", "mobil", "raupe", "bob", "kette", "seilbahn", "lawine", "wind"]
 const MALL := ["amb_mall", "rolltreppe", "arcade", "kino", "wagen", "muzak"]
 var titles: Array = []         ## je Level: [Titel, Datei]
@@ -47,7 +48,7 @@ func use(t: Array, dir: String) -> void:
 	titles = t; mdir = dir; order.clear(); track = -1; music.stop()
 	for i in titles.size(): order.append(i)
 	if not dir.ends_with("assets/audio/"):
-		for n: String in (PARK if dir.contains("park") else (MALL if dir.contains("mall") else (FLUG if dir.contains("flug") else (STUDIO if dir.contains("studio") else (SKI if dir.contains("ski") else HAFEN))))):
+		for n: String in (PARK if dir.contains("park") else (MALL if dir.contains("mall") else (FLUG if dir.contains("flug") else (STUDIO if dir.contains("studio") else (SKI if dir.contains("ski") else (RAUM if dir.contains("raum") else HAFEN)))))):
 			if not loops.has(n): _mk_loop(n, dir)
 	cache.clear()
 func now() -> String: return titles[order[track % order.size()]][0]

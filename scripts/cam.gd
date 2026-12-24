@@ -81,7 +81,7 @@ func _process(dt: float) -> void:
 	rig.visible = tw > .3 or pos.distance_to(hip) > .62; pos = pos.lerp(tr_eye, tw); look = look.lerp(tr_at, tw); var cu := Vector3.UP.lerp(tr_up, tw).normalized() if tw > 0 else Vector3.UP
 	if pos.distance_to(look) > .2 and absf((look - pos).normalized().dot(cu)) < .995: look_at_from_position(pos, look, cu)
 	roll = lerpf(roll, -lead * .035 * clampf(sk.speed() / 8.0, 0, 1), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, roll * (1.0 - pw))
-	fov = lerpf(fov, lerpf(lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 66.0 + clampf(sk.speed() - 6, 0, 16) * 1.3, tw), 1.0 - exp(-dt * 3.0))
+	fov = lerpf(fov, lerpf(lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 66.0 + clampf(sk.speed() - 6, 0, 16) * 1.3, tw), 1.0 - exp(-dt * 3.0)); level.ring_kamera(self)
 
 ## Titelfahrt: führt die Bahn gleich durch ein Bauteil, wird auf die nächste freie Stelle geschnitten
 func _title_skip() -> void:
@@ -143,8 +143,8 @@ func _choose_side(dt: float, hip: Vector3, off: bool) -> void:
 func _coaster(dt: float) -> float:
 	var on := level.track != null and ((sk.st == Skater.S.RIDE and level.on_track()) or (sk.st == Skater.S.GRIND and not sk.rail.ups.is_empty())); tr = clampf(tr + (dt * 2.6 if on else -dt * 2.2), 0, 1)
 	if on:
-		var sg := 1.0 if sk.st == Skater.S.RIDE else sk.rail_sign; var d := level.ride_pos() if sk.st == Skater.S.RIDE else sk.rail_d / sk.rail.length * level.track.length; var back := 2.9 if sk.st == Skater.S.RIDE else 4.4; var hi := 1.95 if sk.st == Skater.S.RIDE else 2.25; var k := level.track; var u := k.up(d - sg * back * .5)
-		tr_eye = k.at(d - sg * back) + k.up(d - sg * back) * hi; tr_at = k.at(d + sg * 3.2) + k.up(d + sg * 3.2) * .75; tr_up = u
+		var sg := 1.0 if sk.st == Skater.S.RIDE else sk.rail_sign; var d := level.ride_pos() if sk.st == Skater.S.RIDE else sk.rail_d / sk.rail.length * level.track.length; var tc := level.track_cam; var back := tc.x if sk.st == Skater.S.RIDE else 4.4; var hi := tc.y if sk.st == Skater.S.RIDE else 2.25; var k := level.track; var u := k.up(d - sg * back * .5)
+		tr_eye = k.at(d - sg * back) + k.up(d - sg * back) * hi; tr_at = k.at(d + sg * 3.2) + k.up(d + sg * 3.2) * tc.z; tr_up = u
 	return smoothstep(0, 1, tr)
 
 var pipe_c := Vector3.ZERO

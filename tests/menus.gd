@@ -2,7 +2,7 @@ extends Node
 func _ready() -> void:
 	var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m)
 	for i in 4: await get_tree().process_frame
-	for w: String in ["park", "mall", "hafen", "flug", "studio", "ski"]:
+	for w: String in ["park", "mall", "hafen", "flug", "studio", "ski", "raum"]:
 		if w in OS.get_cmdline_user_args(): await m.set_world(w)
 	for k: String in ["title", "ziele", "steuerung", "steuerung1", "album", "album2", "pause", "over", "welten", "optionen", "laden"]:
 		if k == "steuerung1": m.hud.menu.tab = 2; m.hud.menu.t = 9.0

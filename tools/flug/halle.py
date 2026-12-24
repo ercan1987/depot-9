@@ -1,7 +1,7 @@
 # ================= Terminal: Abflughalle (y 0, 16 m hoch), Gate-Ebene (y 6), Gepäckkeller (y -8), Dach (y 16)
 TX0,TX1,TZ0,TZ1=-56.,6.,-50.,-20.; GY,RY,BY=6.,16.,-8.; AX=-8.; AZ=-38.; CE=15.4
 KX0,KX1,KZ0,KZ1=-62.,62.,-52.,60.
-LIFTH=(-40.,-27.5,-24.2,-21.8); CHUTE=(-14.,-11.,-33.,-24.4); BELTH=(-4.6,-1.4,-28.,-20.); SHAFT=(-37.,-33.5,-12.,-8.5)
+LIFTH=(-40.,-31.7,-24.2,-21.8); CHUTE=(-14.,-11.,-33.,-24.4); BELTH=(-4.6,-1.4,-28.,-20.); SHAFT=(-37.,-33.5,-12.,-8.5)
 CUT=(8.,30.,-13.5,-6.5); SK=(-44.,-20.,-34.,-24.); RH=(-.9,2.5,-30.2,-21.6)
 Zn('Halle')
 K.floor(TX0,TX1,TZ0,TZ1,0,'terrazzo',[LIFTH,CHUTE,BELTH],dens=7.5,split=12)
@@ -20,13 +20,12 @@ for z0,z1,y0,y1 in((TZ0+16,TZ0+22,0,4.6),(TZ0+4,TZ0+9.5,GY,GY+4.)):
     K.wall((TX1,z0),(TX1+.4,z0),y0,y1,(0,1),'stahl',dens=6); K.wall((TX1,z1),(TX1+.4,z1),y0,y1,(0,-1),'stahl',dens=6); K.floor(TX1,TX1+.4,z0,z1,y1,'stahl',up=False,dens=6); K.floor(TX1,TX1+.4,z0,z1,y0,'stahl',dens=6)
 # Glasfassade Süd: Träger, Pfosten, Scheiben
 FX=[-56.,-50.4,-44.8,-39.2,-33.6,-28.,-22.4,-16.8,-12.4,-8.]; FY=(5.6,10.5,CE)
-L.box(TX0,AX,5.,5.6,TZ1-.3,TZ1+.3,'stahl',dens=6); L.box(TX0,AX,10.38,10.62,TZ1-.12,TZ1+.12,'stahl',skip='',dens=4) if False else L.box(FX[1],AX,10.38,10.62,TZ1-.12,TZ1+.12,'stahl',dens=4)
+L.box(TX0,AX,5.,5.6,TZ1-.3,TZ1+.3,'stahl',dens=6); L.box(TX0,AX,10.38,10.62,TZ1-.12,TZ1+.12,'stahl',skip='',dens=4) if False else L.box(FX[0],AX,10.38,10.62,TZ1-.12,TZ1+.12,'stahl',dens=4)
 for x in FX: L.box(x-.16,x+.16,5.6,CE,TZ1-.16,TZ1+.16,'stahl',skip='tb',dens=4)
 for x in(-56.,-44.8,-33.6,-22.4,-8.): L.box(x-.4,x+.4,0,5.,TZ1-.4,TZ1+.4,'ltweiss',skip='tb',dens=6)
 for i,(a,b) in enumerate(zip(FX[:-1],FX[1:])):
-    if i==0: continue   # hier fährt die Kofferbahn hinaus
     for y0,y1 in zip(FY[:-1],FY[1:]): glas((a+.16,y0,TZ1),(b-.16,y0,TZ1),(b-.16,y1,TZ1),(a+.16,y1,TZ1),1)
-solid(FX[1],AX,5.6,CE,TZ1-.06,TZ1+.06,'glass')
+solid(FX[0],AX,5.6,CE,TZ1-.06,TZ1+.06,'glass')
 # Dach: Decke, Oberlicht, Dachhaut
 Zn('Dach'); K.floor(TX0,TX1,TZ0,TZ1,RY,'asphalt',[SK,RH],dens=6.5,split=13); 
 for h in(SK,RH): lochrand(h,CE,RY,'stahl')
@@ -59,7 +58,7 @@ for i in range(5):
     x=-51.+i*7.4; pult(x,x+5.2,-42.6,-41.6,0,.95,'Check-in-Tresen','frot' if i%2 else 'fblau','stahl')
 for x in(-48.2,-33.4): L.box(x-.55,x+.55,0,.35,-44.8,-42.7,'schwarz',skip='b',dens=9)
 KAR=(-26.,0.,-29.); KR=4.3   # Karussell-Sockel
-lathe(KAR,[(KR+.55,0),(KR+.55,.32),(KR+.08,.36)],'stahl',lambda p:(p[0]-KAR[0],.8,p[2]-KAR[2]),seg=48,parts=4,dens=8); L.rail('Karussellrand',[(KAR[0]+(KR+.33)*math.cos(a),.37,KAR[2]+(KR+.33)*math.sin(a)) for a in np.linspace(0,2*math.pi,37)[:-1]],'ledge',closed=True)
+lathe(KAR,[(KR+.55,0),(KR+.55,.32),(KR+.08,.36)],'stahl',lambda p:(p[0]-KAR[0],.8,p[2]-KAR[2]),seg=48,parts=4,dens=8); L.rail('Karussellrand',[(KAR[0]+(KR+.33)*math.cos(a),.37,KAR[2]+(KR+.33)*math.sin(a)) for a in np.linspace(-math.pi/2+.30,1.5*math.pi-.30,34)],'ledge')
 K.cyl((KAR[0],.3,KAR[2]),.55,1.5,'fblau',seg=20,top='stahl',dens=7)
 pult(-47.,-41.,-29.3,-28.5,0,.45,'Wartebank','stahl','planks'); pult(-19.,-13.5,-22.6,-21.8,0,.45,'Wartebank','stahl','planks') if False else None
 kicker((-37.6,0,-32.),(1,0),3.0,2.4,.75,'plywood','planks'); pult(-50.,-44.,-23.4,-22.6,0,.45,'Wartebank','stahl','planks')
@@ -85,7 +84,7 @@ for x in(-38.,-14.,-3.):
     for z in(-26.5,-15.): 
         if not(x==-14. and z>-20 or x==-3.): L.box(x-.35,x+.35,BY,-.6,z-.35,z+.35,'concwall',skip='tb',dens=6); L.box(x-.37,x+.37,BY,BY+1.1,z-.37,z+.37,'zebra',skip='tb',dens=6,solid=False)
 lochrand(SHAFT,-.6,0)
-# Rampe vom Vorfeld herunter (geteilt mit der Kofferbahn an der Nordseite)
+# Rampe vom Vorfeld herunter 
 Zn('Feld'); yr=lambda x:BY*(1-(x-CUT[0])/(CUT[1]-CUT[0])); X_=np.linspace(CUT[0],CUT[1],9); L.patch(orient([[(x,yr(x),z) for z in CUT[2:]] for x in X_],UP),'concrete',dens=8,surf='concrete')
 for z,s in((CUT[2],1),(CUT[3],-1)): L.patch(orient([[(x,yr(x)-.01,z),(x,0,z)] for x in X_],lambda p:(0,0,s)),'concwall',dens=7); L.beam((CUT[0],.06,z-s*.16),(CUT[1],.06,z-s*.16),.32,.14,'zebra',dens=7,solid=True); L.rail('Rampenmauer',[(CUT[0]+.2,.14,z-s*.16),(CUT[1]-.2,.14,z-s*.16)],'ledge',group='Rampenmauer%+d'%s)
 K.wall((CUT[0],CUT[2]),(CUT[0],CUT[3]),-.6,0,(1,0),'concwall',dens=7); L.beam((CUT[0]-.16,.06,CUT[2]),(CUT[0]-.16,.06,CUT[3]),.32,.14,'zebra',dens=7,solid=True)

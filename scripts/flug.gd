@@ -1,7 +1,7 @@
 class_name Flug
 extends Level
 ## Level 5: Flughafen „Bodennebel International“ – Terminal, Gepäckkeller, Jumbo, Tower, Hangar.
-## Selbst fahren: Propellerflugzeug mit Fallschirm, Gepäckzug, Kofferbahn. Dazu Rollsteige, Gepäckkarussell, Strahlschub.
+## Selbst fahren: Propellerflugzeug mit Fallschirm, Gepäckzug. Dazu Gepäckförderband vom Check-in bis zum Karussell, Rollsteige, Strahlschub, Linienflug auf der Piste.
 
 const P := "res://assets/flug/"
 ## Material: [Relief, Rauheit, Schmutz]
@@ -26,7 +26,7 @@ func audio_dir() -> String: return P + "audio/"
 func goals() -> Array[Dictionary]:
 	return [{id = "s1", text = "Highscore: 50.000 Punkte", sc = 50000}, {id = "s2", text = "Pro-Score: 200.000 Punkte", sc = 200000}, {id = "s3", text = "Sick Score: 500.000 Punkte", sc = 500000},
 		{id = "letters", text = "J-E-T-L-A-G: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 6 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 20.000er-Combo"}, {id = "combo2", text = "Lande eine 75.000er-Combo"},
-		{id = "race", text = "Flugzeug: Ringflug unter 45 s"}, {id = "koffer", text = "Gepäckzug: 10 Koffer in 60 s"}, {id = "bahn", text = "Kofferbahn: freihändig durch den Looping"}, {id = "schirm", text = "Fallschirm: Punktlandung auf dem H"},
+		{id = "race", text = "Flugzeug: Ringflug unter 45 s"}, {id = "koffer", text = "Gepäckzug: 10 Koffer in 60 s"}, {id = "bahn", text = "Gepäckband: vom Check-in bis aufs Karussell"}, {id = "schirm", text = "Fallschirm: Punktlandung auf dem H"},
 		{id = "dive", text = "Vom Tower aufs Terminaldach"}, {id = "pylonen", text = "Räum 15 Pylonen ab"}, {id = "passe", text = "Finde alle 8 Reisepässe", kind = "ausweis"}, {id = "flieger", text = "Finde alle 6 Goldflieger", kind = "flieger"},
 		{id = "saefte", text = "Finde alle 18 Tomatensäfte", kind = "saft"}, {id = "secrets", text = "Entdecke alle 10 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 28 Gaps", kind = "gap"}]
 func gap_goals() -> Dictionary: return {"Vom Tower aufs Terminal": "dive"}
@@ -61,7 +61,7 @@ func floor_of(p: Vector3) -> String:
 func counts_as_floor(_f: String) -> bool: return true
 func floor_count() -> int: return 6
 func floor_entered(g: Node, f: String) -> void:
-	if tipp < 3 and ride == "" and f in ["feld", "keller"]: tipp += 1; g.hud.msg("Tipp: Rotes Flugzeug am Ende der Startbahn · gelber Gepäckzug am Vorfeld" if f == "feld" else "Tipp: Die Kofferbahn fährt an der Nordwand ab", Color(1, .9, .6))
+	if tipp < 3 and ride == "" and f in ["feld", "keller"]: tipp += 1; g.hud.msg("Tipp: Rotes Flugzeug am Ende der Startbahn · gelber Gepäckzug am Vorfeld" if f == "feld" else "Tipp: Das Gepäckband führt durchs Röntgengerät nach oben", Color(1, .9, .6))
 var tipp := 0
 func floor_stay(_g: Node, _f: String) -> void: pass
 func eye(cp: Vector3) -> Array:
@@ -70,7 +70,7 @@ func eye(cp: Vector3) -> Array:
 	return [lerpf(1.35 if in_cellar(cp) else .64, .98, clampf(k * 1.4, 0, 1)), lerpf(.006, .0013, k), 0.0]
 func ambience(cp: Vector3) -> Dictionary:
 	var c := 1.0 if in_cellar(cp) else 0.0; var h := 1.0 if in_term(cp) or in_cabin(cp) else 0.0; return {amb_cellar = c * .8, amb_halle = h * .8, amb_flug = (1.0 - maxf(c, h)) * .85}
-func title_cam(t: float) -> Array: var a := t * .05 + .6; return [Vector3(-10 + sin(a) * 52, 17.0 + sin(a * 1.7) * 6.0, 10 + cos(a) * 42), Vector3(-10 + sin(a + 2.7) * 12, 6.0, -4 + cos(a + 2.5) * 8)]
+func title_cam(t: float) -> Array: var a := t * .05 + .6; return [Vector3(-10 + sin(a) * 49.0, 17.0 + sin(a * 1.7) * 6.0, 18 + cos(a) * 36), Vector3(-10 + sin(a + 2.7) * 12, 6.0, -4 + cos(a + 2.5) * 8)]
 func bounds(p: Vector3) -> Array: return [Vector2(-900, -900), Vector2(900, 900)] if off_field(p) else [Vector2(-61.7, -51.7), Vector2(61.7, 59.7)]
 func lost(p: Vector3) -> bool:
 	if sk and sk.st == Skater.S.RIDE: return false
@@ -87,15 +87,15 @@ var _pipes := []
 func _ready() -> void:
 	load_data(P); process_physics_priority = -5
 	for n: String in ["level", "props"]: var s: Node3D = (load(P + n + ".glb") as PackedScene).instantiate(); s.name = {level = "Geometry", props = "Props"}[n]; add_child(s)
-	add_small(); _materials(); _collision(); _borders(); _rails(); _horizon(); track = Track.new(); track.setup(data.track); _coaster_rail(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); lift_parts[-1].visible = false; lift_parts[-2].visible = false
-	_panels(); _field(); _lights(); _belts(); _carousel(); _train(); _plane(); _rings(); _tug(); _pylons(); _dynamics(); _tafel()
+	add_small(); _materials(); _collision(); _borders(); _rails(); _horizon(); _items("res://assets/items.glb"); _items(P + "rides.glb"); _crates(); _pickups(); _vents(); _lift(); lift_parts[-1].visible = false; lift_parts[-2].visible = false
+	_panels(); _field(); _lights(); _belts(); _carousel(); _foerder(); _plane(); _tore(); _rings(); _tug(); _pylons(); _dynamics(); _tafel()
 	for q: Dictionary in data.halfpipes: _pipes.append([Vector3(q.c[0], q.c[1], q.c[2]), Vector2(q.h[0], q.h[1]), float(q.top)])
 	for q: Dictionary in data.guides: _guides.append([Vector3(q.p[0][0], q.p[0][1], q.p[0][2]), Vector2(q.p[1][0], q.p[1][1]), Vector3(q.d[0], q.d[1], q.d[2]), float(q.w)])
 	for n: MeshInstance3D in _meshes(self): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func open_gate() -> bool: return false
 func reset_extra() -> void:
-	lift_i = 0; lift_y = stops[0]; lift_t = 0.0; lift_dir = 1; lift_busy = false; _lift_pose(); ride = ""; _race_end(""); _plane_home(); _tug_home(); _bags_home(); _chute_off(); td = float(data.track.dock) * track.ds; tv = 0.0; docked = true; t_wait = 8.0; _place_train(); pyl_n = 0; piep_n = 0
+	lift_i = 0; lift_y = stops[0]; lift_t = 0.0; lift_dir = 1; lift_busy = false; _lift_pose(); ride = ""; _race_end(""); _plane_home(); _tug_home(); _bags_home(); _chute_off(); bd_run = false; pyl_n = 0; piep_n = 0
 	for p in pyl: _stand(p)
 
 func tex(n: String, k: String) -> Texture2D:
@@ -139,15 +139,6 @@ func _borders() -> void:
 		var b := StaticBody3D.new(); b.set_meta("surf", "wall"); b.collision_layer = 2; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(q[3], q[4], q[5]); cs.shape = bx; b.add_child(cs); b.position = Vector3(q[0], q[1], q[2]); add_child(b); walls.append(b)
 	for q: Array in data.bauten:   # ferne Hallen: nur das Flugzeug kommt hin
 		var b := StaticBody3D.new(); b.set_meta("surf", "wall"); b.collision_layer = 4; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(q[1] - q[0], q[4], q[3] - q[2]); cs.shape = bx; b.add_child(cs); b.position = Vector3((q[0] + q[1]) * .5, q[4] * .5, (q[2] + q[3]) * .5); add_child(b)
-
-var coaster: Rail
-func _coaster_rail() -> void:
-	for r in rails:
-		if r.name != "Achterbahn": continue
-		for d: Dictionary in data.rails:
-			if d.name == "Achterbahn":
-				for u: Array in d.ups: r.ups.append(Vector3(u[0], u[1], u[2]))
-		var k := r.length / track.pts.size(); r.lift = Vector2(data.track.lift[0], data.track.lift[1]) * k; r.loop = Vector2(data.track.loop[0], data.track.loop[1]) * k; coaster = r
 
 func _item_material(o: BaseMaterial3D) -> ShaderMaterial:
 	var x := super._item_material(o); var n := o.resource_name
@@ -228,25 +219,23 @@ func _carousel() -> void:
 func _spin(dt: float) -> void: disc_a += dt * 1.25; disc.set_to(Transform3D(Basis(Vector3.UP, -disc_a), disc_c))
 
 # ================================================================ Selbst fahren: gemeinsamer Teil
-var ride := ""                 ## "", "flug", "zug", "bahn"
+var ride := ""                 ## "", "flug", "zug"
 var c_cool := 0.0
 var c_lit := 0.0
 var horn_t := 0.0
-func on_track() -> bool: return ride == "bahn"
-func ride_label() -> String: return {flug = "Rundflug", zug = "Gepäckzugfahrt"}.get(ride, "Kofferbahnfahrt")
-func ride_hint() -> String: return {flug = "FLUGZEUG!  ▲ steigen · ▼ sinken · ◀ ▶ Kurve · Leertaste Absprung mit Schirm", zug = "GEPÄCKZUG!  ▲ Vollgas · ▼ zurück · L Hupe · Leertaste Absprung"}.get(ride, "KOFFERBAHN!  L = Hände hoch · Leertaste = Absprung")
+func on_track() -> bool: return false
+func ride_label() -> String: return {flug = "Rundflug", zug = "Gepäckzugfahrt"}.get(ride, "Mitfahrt")
+func ride_hint() -> String: return {flug = "FLUGZEUG!  ▲ steigen · ▼ sinken · ◀ ▶ Kurve · Leertaste Absprung mit Schirm", zug = "GEPÄCKZUG!  ▲ Vollgas · ▼ zurück · L Hupe · Leertaste Absprung"}.get(ride, "")
 func seat() -> Transform3D:
 	match ride:
 		"flug": var t: Transform3D = pl.n.transform; return Transform3D(t.basis.orthonormalized(), t * Vector3(0, 1.62, .66))
 		"zug": var t: Transform3D = tug.n.transform; return Transform3D(t.basis.orthonormalized(), t * Vector3(0, .54, .46))
-	var f := track.frame(td); return Transform3D(f.basis, f * Vector3(0, .10, .54))
-func ride_speed() -> float: return pl.v if ride == "flug" else (tug.v.length() if ride == "zug" else tv)
-func ride_pos() -> float: return td
+	return sk.transform
+func ride_speed() -> float: return pl.v if ride == "flug" else tug.v.length()
 func ride_cam() -> Vector3: return Vector3(9.8, 3.0, 1.0) if ride == "flug" else Vector3(5.6, 2.5, .9)
 func leave_ride() -> void:
 	if ride == "flug": chute_wait = .30; pl.idle = 0.0; _race_end("RINGFLUG ABGEBROCHEN")
 	if ride == "zug": tug.idle = 0.0
-	if ride == "bahn": t_cool = 3.0
 	ride = ""; c_cool = 1.8
 func _enter(r: String) -> void: ride = r; sk.board_ride(); c_cool = .5
 func _face(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
@@ -258,6 +247,7 @@ func hud_line() -> String:
 		"zug":
 			if bag_t < 0: return "Koffer einsammeln: der erste startet die Uhr" + ("  ·  Rekord %d" % bag_best if bag_best > 0 else "")
 			return "KOFFER %d/%d   noch %s" % [carts.size(), BAG_GOAL, _sec(maxf(BAG_TIME - bag_t, 0))] if bag_t < BAG_TIME else "KOFFER %d" % carts.size()
+	if bd_run and bd_max > 24.0: return "GEPÄCKBAND  %d / %d m   ·   ▼ halten = stehen bleiben und mitfahren" % [int(bd_max), int(bd.L)]
 	return "FALLSCHIRM  %d m   ◀ ▶ lenken · ▲ schneller · ▼ bremsen" % int(_above(sk.position)) if chute_on else ""
 
 # ================================================================ Propellerflugzeug „Hummel“
@@ -270,13 +260,14 @@ func _plane() -> void:
 	var dm := StandardMaterial3D.new(); dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; dm.cull_mode = BaseMaterial3D.CULL_DISABLED; dm.albedo_color = Color(.75, .68, .55, .16); var d := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 1.19; cm.bottom_radius = 1.19; cm.height = .004; cm.radial_segments = 32; cm.rings = 0; cm.material = dm; d.mesh = cm; d.rotation.x = PI / 2; prop.add_child(d); d.name = "Schleier"
 	smoke = CPUParticles3D.new(); smoke.amount = 70; smoke.lifetime = 2.2; smoke.local_coords = false; var qm := QuadMesh.new(); qm.size = Vector2(.8, .8); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.vertex_color_use_as_albedo = true; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; sm.albedo_texture = Fx.soft_tex(); qm.material = sm; smoke.mesh = qm; smoke.gravity = Vector3(0, .15, 0); smoke.initial_velocity_max = .3; smoke.spread = 180; smoke.angle_max = 360
 	var cv := Curve.new(); cv.add_point(Vector2(0, .35)); cv.add_point(Vector2(1, 2.4)); smoke.scale_amount_curve = cv; var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, .1, 1.0]); g.colors = PackedColorArray([Color(1, .95, .9, 0), Color(1, .93, .86, .34), Color(1, .9, .82, 0)]); smoke.color_ramp = g; smoke.emitting = false; add_child(smoke)
-func _plane_home() -> void: pl.p = pl.home; pl.a = pl.ha; pl.v = 0.0; pl.vy = 0.0; pl.w = 0.0; pl.pitch = 0.0; pl.roll = 0.0; pl.air = false; pl.idle = 0.0; pl.top = 0.0; pl.n.visible = true; _plane_pose(); _lit(pl.n, pl.p + Vector3.UP * 2.0); pl.n.set_instance_shader_parameter("isun", 1.0)
+func _plane_home() -> void: au_on = false; pl.p = pl.home; pl.a = pl.ha; pl.v = 0.0; pl.vy = 0.0; pl.w = 0.0; pl.pitch = 0.0; pl.roll = 0.0; pl.air = false; pl.idle = 0.0; pl.top = 0.0; pl.n.visible = true; _plane_pose(); _lit(pl.n, pl.p + Vector3.UP * 2.0); pl.n.set_instance_shader_parameter("isun", 1.0)
 func _plane_pose() -> void:
 	var f := _face(pl.a); pl.n.transform = Transform3D(Basis(f.cross(Vector3.UP), Vector3.UP, -f) * Basis(Vector3.RIGHT, pl.pitch) * Basis(Vector3.BACK, pl.roll), pl.p)
 func _fly(dt: float) -> void:
 	var on := ride == "flug"; warn_t = maxf(0, warn_t - dt)
 	if on and (sk == null or sk.st != Skater.S.RIDE): ride = ""; on = false; c_cool = 1.8
 	if not on:
+		if _linie(dt): return
 		pl.idle += dt
 		if pl.air:   # führerlos: steigt davon und steht danach wieder am Start
 			pl.p += (_face(pl.a) * cos(.25) + Vector3.UP * sin(.25)) * pl.v * dt; pl.pitch = lerpf(pl.pitch, .25, _turn(2, dt)); pl.roll *= exp(-dt * 2.0); _plane_pose()
@@ -496,63 +487,162 @@ func _drive_tug(c: Dictionary, dt: float, on: bool) -> void:
 			_tug_home(); return
 	c.p = p; _car_pose(c)
 
-# ================================================================ Kofferbahn
-const GAPC := 3.35
-var cars: Array[MeshInstance3D] = []
-var td := 0.0
-var tv := 0.0
-var t_wait := 5.0
-var docked := true
-var gone := 0.0
-var t_cool := 0.0
-var loop_hands := false
-var hint := 0.0
+# ================================================================ Gepäckförderband: Check-in, Sammelband, Rutsche, Röntgen, Steigung, Karussell
+class Bandlauf extends Level.Mover:
+	var P := PackedVector3Array()
+	var ds := .5
+	var v := 4.4
+	var L := 0.0
+	var i0 := 0
+	var lv: Level
+	## Weg auf dem Band an der Stelle p; sucht erst in der Nähe des letzten Fundes
+	func weg(p: Vector3) -> float:
+		var b := -1; var d := 9.0
+		for q: Array in [[maxi(i0 - 14, 0), mini(i0 + 15, P.size() - 1)], [0, P.size() - 1]]:
+			for i in range(q[0], q[1]):
+				var e := P[i].distance_squared_to(p)
+				if e < d: d = e; b = i
+			if b >= 0: break
+		if b < 0: return -1.0
+		i0 = b; var t := dir(b * ds); return clampf(b * ds + (p - P[b]).dot(t), 0.0, L)
+	func at(s: float) -> Vector3: var x := clampf(s / ds, 0.0, P.size() - 1.001); var i := int(x); return P[i].lerp(P[i + 1], x - i)
+	func dir(s: float) -> Vector3: return (at(minf(s + .4, L)) - at(maxf(s - .4, 0.0))).normalized()
+	func velocity(p: Vector3) -> Vector3: var s := weg(p); return dir(s) * v if s >= 0 else Vector3.ZERO
+	func delta() -> Transform3D:
+		var p: Vector3 = lv.sk.position; var s := weg(p)
+		if s < 0: return Transform3D.IDENTITY
+		var a := dir(s); var b := dir(s + v / 120.0); var w := Vector3(a.x, 0, a.z).signed_angle_to(Vector3(b.x, 0, b.z), Vector3.UP); var B := Basis(Vector3.UP, w); return Transform3D(B, p + a * (v / 120.0) - B * p)
+var bd: Bandlauf
+var bd_id := -1
+var bd_teil: Array[Dictionary] = []
+var bd_t := 0.0
+var bd_run := false            ## unterwegs vom Check-in zum Karussell
+var bd_max := 0.0
+var bd_off := 0.0
+var bd_scan := false
+var gut: Array[Dictionary] = []    ## Koffer: st 0 Band, 1 weggekickt, 2 Karussell, 3 wartet hinter der Klappe
 var shot: SubViewport
 var shot_cam: Camera3D
-func _train() -> void:
-	td = float(data.track.dock) * track.ds
-	for i in 3: cars.append(_part("Bahn_%d" % (i + 1), track.at(td) + Vector3.UP))
-	shot = SubViewport.new(); shot.size = Vector2i(520, 348); shot.render_target_update_mode = SubViewport.UPDATE_DISABLED; shot.msaa_3d = Viewport.MSAA_2X; shot.positional_shadow_atlas_size = 0; add_child(shot); shot_cam = Camera3D.new(); shot_cam.fov = 44; shot_cam.cull_mask &= ~(1 << 9); shot.add_child(shot_cam); _place_train()
-func _place_train() -> void:
-	for i in cars.size(): cars[i].transform = track.frame(td - i * GAPC)
-func _ahead(a: float, b: float) -> float: return fposmod(b - a, track.length)
-func _drive(dt: float) -> void:
-	var on := ride == "bahn"; var dock := float(data.track.dock) * track.ds; var l0 := float(data.track.lift[0]) * track.ds; var l1 := float(data.track.lift[1]) * track.ds; var br := float(data.track.brake) * track.ds; t_cool = maxf(0, t_cool - dt)
-	if on and (sk == null or sk.st != Skater.S.RIDE): ride = ""; on = false; t_cool = 3.0
-	if docked:
-		tv = 0
-		if on or sk == null or sk.position.distance_to(track.at(dock)) > 30.0: t_wait -= dt   # wartet, solange jemand in der Nähe ist
-		if on and t_wait > 1.4: t_wait = 1.4
-		if t_wait <= 0: docked = false; tv = .3; gone = 0.0; Sfx.play("lift_go", -4)
-	else:
-		var rest := _ahead(td, dock); var sl := track.dir(td - GAPC).y; var last := td > br or td < dock
-		if td > l0 - 14.0 and td < l1: tv = move_toward(tv, 8.0, dt * (4.0 if tv < 8.0 else 7.0))
-		elif last: tv = move_toward(tv, minf(9.0, sqrt(2.0 * 2.0 * maxf(rest, 0.0)) + .25), dt * 15.0)
-		else: tv = clampf(tv + (-sl * 9.81 - .08 - .0009 * tv * tv) * dt, 8.0, 24.0)
-		if td >= dock and td <= l0 - 14.0: tv = move_toward(tv, 6.0, dt * 3.0)
-		var od := td; var go := tv * dt * (3.0 if not on and rest > 25.0 and sk and in_cellar(sk.position) and sk.position.z < -24.0 else 1.0); gone += go; td = fposmod(td + go, track.length)   # leer kommt er schneller zurück
-		if gone > 40.0 and _ahead(od, dock) < 2.0 and (_ahead(td, dock) > 3.0 or rest < .06):
-			td = dock; docked = true; t_wait = 8.0; tv = 0; Sfx.play("brake", -4)
-			if on: ride = ""; t_cool = 4.0; sk.alight(track.at(dock) * Vector3(1, 0, 1) + Vector3(0, -7.98, 2.1), Vector3(.5, 0, .86)); return
+var roent: MeshInstance3D
+func _foerder() -> void:
+	bd = Bandlauf.new(); bd.lv = self; bd.ds = float(data.track.ds); bd.v = float(data.track.v)
+	for q: Array in data.track.pts: bd.P.append(Vector3(q[0], q[1], q[2]))
+	bd.L = bd.ds * (bd.P.size() - 1); var w: float = float(data.track.w) * .5; var f := PackedVector3Array(); var up := Vector3.UP * .02
+	for i in bd.P.size() - 1:
+		var a := bd.P[i]; var b := bd.P[i + 1]; var sa := _quer(i * bd.ds) * w; var sb := _quer((i + 1) * bd.ds) * w; Park._quad(f, a - sa + up, b - sb + up, b + sb + up, a + sa + up, Vector3.UP)
+	bd.body = StaticBody3D.new(); bd.body.collision_layer = 4; bd.body.set_meta("surf", "metal"); bd_id = movers.size(); bd.body.set_meta("mv", bd_id); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); cs.shape = sh; bd.body.add_child(cs); add_child(bd.body); movers.append(bd)
+	var ges := int(bd.L / .30); var i0 := 0
+	while i0 < ges:   # Lamellen in Stücken zu 18 m, jedes mit dem Licht seiner Umgebung
+		var n := mini(60, ges - i0); var c := bd.at((i0 + n * .5) * .30); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = item_mesh.Band; mm.instance_count = n; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = AABB(c - Vector3(11, 9, 11), Vector3(22, 18, 22)); add_child(mi); var am := amb6(c + Vector3.UP * .8)
+		for i in 6: mi.set_instance_shader_parameter("ia%d" % i, am[i])
+		bd_teil.append({mi = mi, mm = mm, i0 = i0, n = n, c = c}); i0 += n
+	for i in 24: var n := _part("Koffer_%d" % (i % 4 + 1), bd.P[0] + Vector3.UP); n.scale = Vector3.ONE * .78; gut.append({n = n, st = 0, s = bd.L * i / 24.0, v = Vector3.ZERO, w = Vector3.ZERO, t = 0.0, a = 0.0, lit = 0.0, q = randf_range(-.28, .28)})
+	shot = SubViewport.new(); shot.size = Vector2i(520, 348); shot.render_target_update_mode = SubViewport.UPDATE_DISABLED; shot.msaa_3d = Viewport.MSAA_2X; shot.positional_shadow_atlas_size = 0; add_child(shot); shot_cam = Camera3D.new(); shot_cam.fov = 50; shot_cam.cull_mask &= ~(1 << 9); shot.add_child(shot_cam)
+	roent = MeshInstance3D.new(); roent.mesh = Fx.halo_mesh(); roent.scale = Vector3.ONE * 3.0; roent.position = bd.at(float(data.track.scan)) + Vector3.UP * 1.5; roent.set_instance_shader_parameter("col", Color(.35, 1, .55, .0)); add_child(roent)
+func _quer(s: float) -> Vector3: var t := bd.dir(s); return Vector3(t.x, 0, t.z).normalized().cross(Vector3.UP)
+## Wer bremst, bleibt auf dem Band stehen und wird getragen
+func holds() -> bool: return super.holds() or sk != null and bd_id >= 0 and sk.mover == bd_id and sk.st == Skater.S.GROUND and sk.up_hold <= 0 and not sk.inp.jump_down and sk.vel.length() < 1.6
+func _band(dt: float) -> void:
+	var on: bool = sk != null and sk.active and sk.mover == bd_id and sk.st == Skater.S.GROUND; var s := bd.weg(sk.position) if on else -1.0
+	if on and s >= 0 and sk.vel.length() > 1.6:   # Gummi bremst die Schussfahrt, und wer nicht lenkt, folgt den Kurven
+		var d := bd.dir(s); var al: float = sk.vel.dot(d); var sp: float = sk.vel.length()
+		if sp > 8.0: sk.vel *= maxf(8.0, sp - 22.0 * dt) / sp
+		if absf(sk.inp.dir.x) < .25 and absf(al) > sp * .6:
+			var e: Vector3 = bd.at(s) - sk.position; e.y = 0; var f: Vector3 = d * signf(al) * 6.0 + (e - d * e.dot(d)) * 2.2; f = (f - sk.up * f.dot(sk.up)).normalized(); var w := (sk.vel / sk.vel.length()).slerp(f, _turn(9.0, dt)).normalized(); sk.vel = w * sk.vel.length()
+			var g: Vector3 = sk.fwd; if g.dot(w) > .3: sk.fwd = g.lerp(w, _turn(9.0, dt)).normalized()
+	if on and not bd_run and s < 38.0: bd_run = true; bd_max = s; bd_off = 0.0; bd_scan = false
+	if bd_run:
 		if on:
-			var dr := float(data.track.drop) * track.ds
-			if od < dr and td >= dr: _photo()
-			var la := float(data.track.loop[0]) * track.ds; var lb := float(data.track.loop[1]) * track.ds
-			if od < la and td >= la: loop_hands = true
-			if td > la and td < lb and sk.hands < .6: loop_hands = false
-			if od < lb and td >= lb and loop_hands: loop_hands = false; game.done("bahn"); game.combo.add("Looping freihändig", 1500, true); Sfx.play("crowd_3", -3)
-	_place_train(); _touch_train(dt)
-func _touch_train(dt: float) -> void:
-	hint = maxf(0, hint - dt)
-	if ride != "" or sk == null or not sk.active or sk.st in [Skater.S.BAIL, Skater.S.RIDE]: return
-	var c := sk.position + sk.up * .5; var s: Vector3 = track.frame(td).origin
-	if docked and hint <= 0 and t_cool <= 0 and c.distance_to(s) < 10.0 and sk.position.y < -5.0: hint = 25.0; game.hud.msg("EINSTEIGEN: zum offenen Koffer rollen", Color(1, .85, .4))
-	if t_cool <= 0 and c_cool <= 0 and c.distance_to(s) < (2.2 if docked else 1.7) and (docked or tv < 8.5 or sk.st == Skater.S.GRIND) and (sk.st != Skater.S.GRIND or sk.rail_sign > 0): loop_hands = false; _enter("bahn"); return
-	if t_cool > 0 or docked: return
-	for i in 3:
-		if c.distance_to(cars[i].position + cars[i].basis.y * .5) < 1.15: sk.vel = track.dir(td) * tv * .7 + Vector3.UP * 4.0; sk.bail("hinten"); t_cool = 1.5; game.hud.msg("VON DER KOFFERBAHN ERWISCHT!", Color(1, .4, .3)); return
+			bd_off = 0.0; var sc := float(data.track.scan)
+			if s > bd_max + 25.0: bd_run = false   # abgekürzt
+			if not bd_scan and s > sc and s < sc + 3.0: bd_scan = true; _photo(); game.combo.add("Durchleuchtet", 800, true); game.hud.msg(["RÖNTGEN: 1 SKATEBOARD, 0 GEFAHRGUT", "RÖNTGEN: VERDÄCHTIG GUT GELAUNT", "RÖNTGEN: KNIE JA, VERNUNFT NEIN"].pick_random(), Color(.5, 1, .7)); Sfx.play("ring", -2, .8)
+			bd_max = maxf(bd_max, s)
+			if s > bd.L - 3.5: bd_run = false; game.done("bahn"); game.combo.add("Aufgegebenes Gepäck", 4000, true); game.hud.msg("ANGEKOMMEN! BITTE GEPÄCK ENTNEHMEN", Color(1, .85, .3)); Sfx.play("goal"); Sfx.play("crowd_3", -4)
+		else:
+			bd_off += dt
+			if bd_off > 2.6: bd_run = false; if bd_max > 60.0 and game: game.hud.msg("VOM BAND GEFALLEN", Color(1, .6, .4))
+	# Koffer
+	var b: Vector3 = sk.position if sk else Vector3.ZERO; var v: Vector3 = sk.vel if sk else Vector3.ZERO; var frei := 99.0; var disc_n := 0; var alt: Dictionary = {}
+	for k in gut:
+		if k.st == 0: frei = minf(frei, k.s)
+		if k.st == 2: disc_n += 1; if alt.is_empty() or k.a > alt.a: alt = k
+	var cam := get_viewport().get_camera_3d()
+	for k in gut:
+		var n: Node3D = k.n
+		match int(k.st):
+			0:
+				k.s += bd.v * dt
+				if k.s >= bd.L - .5: k.st = 2; k.a = 0.0; k.v = disc.t1.affine_inverse() * (bd.at(bd.L) + bd.dir(bd.L) * .7); k.v.y = .02; k.t = atan2(bd.dir(bd.L).x, bd.dir(bd.L).z) + disc_a; _plumps(b.distance_to(n.position)); continue
+				var t := bd.dir(k.s); var r := Vector3(t.x, 0, t.z).normalized().cross(Vector3.UP); var u := r.cross(t); n.transform = Transform3D(Basis(r, u, -t) * Basis(Vector3.UP, PI / 2 + k.q), bd.at(k.s) + u * .03 + r * float(k.q) * .6).scaled_local(Vector3.ONE * .78)
+				if sk and sk.active and v.length() > 1.5 and absf(b.y - n.position.y) < .9 and Vector2(b.x - n.position.x, b.z - n.position.z).length() < .82 and (sk.mover != bd_id or (v).length() > 2.2): _kick(k, v + t * bd.v); Sfx.play("koffer", -3, randf_range(.8, 1.1)); game.combo.add("Handgepäck", 150, true)
+			1:
+				_tumble(k, dt, -7.95 if n.position.y < -.5 else 0.0)
+				if k.t > 5.0: k.st = 3; n.visible = false
+			2:   # dreht auf dem Karussell mit, bis niemand hinschaut
+				k.a += dt; n.transform = disc.t1 * Transform3D(Basis(Vector3.UP, float(k.t)).scaled(Vector3.ONE * .78), k.v)
+				var weg: bool = cam == null or not cam.is_position_in_frustum(n.position) or cam.global_position.distance_to(n.position) > 34.0
+				if k.a > 5.5 and weg or disc_n > 8 and k == alt: k.st = 3; n.visible = false; disc_n -= 1
+				elif sk and sk.active and v.length() > 2.0 and absf(b.y - n.position.y) < .9 and Vector2(b.x - n.position.x, b.z - n.position.z).length() < .85: _kick(k, v); Sfx.play("koffer", -3, randf_range(.8, 1.1)); game.combo.add("Handgepäck", 150, true)
+			3:
+				if frei > 5.0: k.st = 0; k.s = 0.0; k.q = randf_range(-.28, .28); n.visible = true; frei = 0.0
+		k.lit -= dt
+		if k.lit < 0 and n.visible and cam and cam.global_position.distance_squared_to(n.position) < 1600.0: k.lit = randf_range(.2, .35); _lit(n, n.position + Vector3.UP * .5)
+func _plumps(d: float) -> void:
+	if d < 18.0: Sfx.play("koffer", -14 - d * .4, .8)
+func _band_bild(dt: float, cp: Vector3) -> void:
+	bd_t = fposmod(bd_t + bd.v * dt, .30); var w: float = data.track.w
+	for q in bd_teil:
+		var nah: bool = cp.distance_squared_to(q.c) < 2500.0; q.mi.visible = nah
+		if not nah: continue
+		for i in int(q.n):
+			var x := (int(q.i0) + i) * .30 + bd_t; var t := bd.dir(x); var r := Vector3(t.x, 0, t.z).normalized().cross(Vector3.UP); q.mm.set_instance_transform(i, Transform3D(Basis(r * w, r.cross(t), -t), bd.at(x) + Vector3.UP * .016))
+	roent.set_instance_shader_parameter("col", Color(.35, 1, .55, .10 + (.5 if fmod(Time.get_ticks_msec() * .001, 1.6) < .12 else 0.0)))
 func _photo() -> void:
-	var f := track.frame(td + 1.0); shot_cam.look_at_from_position(f * Vector3(1.5, 1.4, -3.8), f * Vector3(0, .8, .3), Vector3.UP.lerp(f.basis.y, .6).normalized()); shot_cam.environment = null; shot.render_target_update_mode = SubViewport.UPDATE_ONCE; Sfx.play("shutter", 0); game.hud.photo(shot.get_texture())
+	var c := bd.at(float(data.track.scan) + 6.0); shot_cam.look_at_from_position(c + Vector3(0, 1.5, .5), sk.position + Vector3.UP * .9); shot_cam.environment = null; shot.render_target_update_mode = SubViewport.UPDATE_ONCE; Sfx.play("shutter", 0); game.hud.photo(shot.get_texture())
+
+# ================================================================ Schiebetore an den Pistenenden
+var tore: Array[Dictionary] = []
+func _tore() -> void:
+	for x: float in [-62.12, 62.12]:
+		for h in 2: var n := _part("Schiebetor", Vector3(x - signf(x), 1.5, 49.5 + 7.0 * h)); n.position = Vector3(x, 0, 49.5 + 7.0 * h); n.rotation.y = PI / 2; tore.append({n = n, x = x, z = 49.5 + 7.0 * h, h = h, k = 0.0})
+func _tor(dt: float) -> void:
+	var p: Vector3 = pl.p; var live: bool = pl.v > 3.0
+	for t in tore:
+		var auf: bool = live and p.y < 6.5 and absf(p.z - 53.0) < 14.0 and absf(p.x - t.x) < 62.0 and (signf(t.x - p.x) == signf(_face(pl.a).x) or absf(p.x - t.x) < 9.0); t.k = move_toward(t.k, 1.0 if auf else 0.0, dt * (.9 if auf else .45)); t.n.position.z = t.z + smoothstep(0, 1, t.k) * 7.2 * (1.0 if t.h == 1 else -1.0)
+
+# ================================================================ Linienflug: ohne Pilot startet die Hummel selbst, dreht eine Runde und landet
+const RUNDE := [[50, 0, 53], [20, 0, 53], [-8, 0, 53], [-34, 1.6, 53], [-64, 8, 53], [-102, 17, 47], [-134, 25, 18], [-139, 28, -28], [-110, 31, -76], [-50, 33, -106], [20, 34, -108], [84, 32, -88], [127, 27, -48], [150, 21, -12], [152, 15.5, 22], [140, 10, 45], [120, 4.6, 53], [102, .3, 53], [90, 0, 53], [70, 0, 53], [50, 0, 53]]
+var au_p := PackedVector3Array()
+var au_s := 0.0
+var au_on := false
+var au_wait := 14.0
+func _runde() -> void:
+	var c := Curve3D.new(); c.bake_interval = 1.0
+	for i in RUNDE.size():
+		var a := Vector3(RUNDE[i][0], RUNDE[i][1], RUNDE[i][2]); var v0 := Vector3(RUNDE[maxi(i - 1, 0)][0], RUNDE[maxi(i - 1, 0)][1], RUNDE[maxi(i - 1, 0)][2]); var v1 := Vector3(RUNDE[mini(i + 1, RUNDE.size() - 1)][0], RUNDE[mini(i + 1, RUNDE.size() - 1)][1], RUNDE[mini(i + 1, RUNDE.size() - 1)][2]); var t := (v1 - v0) / 6.0
+		if a.y <= 0.0: t.y = 0.0
+		c.add_point(a, -t, t)
+	au_p = c.get_baked_points()
+	for i in au_p.size(): au_p[i].y = maxf(au_p[i].y, 0.0)
+func _au_at(s: float) -> Vector3: var x := clampf(s, 0.0, au_p.size() - 1.001); var i := int(x); return au_p[i].lerp(au_p[i + 1], x - i)
+func _linie(dt: float) -> bool:
+	if au_p.is_empty(): _runde()
+	var pn: Vector3 = sk.position if sk else Vector3(0, -99, 0); var dist: float = pn.distance_to(pl.p)
+	if not au_on:
+		if pl.p.distance_to(pl.home) > .6 or pl.air or pl.v > .2: au_wait = 12.0; return false
+		au_wait -= dt * (1.0 if dist > 15.0 else (-.5 if au_wait < 8.0 else 0.0))
+		if au_wait > 0: return false
+		au_on = true; au_s = 0.0; pl.v = 0.0; if game and game.mode in ["run", "free"] and outside(pn) > .4 and dist < 90.0: game.hud.msg("LINIENFLUG BN 1 STARTET", Color(.8, .92, 1)); Sfx.play("anlasser", clampf(-4 - dist * .25, -30, -4))
+	var L := float(au_p.size() - 1); var rest := L - au_s; var z := minf(24.0, sqrt(2.0 * 6.5 * au_s) + 1.0) if au_s < 60.0 else 24.0
+	if rest < 190.0: z = minf(z, 17.0)
+	z = minf(z, sqrt(2.0 * 2.7 * maxf(rest - .2, 0.0)) + .25); var f := _face(pl.a); var vor: Vector3 = pn - pl.p; var blk: bool = not pl.air and sk and sk.active and vor.dot(f) > -1.0 and vor.dot(f) < 4.0 + pl.v * .9 and absf(vor.dot(f.cross(Vector3.UP))) < 3.0 and absf(vor.y) < 2.5
+	pl.v = move_toward(pl.v, 0.0 if blk else z, dt * (16.0 if blk or z < pl.v else 7.5)); var o := pl.a as float
+	if blk and warn_t <= 0: warn_t = 3.0; Sfx.play("hupe", -3, .8); game.hud.msg("PISTE FREIMACHEN!", Color(1, .7, .4))
+	au_s += pl.v * dt; var p := _au_at(au_s); var d := (_au_at(au_s + 3.0) - _au_at(au_s - 1.0)); if d.length() < .1: d = Vector3.LEFT
+	pl.p = p; pl.air = p.y > .12; pl.a = lerp_angle(pl.a, atan2(d.x, d.z), _turn(4, dt)); var w := angle_difference(o, pl.a) / maxf(dt, .001); pl.roll = lerpf(pl.roll, clampf(w * .9, -.7, .7) if pl.air else 0.0, _turn(3, dt)); pl.pitch = lerpf(pl.pitch, asin(clampf(d.normalized().y, -.5, .5)) + (.05 if pl.air and rest < 170.0 else 0.0), _turn(4, dt)); pl.w = 0.0; _plane_pose()
+	if sk and sk.active and dist < 2.2 and pl.v > 5.0 and sk.st != Skater.S.BAIL: sk.vel = f * pl.v * .6 + Vector3.UP * 4.0; sk.bail("hinten"); game.hud.msg("VOM LINIENFLUG ERWISCHT!", Color(1, .4, .3))
+	if rest < .5 or rest < 3.0 and pl.v < .4 and not blk: au_on = false; au_wait = 26.0; _plane_home(); return false
+	return true
 
 ## Waldrand und dunstige Höhenzüge statt endloser Wiese
 func _horizon() -> void:
@@ -606,7 +696,7 @@ const AUFRUF := ["Passagier Kickflip, bitte zu Gate A3", "Unbeaufsichtigte Skate
 func _dynamics() -> void:
 	for q: Array in data.fans: var p := Vector3(q[0], q[1], q[2]); var n := _part("Fan", p + Vector3(3, 0, 0)); n.position = p; n.basis = Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0)); fans.append(n)
 	radar = _part("Radar", TC + Vector3(0, 34, 0)); radar.position = TC + Vector3(0, 31.6, 0); sock = _part("Windsack", Vector3(-58, 5, 44)); sock.position = Vector3(-58.4, 4.6, 44.4); jet = _part("Jet", Vector3(0, 45, 0)); jet.visible = false; chute = _part("Fallschirm", Vector3(0, 40, 0)); chute.visible = false
-	for i in 3: var m := _part("Pfeil", [pl.home, tug.home, track.at(float(data.track.dock) * track.ds)][i] + Vector3.UP * 3.0); m.rotation.x = PI; m.scale = Vector3.ONE * 2.2; marks.append(m)
+	for i in 3: var m := _part("Pfeil", [pl.home, tug.home, bd.at(5.0)][i] + Vector3.UP * 3.0); m.rotation.x = PI; m.scale = Vector3.ONE * 2.2; marks.append(m)
 	for q: Array in data.schleusen: var h := MeshInstance3D.new(); h.mesh = Fx.halo_mesh(); h.scale = Vector3.ONE * 1.4; h.position = Vector3(q[0], 2.35, q[2]); add_child(h); h.set_instance_shader_parameter("col", Color(.2, 1, .4, .35)); piep.append(h)
 	# Hitzestrahl hinter dem laufenden Triebwerk
 	var s := CPUParticles3D.new(); s.amount = 70; s.lifetime = 1.5; var qm := QuadMesh.new(); qm.size = Vector2(1.6, 1.6); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.vertex_color_use_as_albedo = true; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; sm.albedo_texture = Fx.soft_tex(); qm.material = sm; s.mesh = qm; s.direction = Vector3.LEFT; s.spread = 5; s.gravity = Vector3.ZERO; s.initial_velocity_min = 15; s.initial_velocity_max = 20; s.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; s.emission_sphere_radius = .5; s.angle_max = 360
@@ -657,7 +747,7 @@ static func _tsd(n: int) -> String:
 
 # ================================================================ Ablauf
 func _physics_process(dt: float) -> void:
-	super._physics_process(dt); c_cool = maxf(0, c_cool - dt); horn_t = maxf(0, horn_t - dt); _spin(dt); _drive(dt); _fly(dt); _race(dt); _haul(dt); _chute(dt)
+	super._physics_process(dt); c_cool = maxf(0, c_cool - dt); horn_t = maxf(0, horn_t - dt); _spin(dt); _band(dt); _fly(dt); _tor(dt); _race(dt); _haul(dt); _chute(dt)
 	if sk == null: return
 	var b := sk.position; var v := sk.vel; var r := .62; var out := off_field(b); _blast(dt); _detect(dt)
 	for w in walls: w.collision_layer = 0 if out else 2   # wer mit dem Schirm von draußen kommt, darf herein
@@ -670,10 +760,11 @@ func pusher() -> Array:
 	return super.pusher()
 
 func _process(dt: float) -> void:
-	super._process(dt); var cam3 := get_viewport().get_camera_3d(); var cp := cam3.global_position if cam3 else Vector3.ZERO; var t := Time.get_ticks_msec() * .001; _roll(dt, cp)
+	super._process(dt); var cam3 := get_viewport().get_camera_3d(); var cp := cam3.global_position if cam3 else Vector3.ZERO; var t := Time.get_ticks_msec() * .001; _roll(dt, cp); _band_bild(dt, cp)
 	for i in fans.size(): fans[i].rotate_object_local(Vector3.BACK, dt * (19.0 if i == 1 else 2.2))
-	radar.rotation.y += dt * 2.1; sock.rotation = Vector3(-.10 + sin(t * 2.3) * .05, 1.1 + sin(t * .7) * .25, 0); prop.rotation.z += dt * (6.0 + (pl.v * 1.6 + 26.0 if ride == "flug" or pl.air else 0.0)); (prop.get_node("Schleier") as Node3D).visible = ride == "flug" or pl.air; smoke.emitting = pl.air; smoke.position = pl.p + Vector3.UP * 1.3 - _face(pl.a) * 3.2
-	for i in 3: var at: Vector3 = [pl.p + Vector3.UP * 4.6, tug.p + Vector3.UP * 3.6, cars[0].position + Vector3.UP * 2.9][i]; marks[i].visible = ride == "" and (docked if i == 2 else true) and not pl.air and in_cellar(cp) == (i == 2) and cp.distance_squared_to(at) < 12000.0; marks[i].position = at + Vector3.UP * absf(sin(t * 3.0)) * .5; marks[i].rotation.y = t * 1.5
+	radar.rotation.y += dt * 2.1; sock.rotation = Vector3(-.10 + sin(t * 2.3) * .05, 1.1 + sin(t * .7) * .25, 0); prop.rotation.z += dt * (6.0 + (pl.v * 1.6 + 26.0 if ride == "flug" or pl.air or au_on else 0.0)); (prop.get_node("Schleier") as Node3D).visible = ride == "flug" or pl.air or au_on; smoke.emitting = pl.air; smoke.position = pl.p + Vector3.UP * 1.3 - _face(pl.a) * 3.2
+	for i in 3:
+		var at: Vector3 = [pl.p + Vector3.UP * 4.6, tug.p + Vector3.UP * 3.6, bd.at(5.0) + Vector3.UP * 2.6][i]; marks[i].visible = ride == "" and not (i == 0 and (pl.air or au_on)) and not in_cellar(cp) and (i < 2 or in_term(cp) and not bd_run) and cp.distance_squared_to(at) < 12000.0; marks[i].position = at + Vector3.UP * absf(sin(t * 3.0)) * .5; marks[i].rotation.y = t * 1.5
 	jet_t -= dt   # Linienverkehr
 	if jet_t < 0:
 		if not jet.visible: jet.visible = true; jet_a = randf() * TAU; jet_t = -.001; _lit(jet, Vector3(0, 45, 0)); jet.set_instance_shader_parameter("isun", 1.0)
@@ -685,8 +776,6 @@ func _process(dt: float) -> void:
 		if ride == "flug" or pl.air: _lit(pl.n, pl.p + Vector3.UP * 2.0); _lit(prop, pl.p + Vector3.UP * 2.0); _suns(pl.n, pl.p + Vector3.UP * 2.0); _suns(prop, pl.p + Vector3.UP * 2.0)
 		if ride == "zug": _lit(tug.n, tug.p + Vector3.UP * 1.2); _suns(tug.n, tug.p + Vector3.UP * 1.4); for c in carts: _lit(c.n, c.p + Vector3.UP); _lit(c.c, c.p + Vector3.UP); _suns(c.n, c.p + Vector3.UP); _suns(c.c, c.p + Vector3.UP)
 		if chute.visible: _lit(chute, sk.position + Vector3.UP * 4.0); _suns(chute, sk.position + Vector3.UP * 5.0)
-		if not docked and cp.distance_to(cars[0].position) < 90.0:
-			for c in cars: _lit(c, c.position + c.basis.y); _suns(c, c.position + c.basis.y)
 	t_row -= dt
 	if t_row < 0: t_row = 1.5; t_off = int(t / 6.0) % ZIELE.size(); if cp.distance_to(Vector3(-24, 10, -30)) < 45.0: _tafel_text()
 	var live: bool = game != null and game.mode in ["run", "free"]; gong_t -= dt
@@ -710,12 +799,12 @@ func check(g: Node) -> void:
 
 func sounds(live: bool) -> void:
 	var c: Vector3 = game.cam.global_position; var q := 1.0 if live or game.mode == "title" else 0.0
-	Sfx.loop("propeller", (.85 if ride == "flug" else (clampf(1.0 - c.distance_to(pl.p) / 60.0, 0, 1) * .6 if pl.air else 0.0)) * q, .70 + pl.v * .018 + pl.pitch * .12)
+	Sfx.loop("propeller", (.85 if ride == "flug" else (pow(clampf(1.0 - c.distance_to(pl.p) / 110.0, 0, 1), 1.7) * .75 * (1.0 if outside(c) > .4 else .35) if pl.air or au_on else 0.0)) * q, .70 + pl.v * .018 + pl.pitch * .12)
 	Sfx.loop("zug", (.7 if ride == "zug" else 0.0) * q, .7 + tug.v.length() / 20.0)
 	var e := pow(clampf(1.0 - c.distance_to(Vector3(-9, 2, 25.5)) / 34.0, 0, 1), 1.6); Sfx.loop("triebwerk", clampf(e * .7 + (.35 if blast_t > 1.5 else 0.0), 0, 1) * q * (1.0 if outside(c) > .4 else .4), .95 + (.25 if blast_t > 1.5 else 0.0))
 	var near := 0.0
 	for d in belts: near = maxf(near, 1.0 - c.distance_to(d.a + d.e * clampf((c - d.a).dot(d.e), 0, d.L)) / 11.0)
+	for i in range(0, bd.P.size(), 10): near = maxf(near, 1.0 - c.distance_to(bd.P[i]) / 11.0)
 	near = maxf(near, 1.0 - c.distance_to(disc_c) / 13.0); Sfx.loop("band", clampf(near, 0, 1) * .5 * q)
-	var bn := clampf(1.0 - c.distance_to(cars[1].position) / 40.0, 0, 1); var l0 := float(data.track.lift[0]) * track.ds; Sfx.loop("bahn", bn * bn * clampf(tv / 17.0, 0, 1) * q if not docked else 0.0, .75 + tv * .028); Sfx.loop("kette", bn * bn * .7 * q if td > l0 - 8.0 and td < float(data.track.lift[1]) * track.ds and not docked else 0.0)
 	var jd := clampf(1.0 - c.distance_to(jet.position) / 420.0, 0, 1) if jet.visible else 0.0; Sfx.loop("jet", jd * jd * .8 * q * (1.0 if outside(c) > .4 else .35), 1.08 - (.16 if (jet.position - c).dot(_face(jet_a)) > 0 else 0.0))
 	Sfx.loop("wind", clampf((sk.vel.length() - 6.0) / 20.0, 0, 1) * .5 * q if chute_on or ride == "flug" or sk.st == Skater.S.AIR and sk.vel.y < -9.0 else 0.0)

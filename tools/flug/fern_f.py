@@ -18,10 +18,18 @@ def fjet(cx,cz,yaw,k=.8,m1='frot',m2='fblau'):
     for x,z in((-2.,-2.4),(-2.,2.4),(22.,0.)): L.tube([Q(x,0,z),Q(x,3.,z)],.4*k,'schwarz',seg=6,dens=1.)
 fjet(112.,-10.,math.radians(200),.85,'fweiss','frot'); fjet(-112.,-26.,math.radians(-30),.8,'fblau','frot'); fjet(-124.,10.,math.radians(-14),.62,'fweiss','fblau')
 # Zaun rundum (Schrift mit Durchsicht), an Halle und Tor offen
-zn=[((KX0,-20.),(KX0,46.)),((KX1,46.),(KX1,-52.)),((KX0,KZ1),(KX1,KZ1)),((28.,-52.),(6.,-52.)),((62.,-52.),(60.,-52.))]
+zn=[((KX0,KZ0),(KX0,46.)),((KX1,46.),(KX1,KZ0)),((KX0,KZ1),(KX1,KZ1)),((KX1,KZ0),(KX0,KZ0))]
 for a,b in zn:
     a=np.array(a);b=np.array(b); n=max(1,round(np.linalg.norm(b-a)/6.))
-    for i in range(n): p=a+(b-a)*i/n;q=a+(b-a)*(i+1)/n; wd('zaun',tuple(p),tuple(q),0,2.4,3)
-for x in range(-3,4): pass
+    n_=np.array([-(b-a)[1],(b-a)[0]])/np.linalg.norm(b-a)
+    if n_@(np.array([0.,4.])-(a+b)/2)<0: n_=-n_   # zeigt nach innen
+    for i in range(n):
+        p=a+(b-a)*i/n; q=a+(b-a)*(i+1)/n; po=p-n_*.07; qo=q-n_*.07; wd('zaun',tuple(p),tuple(q),0,2.4,3); wd('zaun',tuple(q),tuple(p),0,2.4,2)
+        L.tube([(po[0],0,po[1]),(po[0],2.62,po[1])],.055,'stahl',seg=6,dens=4,solid=False); L.tube([(po[0],2.42,po[1]),(qo[0],2.42,qo[1])],.035,'stahl',seg=5,dens=3,solid=False)
+        L.box(min(po[0],qo[0])-.05,max(po[0],qo[0])+.05,0,.18,min(po[1],qo[1])-.05,max(po[1],qo[1])+.05,'concwall',skip='b',dens=3,solid=False)
+        if i%4==2: m=(p+q)/2+n_*.04; e=np.array([-n_[1],n_[0]])*1.35; wd('still',tuple(m+e),tuple(m-e),1.0,1.1,8)
+# Pfosten der Schiebetore an beiden Pistenenden
+for x,s in((KX0,-1),(KX1,1)):
+    for z in(46.,KZ1): L.box(x+s*.02,x+s*.42,0,3.3,z-.2,z+.2,'zebra',skip='b',dens=6,solid=False)
 BORD=[[0,7.5,KZ0-.35,130,45,.6],[0,7.5,KZ1+.35,130,45,.6],[KX0-.35,7.5,4.,.6,45,116],[KX1+.35,7.5,4.,.6,45,116]]
 BAUTEN=[[-146.,-104.,-92.,-60.,12.],[-92.,-70.,-86.,-66.,7.],[-40.,-6.,-104.,-84.,9.],[20.,54.,-112.,-90.,8.],[96.,140.,-84.,-52.,13.],[-140.,-118.,24.,34.,5.]]

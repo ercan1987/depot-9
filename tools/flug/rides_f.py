@@ -1,4 +1,4 @@
-# Propellerflugzeug, Gepäckzug, Kofferbahn, Karussell, Ringe, Fallschirm und Fundstücke des Flughafens (z oben, +y = Fahrtrichtung)
+# Propellerflugzeug, Gepäckzug, Schiebetor, Karussell, Ringe, Fallschirm und Fundstücke des Flughafens (z oben, +y = Fahrtrichtung)
 src=open('/home/claude/park/rides_p.py').read(); a=src.index("# ---------------- Riesenrad"); exec(src[:a])
 wei=mat('Weiss',(.90,.90,.88),.3); dunk=mat('Dunkel',(.05,.05,.06),.4); glasm=mat('Scheibe',(.10,.17,.22),.08,.2); gummi=mat('Gummi2',(.045,.044,.045),.75); gelb=mat('GelbLack',(.95,.66,.08),.35); rotl=mat('RotLack',(.80,.05,.05),.3); ora=mat('Orange',(.95,.30,.04),.45); blau=mat('BlauLack',(.04,.18,.36),.3); holz=mat('Mahagoni',(.34,.13,.05),.35)
 W_,R_,B_,G_,AL,GB,ZB,MK=[T(n,c) for n,c in(('fweiss',(.8,.8,.77)),('frot',(.7,.08,.05)),('fblau',(.03,.2,.36)),('fgrau',(.45,.47,.5)),('alu',(.6,.62,.64)),('gelb',(.9,.6,.08)),('zebra',(.6,.5,.1)),('markise',(.7,.1,.1)))]
@@ -58,28 +58,11 @@ def koffer(n,m,w=1.5,d=.52,h=1.0,sd=1,ret=False):
     join(P,n)
 KM=[R_,B_,GB,T('gruenk',(.10,.36,.22))]; KM[3]=mat('KofferGruen',(.06,.30,.20),.4)
 for i,m in enumerate(KM): koffer('Koffer_%d'%(i+1),m,[1.5,1.3,1.6,1.4][i],.52,[1.0,1.15,.9,1.05][i],i+3)
-# --- Kofferbahn: vorn ein aufgeklappter Riesenkoffer als Wagen, dahinter geschlossene Koffer (Schienenhöhe z=0)
-def fahrwerk(L=1.05):
-    P=[box(1.0,2*L,.08,(0,0,.16),G_,.02,1)]
-    for s in(-1,1):
-        for y in(-.75,.75): P+=[dreh(cyl(.13,.07,(s*.55,y,.10),gummi,'Z',14),math.pi/2,'Y',(s*.55,y,.10)),box(.10,.30,.16,(s*.60,y,.06),G_,.01,1)]
-    return P
-P=fahrwerk(); wn=lambda y,k=1.: .70*k*(1-max(0,(abs(y)-.95)/.40)**2*.35); Y=np.linspace(-1.2,1.2,15)
-for s in(-1,1): o=surf([[(s*wn(y)*k,y,z) for k,z in((.90,.20),(1.0,.30),(1.0,.62),(.93,.66),(.90,.62),(.90,.26))] for y in Y],R_,s=2.); P+=[o,two(o)]
-for s in(-1,1): o=surf([[(x,s*q,z) for q,z in((1.12,.20),(1.2,.30),(1.2,.62),(1.13,.66),(1.10,.62),(1.10,.26))] for x in np.linspace(-.62,.62,7)],R_,s=2.); P+=[o,two(o)]
-P+=[box(1.24,2.2,.06,(0,0,.25),lea,.02,1)]+[rod((s*wn(a)*.965,a,.665),(s*wn(b)*.965,b,.665),.02,chrom,6) for s in(-1,1) for a,b in zip(Y[:-1],Y[1:])]+[rod((-.62,s*1.165,.665),(.62,s*1.165,.665),.02,chrom,6) for s in(-1,1)]
-de=box(1.40,.24,1.05,(0,-1.36,1.16),R_,.09,3); dreh(de,1.22,'X',(0,-1.25,.66)); P.append(de); q=box(1.22,.04,.88,(0,-1.225,1.18),lea,.02,1); dreh(q,1.22,'X',(0,-1.25,.66)); P.append(q)
-for x in(-.42,-.14,.14,.42): o=box(.07,.27,1.0,(x,-1.36,1.16),R_,.02,1); dreh(o,1.22,'X',(0,-1.25,.66)); P.append(o)
-for i,(u,v) in enumerate(((-.38,1.45),(.30,1.30),(-.05,.95),(.45,.88))): o=cyl(.13 if i%2 else .16,.012,(u,-1.492,v),stk[i],'Y',20); dreh(o,1.22,'X',(0,-1.25,.66)); P.append(o)
-P+=[box(1.08,.42,.13,(0,-.50,.34),stoff,.05,2),box(.5,.3,.16,(.30,.95,.36),mat('Hemd',(.12,.5,.55),.8),.05,2),box(.42,.28,.12,(-.34,.92,.34),mat('Socke',(.9,.45,.1),.8),.05,2),rod((-.55,.44,.62),(.55,.44,.62),.032,dunk,8),rod((-.55,.44,.30),(-.55,.44,.62),.025,chrom,7),rod((.55,.44,.30),(.55,.44,.62),.025,chrom,7),rod((-.2,1.25,.50),(.2,1.25,.50),.04,dunk,8),sph(.07,(-.45,1.22,.45),bulb,10),sph(.07,(.45,1.22,.45),bulb,10)]
-join(P,'Bahn_1')
-for n,sd,ms in(('Bahn_2',21,(B_,GB)),('Bahn_3',31,(KM[3],R_))):
-    P=fahrwerk(); 
-    for k,(m,w,d,h,z,a) in enumerate(((ms[0],1.9,.95,.46,.20,math.pi/2),(ms[1],1.2,.75,.34,.70,math.pi/2+.2))):
-        o=box(d,w,h,(0,0,z+h/2),m,.08,3); dreh(o,a-math.pi/2,'Z'); P.append(o); o=box(d+.012,.03,h+.012,(0,.0,z+h/2),chrom,.01,1); dreh(o,a-math.pi/2,'Z'); P.append(o)
-        for x in(-.3,.3): o=box(d+.02,.06,h+.02,(0,x*w,z+h/2),lea,.01,1); dreh(o,a-math.pi/2,'Z'); P.append(o)
-        for j in range(4): u,v=random.uniform(-d*.32,d*.32),random.uniform(-w*.36,w*.36); o=cyl(random.uniform(.08,.14),.012,(u,v,z+h+.006),stk[j],'Z',18); dreh(o,a-math.pi/2,'Z'); P.append(o)
-    join(P,n)
+# --- Schiebetor am Pistenende: 7 m breit, 2,5 m hoch, rot-weiße Latten im Stahlrahmen (steht in der x/z-Ebene)
+P=[box(7.,.10,.12,(0,0,.22),G_,.01,1),box(7.,.10,.12,(0,0,2.44),G_,.01,1),box(7.,.07,.30,(0,0,1.32),rotl,.01,1)]+[box(.12,.12,2.4,(x,0,1.3),G_,.01,1) for x in(-3.44,0,3.44)]+[box(.05,.05,2.1,(x,0,1.33),wei if i%2 else rotl,0,1) for i,x in enumerate(np.linspace(-3.2,3.2,29))]
+for x in np.linspace(-2.8,2.8,5): P.append(box(.55,.075,.30,(x,0,1.32),wei,.0,1))
+P+=[rod((-3.3,.0,.3),(0,0,2.35),.03,G_,6),rod((3.3,0,.3),(0,0,2.35),.03,G_,6)]+[dreh(cyl(.11,.08,(x,0,.11),gummi,'Z',12),math.pi/2,'X',(x,0,.11)) for x in(-3.,3.)]
+join(P,'Schiebetor')
 # --- Gepäckkarussell: überlappende Gummiplatten, Stahlkegel in der Mitte
 P=[]; n=36
 for i in range(n):
@@ -134,8 +117,8 @@ join(P,'Saft')
 o=poly([(0,.30),(.26,.02),(.11,.02),(.11,-.26),(-.11,-.26),(-.11,.02),(-.26,.02)],.07,mat('LichtP',(1,.5,.1),.4)); o.data.transform(Matrix.Rotation(math.pi/2,4,'X')) if abs(o.dimensions.z)<.2 else None; join([o],'Pfeil')
 it=open('/home/claude/work/items.py').read(); i0=it.index("font=bpy.data.fonts.load"); i1=it.index("# --- Geldb"); exec(it[i0:i1].replace("'DEPOT'","'JETLAG'"))
 src=open("/home/claude/park/rides_p.py").read(); b=src.index("# ---- Umgebungsverdeckung"); e=src.index("# Vorschau"); exec(src[b:e])
-pos={'Flieger':(-6,-4,0),'Propeller':(-6,-1.8,1.42),'Zugmaschine':(-1.2,-6,0),'Karren':(1.4,-6.6,0),'Koffer_1':(1.4,-6.6,.5),'Koffer_2':(3.8,-7,0),'Koffer_3':(5.4,-7,0),'Bahn_1':(-3.6,-9,0),'Bahn_2':(-1.6,-10.2,0),'Karussell':(7,2,.1),'Ring':(-9,8,4.3),'Pylone':(.5,-10.6,0),'Fallschirm':(2.2,4,.5),'Fan':(6,-5,3.2),'Radar':(8.5,-2,2.4),'Windsack':(-1.5,1,5),'Pass':(1.4,-12,1.2),'Goldflieger':(2.4,-12,1.2),'Saft':(3.3,-12,1.2),'Letter_J':(4.3,-12,1.3),'Pfeil':(5.2,-12,1.2)}
-rz={'Flieger':2.5,'Propeller':2.5,'Zugmaschine':2.6,'Bahn_1':2.5,'Bahn_2':2.7,'Radar':2.8,'Fan':2.8,'Windsack':1.,'Karren':.5,'Koffer_1':.6}
+pos={'Flieger':(-6,-4,0),'Propeller':(-6,-1.8,1.42),'Zugmaschine':(-1.2,-6,0),'Karren':(1.4,-6.6,0),'Koffer_1':(1.4,-6.6,.5),'Koffer_2':(3.8,-7,0),'Koffer_3':(5.4,-7,0),'Schiebetor':(-4,-10,0),'Karussell':(7,2,.1),'Ring':(-9,8,4.3),'Pylone':(.5,-10.6,0),'Fallschirm':(2.2,4,.5),'Fan':(6,-5,3.2),'Radar':(8.5,-2,2.4),'Windsack':(-1.5,1,5),'Pass':(1.4,-12,1.2),'Goldflieger':(2.4,-12,1.2),'Saft':(3.3,-12,1.2),'Letter_J':(4.3,-12,1.3),'Pfeil':(5.2,-12,1.2)}
+rz={'Flieger':2.5,'Propeller':2.5,'Zugmaschine':2.6,'Schiebetor':.3,'Radar':2.8,'Fan':2.8,'Windsack':1.,'Karren':.5,'Koffer_1':.6}
 for o in out:
     if o.name in pos: o.location=pos[o.name]; o.rotation_euler=(0,0,rz.get(o.name,.4))
     else: o.hide_render=True

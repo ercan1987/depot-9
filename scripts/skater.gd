@@ -429,7 +429,7 @@ func _spin_input(dt: float, axis: Vector3) -> void:
 func _gk(k := 1.0) -> float:
 	if ghost > 0: return 1.0
 	var g := minf(level.grav(position) * k, 1.0)
-	if g < 1.0 and vel.y > 0: vel.y = minf(vel.y, sqrt(2.0 * G * g * maxf(13.4 - position.y, .05)))
+	if g < 1.0 and vel.y > 0: vel.y = minf(vel.y, sqrt(2.0 * G * g * maxf(level.lid_y(position) - position.y, .05)))
 	return g
 
 func _air(dt: float) -> void:
@@ -652,6 +652,8 @@ func _start_wall(w: Dictionary) -> void:
 func _wall(dt: float) -> void:
 	wall_t += dt; vel.y -= 5.0 * dt; combo.grow(260 * dt); up = up.slerp(wall_n, 1.0 - exp(-dt * 14.0)).normalized(); fwd = (vel - wall_n * vel.dot(wall_n)).normalized(); up = (up - fwd * up.dot(fwd)).normalized(); position += vel * dt
 	var h := ray(position + wall_n * .4, position - wall_n * .3)
+	var ec := position + wall_n * .16 + Vector3.UP * .5; var hw := Vector3(vel.x, 0, vel.z)   # Ecke voraus: abstoßen statt hindurch
+	if hw.length() > .5 and ray(ec, ec + hw * dt * 2.0 + hw.normalized() * .35): vel = (vel - hw) + hw * -.25 + wall_n * 2.2; position += wall_n * .22 - hw.normalized() * .1; _to_air(); return
 	if not h or wall_t > 1.15 or not inp.grind_held: vel += wall_n * 1.6; position += wall_n * .1; _to_air(); return
 	var g := ray(position + wall_n * .3 + Vector3.UP * .3, position + wall_n * .3 - Vector3.UP * .12)
 	if g and g.normal.y > .5: vel.y = 0; vel += wall_n * .8; position += wall_n * .3; _to_air()

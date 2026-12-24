@@ -7,7 +7,7 @@
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
 4. **Hafen Kap Klabauter** unter freiem Himmel auf sechs Ebenen: Trockendock mit Pumpenkammer, Kai mit Fischmarkt, Containerstapel, der Frachter „Hoffnung III“, Aufbauten mit Leuchtturm und ganz oben der Portalkran „Greta“. Krankatze und Hafenschlepper lassen sich selbst fahren.
-5. **Flughafen Bodennebel International** am Abend auf sechs Ebenen: Gepäckkeller, Vorfeld mit Startbahn, Abflughalle mit Gates, begehbarer Jumbo, Dächer und Tower. Ein Propellerflugzeug mit Fallschirm, ein Gepäckzug und eine Kofferbahn mit Looping lassen sich selbst fahren.
+5. **Flughafen Bodennebel International** am Abend auf sechs Ebenen: Gepäckkeller, Vorfeld mit Startbahn, Abflughalle mit Gates, begehbarer Jumbo, Dächer und Tower. Ein Propellerflugzeug mit Fallschirm und ein Gepäckzug lassen sich selbst fahren, das lange Gepäckband trägt Skater vom Check-in durch den Keller bis aufs Karussell. Der Betrieb ist stillgelegt und ringsum eingezäunt; nur auf der Piste wird noch gestartet und gelandet.
 6. **Filmstudio Nebelglanz** zur blauen Stunde auf sechs Ebenen: Requisitenfundus, Studiogelände mit Westernstadt und Stuntplatz, zwei Filmhallen, Beleuchtergalerien, Dächer und Wasserturm. In Halle 1 herrscht Mondschwerkraft, in Halle 2 sitzt der Riesenfrosch Quakor. Stuntauto, Kamerakran und Studio-Express lassen sich selbst fahren, sechs Zünder lösen Spezialeffekte aus.
 7. **Skigebiet Frostnase** bei Polarlicht auf sechs Ebenen: Eishöhle, Weihnachtsdorf, Funpark, Nasenalm, Gletscher und Gipfel, 63 m Höhenunterschied am Stück. Hier wird Snowboard gefahren: Torlauf, Superpipe, Big Air, Skiflugschanze, Waldabfahrt. Zweierbob, Sessellift, Schneemobil und Pistenraupe lassen sich selbst fahren, sechs Zünder lösen unter anderem eine Lawine aus.
 
@@ -32,7 +32,7 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `scripts/park.gd` | Freizeitpark: Achterbahn, Riesenrad, Karussell, Schiffschaukel, Autoscooter, Gespenster |
 | `scripts/mall.gd` | Einkaufszentrum: Einkaufswagen und Rennen, Rolltreppen, Schaufenster, Bowling, Wischroboter, Bodenspiegelungen |
 | `scripts/hafen.gd` | Hafen: Wasser, Schlepper und Rennen, Krankatze mit Containern, Möwen, Leuchtturm |
-| `scripts/flug.gd` | Flughafen: Flugzeug und Ringflug, Fallschirm, Gepäckzug, Kofferbahn, Rollsteige, Gepäckkarussell, Strahlschub, Abflugtafel |
+| `scripts/flug.gd` | Flughafen: Flugzeug und Ringflug, Fallschirm, Linienflug, Gepäckzug, Gepäckband, Rollsteige, Gepäckkarussell, Strahlschub, Abflugtafel |
 | `shaders/wiese.gdshader` | Wiese rund um den Flughafen mit Gebäudeschatten und Dunst |
 | `assets/flug/` | Alle Daten des Flughafens, eigenes Paket (`docs/flug.pck`) |
 | `scripts/studio.gd` | Filmstudio: Stuntauto und Rundkurs, Kamerakran, Studio-Express, Quakor, sechs Spezialeffekte, Mondschwerkraft |
@@ -106,7 +106,9 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Propellerflugzeug „Hummel“**: am östlichen Ende der Startbahn hineinrollen, es rollt von selbst an. Hoch = steigen, runter = sinken und landen, links/rechts = Kurve. Der Ringflug geht durch 17 Ringe, einmal quer durch den Hangar. Unter 45 Sekunden gibt es das Ziel, die Bestzeit wird gespeichert. Frontal gegen eine Wand heißt Bruchlandung.
 - **Fallschirm**: öffnet sich nach dem Absprung aus dem Flugzeug von selbst. Aus mehr als 8 m Höhe öffnet ihn die Leertaste auch sonst, etwa beim Sprung vom Tower. Lenken mit links/rechts, bremsen mit runter. Ziel ist die Punktlandung auf dem H des Terminaldachs.
 - **Gepäckzug**: der gelbe Schlepper steht am Rand des Vorfelds. Jeder eingesammelte Koffer hängt einen Karren an. Zehn Koffer in 60 Sekunden sind das Ziel, bei einem harten Aufprall geht der letzte verloren.
-- **Kofferbahn**: im Gepäckkeller in den offenen Koffer rollen. 445 m mit Kettenzug durch die Halle, Looping über den Gates und einer Runde ums Vorfeld.
+- **Gepäckband**: 179 m durch das Terminal, so wie ein Koffer reist: am Check-in aufs Band, an der Galerie entlang, die Rutsche hinunter in den Gepäckkeller, durchs Röntgengerät und über das Steigband hinauf zum Karussell in der Gepäckausgabe. Mitfahren im Stehen klappt genauso wie Skaten, Koffer lassen sich vom Band kicken.
+- **Linienflug BN 1**: Steht die „Hummel“ ungenutzt herum, rollt sie auf der Piste von selbst an, hebt ab, dreht eine Platzrunde und landet wieder. Danach kann man wie gewohnt einsteigen.
+- **Zaun**: Das Gelände endet überall an einem sichtbaren Zaun oder Schiebetor. An beiden Enden der Piste öffnen die Tore nur für Flugzeuge.
 - **Rollsteige, Gepäckbänder und das Gepäckkarussell** nehmen den Skater mit. Das laufende **Triebwerk** schiebt ihn übers Vorfeld, **Düsen** heben ihn auf Tragfläche, Tower und Hangardach.
 - Reisepässe, Goldflieger, Tomatensäfte, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
@@ -141,7 +143,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `tourp`: dasselbe für den Freizeitpark samt Fahrgeschäften
 - `tourm`: dasselbe für das Einkaufszentrum samt Rennen
 - `tourh`: dasselbe für den Hafen samt Schlepper-Rennen und Kranführer
-- `tourf`: dasselbe für den Flughafen samt Ringflug, Kofferjagd, Kofferbahn und Punktlandung
+- `tourf`: dasselbe für den Flughafen samt Ringflug, Kofferjagd, Gepäckband, Linienflug und Punktlandung
 - `tourst`: dasselbe für das Filmstudio samt Rundkurs, Kamerafahrt, Studio-Express und allen Spezialeffekten
 - `tourski`: dasselbe für das Skigebiet samt Torlauf, Bob, Sessellift, Bergrennen, Lawine und Raketenritt
 - `tunnel`, `bobsprung`, `bigair`: Eistunnel auf Lücken prüfen, Absprünge aus dem Bob und vom großen Kicker vermessen
@@ -152,6 +154,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
 - `klein`: fährt jeden umstoßbaren Gegenstand an (`-- hafen`)
+- `dicht`: prüft, ob Fensterscheiben von beiden Seiten halten
 - `blick`: schreibt Kamerastellungen mit; `tools/nachbearbeitung/blick.py` zählt daraus Blicke durch Wände und ins Leere
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
 

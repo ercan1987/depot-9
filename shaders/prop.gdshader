@@ -9,7 +9,7 @@ uniform float has_normal = 1.0;
 uniform float has_arm = 1.0;
 uniform vec3 emit = vec3(0.0);
 varying vec3 wpos; varying float vsun; varying vec3 wn;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); VERTEX = ring_v(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	vec4 a = texture(albedo_tex, UV); vec3 nv = NORMAL;
 	if (has_normal > 0.5) { vec3 t = texture(normal_tex, UV).xyz * 2.0 - 1.0; t.z = sqrt(max(0.05, 1.0 - dot(t.xy, t.xy))); nv = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z); }

@@ -6,7 +6,19 @@ global uniform sampler2D pano_yard : filter_linear_mipmap, repeat_enable;
 global uniform sampler2D pano_cellar : filter_linear_mipmap, repeat_enable;
 global uniform sampler2D pano_roof : filter_linear_mipmap, repeat_enable;
 const float light_range = 0.8;
-global uniform float world;   // 0 = Lokhalle, 1 = Freizeitpark, 2 = Einkaufszentrum, 3 = Hafen, 4 = Flughafen, 5 = Filmstudio, 6 = Skigebiet
+global uniform float world;   // 0 = Lokhalle, 1 = Freizeitpark, 2 = Einkaufszentrum, 3 = Hafen, 4 = Flughafen, 5 = Filmstudio, 6 = Skigebiet, 7 = Raumstation
+global uniform vec4 ringw;    // Wohnring: x = Stelle unten, y = Bodenhöhe, z = Radius, w = an
+// Biegt den flach gebauten Ring zum Rad: Strecke in x wird zum Winkel, Höhe zum Abstand von der Achse
+vec3 ring_v(vec3 v, mat4 m) {
+	if (ringw.w < 0.5) return v;
+	vec3 w = (m * vec4(v, 1.0)).xyz; if (w.y > -25.0) return v;
+	float a = (w.x - ringw.x) / ringw.z, r = ringw.z - (w.y - ringw.y); return (inverse(m) * vec4(ringw.x + sin(a) * r, ringw.y + ringw.z - cos(a) * r, w.z, 1.0)).xyz;
+}
+bool in_ringw(vec3 p) { return p.y < -25.0; }
+bool in_kuppel(vec3 p) { return p.y > 14.8 && p.y < 27.4 && length(p.xz - vec2(0.0, 37.4)) < 16.6; }
+bool in_maschine(vec3 p) { return p.y < -0.45 && p.y > -25.0 && p.x > -18.2 && p.x < 54.2 && p.z > -54.2 && p.z < -17.8; }
+// 0 = draußen, 1 = Reaktorhalle, 2 = Fracht, 3 = Hangar, 4 = Labor, 5 = Promenade
+int modul(vec3 p) { if (abs(p.x) < 20.3 && abs(p.z) < 20.3) return p.y < 25.4 ? 1 : 0; if (p.y > 14.9) return 0; if (p.x < 0.0 && p.x > -58.2 && abs(p.z) < 16.3) return 2; if (p.x > 0.0 && p.x < 52.3 && abs(p.z) < 16.3) return 3; if (abs(p.x) < 18.3) { if (p.z < 0.0 && p.z > -55.8) return 4; if (p.z > 0.0 && p.z < 55.8) return 5; } return 0; }
 // Filmstudio: Mondhalle, Monsterhalle, Saloon und Scheune
 bool in_mond(vec3 p) { return p.x > -56.1 && p.x < -13.9 && p.z > -50.1 && p.z < -17.9 && p.y > -3.2 && p.y < 15.75; }
 bool in_monster(vec3 p) { return p.x > -2.1 && p.x < 42.1 && p.z > -50.1 && p.z < -17.9 && p.y > -0.35 && p.y < 15.75; }
@@ -15,7 +27,7 @@ bool in_haus(vec3 p) { return p.x > -42.0 && p.x < -32.0 && p.z > -7.0 && p.z < 
 float tunnel_y(float z) { return z < -83.0 ? mix(33.0, 19.6, clamp((z + 111.0) / 28.0, 0.0, 1.0)) : (z < -57.0 ? mix(19.6, 11.8, (z + 83.0) / 26.0) : (z < -29.0 ? mix(11.8, 2.4, (z + 57.0) / 28.0) : mix(2.4, -7.2, clamp((z + 29.0) / 23.0, 0.0, 1.0)))); }
 bool in_eis(vec3 p) { return p.y < -1.2 && p.x > -60.6 && p.x < -5.9 && p.z > -10.2 && p.z < 52.4 || p.y < -0.4 && p.x > -6.1 && p.x < 6.1 && p.z > 42.9 && p.z < 48.1 || p.z > -111.0 && p.z < -5.5 && abs(p.x + 14.0) < 11.6 && p.y < tunnel_y(p.z) + 2.95; }
 float roof_y(float z) { return 13.08 - 5.0 * abs(z) / 19.0; }
-bool in_cellar(vec3 p) { if (world > 5.5) return in_eis(p); if (world > 4.5) return p.y < -0.35 && p.x > -10.2 && p.x < 46.2 && p.z > -46.2 && p.z < -5.8; if (world > 3.5) return p.y < -0.35 && p.x > -50.2 && p.x < 8.2 && p.z > -40.2 && p.z < -5.8; if (world > 2.5) return p.y < -2.9 && p.z < -16.9; if (world > 1.5) return p.y < -1.2 && p.x < 46.3; if (world > 0.5) return p.y < -1.56 && !(p.x > 18.0 && p.x < 42.0 && p.z > -13.0 && p.z < 3.0); return p.y < -1.3 && p.x < 38.5; }
+bool in_cellar(vec3 p) { if (world > 6.5) return in_maschine(p); if (world > 5.5) return in_eis(p); if (world > 4.5) return p.y < -0.35 && p.x > -10.2 && p.x < 46.2 && p.z > -46.2 && p.z < -5.8; if (world > 3.5) return p.y < -0.35 && p.x > -50.2 && p.x < 8.2 && p.z > -40.2 && p.z < -5.8; if (world > 2.5) return p.y < -2.9 && p.z < -16.9; if (world > 1.5) return p.y < -1.2 && p.x < 46.3; if (world > 0.5) return p.y < -1.56 && !(p.x > 18.0 && p.x < 42.0 && p.z > -13.0 && p.z < 3.0); return p.y < -1.3 && p.x < 38.5; }
 bool in_spook(vec3 p) { return p.x > -47.9 && p.x < -28.1 && p.z > -7.9 && p.z < 13.9 && p.y < 10.6; }   // Geisterbahn innen
 // 1 = unter freiem Himmel (Hof, Dach), 0 = in Halle oder Keller
 bool in_hold(vec3 p) { return p.x > -46.05 && p.x < -26.95 && p.z > 20.25 && p.z < 37.7 && p.y < 4.9 && p.y > -0.3; }   // Frachtraum im Schiff
@@ -23,9 +35,9 @@ bool in_hold(vec3 p) { return p.x > -46.05 && p.x < -26.95 && p.z > 20.25 && p.z
 bool in_term(vec3 p) { return p.x > -56.1 && p.x < 6.1 && p.z > -50.1 && p.z < -19.8 && p.y > -0.4 && p.y < 15.75; }
 bool in_cabin(vec3 p) { return p.x > -34.0 && p.x < 14.6 && p.y > 4.3 && length(p.yz - vec2(5.7, 16.0)) < 3.1; }
 bool in_hangar(vec3 p) { return p.x > 28.1 && p.x < 59.9 && p.z > -49.7 && p.z < -18.3 && p.y < 15.8 - (21.8 - sqrt(max(475.2 - (p.x - 44.0) * (p.x - 44.0), 0.0))); }
-float outside(vec3 p) { if (world > 5.5) return in_eis(p) ? 0.0 : 1.0; if (world > 4.5) return in_cellar(p) || in_mond(p) || in_monster(p) ? 0.0 : (in_haus(p) ? 0.45 : 1.0); if (world > 3.5) return in_cellar(p) || in_term(p) || in_cabin(p) ? 0.0 : (in_hangar(p) ? 0.5 : 1.0); if (world > 2.5) return in_cellar(p) || in_hold(p) ? 0.0 : 1.0; if (world > 1.5) return 0.0; if (in_cellar(p)) return 0.0; if (world > 0.5) return in_spook(p) ? 0.0 : 1.0; if (p.x < 32.7 && abs(p.z) < 20.5) return max(step(roof_y(p.z), p.y), smoothstep(31.8, 33.5, p.x)); return p.x < 32.0 ? 1.0 : smoothstep(31.8, 33.5, p.x); }
+float outside(vec3 p) { if (world > 6.5) return in_ringw(p) || in_maschine(p) || modul(p) > 0 ? 0.0 : (in_kuppel(p) ? 0.75 : 1.0); if (world > 5.5) return in_eis(p) ? 0.0 : 1.0; if (world > 4.5) return in_cellar(p) || in_mond(p) || in_monster(p) ? 0.0 : (in_haus(p) ? 0.45 : 1.0); if (world > 3.5) return in_cellar(p) || in_term(p) || in_cabin(p) ? 0.0 : (in_hangar(p) ? 0.5 : 1.0); if (world > 2.5) return in_cellar(p) || in_hold(p) ? 0.0 : 1.0; if (world > 1.5) return 0.0; if (in_cellar(p)) return 0.0; if (world > 0.5) return in_spook(p) ? 0.0 : 1.0; if (p.x < 32.7 && abs(p.z) < 20.5) return max(step(roof_y(p.z), p.y), smoothstep(31.8, 33.5, p.x)); return p.x < 32.0 ? 1.0 : smoothstep(31.8, 33.5, p.x); }
 // Streulicht aufhellen: dunkle Ecken stärker als helle (Halle), im Hof linear
-vec3 bounce(vec3 l, vec3 p) { float y = max(dot(l, vec3(0.3, 0.5, 0.2)), 1e-4); float k = mix(2.55 * pow(y, -0.30), world > 5.5 ? 2.3 : world > 4.5 ? 3.6 : world > 3.5 ? 2.9 : (world > 2.5 ? 4.9 : 3.0), outside(p)); if (world > 1.5 && world < 2.5) l = mix(l, vec3(y), 0.20); return l * k; }
+vec3 bounce(vec3 l, vec3 p) { float y = max(dot(l, vec3(0.3, 0.5, 0.2)), 1e-4); float k = mix(2.55 * pow(y, -0.30), world > 6.5 ? 3.0 : world > 5.5 ? 2.3 : world > 4.5 ? 3.6 : world > 3.5 ? 2.9 : (world > 2.5 ? 4.9 : 3.0), outside(p)); if (world > 1.5 && world < 2.5) l = mix(l, vec3(y), 0.20); return l * k; }
 vec2 dir_uv(vec3 d) { return vec2(atan(d.z, d.x) / 6.2831853 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.14159265); }
 vec3 box_fix(vec3 p, vec3 r, vec3 lo, vec3 hi, vec3 c) {
 	vec3 ir = 1.0 / (abs(r) + 1e-4) * sign(r + 1e-6);
@@ -34,6 +46,12 @@ vec3 box_fix(vec3 p, vec3 r, vec3 lo, vec3 hi, vec3 c) {
 }
 vec3 env_sample(vec3 p, vec3 r, float rough) {
 	float lod = sqrt(rough) * 6.0; vec3 e;
+	if (world > 6.5) {   // Raumstation: Ring, Maschinendeck, Module als Räume, sonst das All
+		if (in_ringw(p)) { vec3 d = normalize(box_fix(vec3(0.0, p.y, p.z), r, vec3(-16.0, -40.0, -9.0), vec3(16.0, -31.4, 9.0), vec3(0.0, -38.2, 0.0))); e = textureLod(pano_roof, dir_uv(d), lod).rgb; return e * e * 4.0; }
+		if (in_maschine(p)) { vec3 d = normalize(box_fix(p, r, vec3(-18.0, -8.0, -54.0), vec3(54.0, -0.5, -18.0), vec3(16.0, -6.0, -29.0))); e = textureLod(pano_cellar, dir_uv(d), lod).rgb; return e * e * 2.0; }
+		int k = modul(p); if (k > 0) { vec3 lo = k == 1 ? vec3(-20.0, 0.0, -20.0) : (k == 2 ? vec3(-58.0, 0.0, -16.0) : (k == 3 ? vec3(20.6, 0.0, -16.0) : (k == 4 ? vec3(-18.0, 0.0, -54.0) : vec3(-18.0, 0.0, 20.6)))); vec3 hi = k == 1 ? vec3(20.0, 25.2, 20.0) : (k == 2 ? vec3(-20.6, 14.0, 16.0) : (k == 3 ? vec3(52.0, 14.0, 16.0) : (k == 4 ? vec3(18.0, 14.0, -20.6) : vec3(18.0, 14.0, 54.0)))); vec3 q = k == 1 ? vec3(-15.0, 3.0, 13.0) : (lo + hi) * 0.5 - vec3(0.0, 4.0, 0.0); vec3 d = normalize(box_fix(p, r, lo, hi, q)); e = textureLod(pano_hall, dir_uv(d), lod).rgb; return e * e * 4.0; }
+		e = textureLod(pano_yard, dir_uv(r), lod).rgb; return e * e * 4.0;
+	}
 	if (world > 5.5) {   // Skigebiet: Höhle, sonst je Höhe Tal, Alm oder Gipfel
 		if (in_eis(p)) { vec3 d = p.z < -8.0 ? r : normalize(box_fix(p, r, vec3(-60.0, -10.0, -6.0), vec3(-6.0, -1.7, 52.0), vec3(-30.0, -6.4, 26.0))); e = textureLod(pano_cellar, dir_uv(d), lod).rgb; return e * e * 2.0; }
 		if (p.y < 25.0) e = mix(textureLod(pano_yard, dir_uv(r), lod).rgb, textureLod(pano_hall, dir_uv(r), lod).rgb, smoothstep(5.0, 20.0, p.y)); else e = mix(textureLod(pano_hall, dir_uv(r), lod).rgb, textureLod(pano_roof, dir_uv(r), lod).rgb, smoothstep(28.0, 46.0, p.y));

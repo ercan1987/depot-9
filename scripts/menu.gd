@@ -21,7 +21,7 @@ const M := 60.0
 const CREAM := Ui.CREAM
 const ORANGE := Ui.ORANGE
 const INK := Ui.INK
-const INFO := {halle = "Alte Lokhalle mit fünf Ebenen vom Keller bis zum Dach, Kranbahnen, Halfpipe und Hof mit Pool", park = "Achterbahn zum Mitfahren und Grinden, Geisterbahn, Rutschen, Riesenrad und Tunnel", mall = "Mall bei Nacht: Einkaufswagen-Rennen, Rolltreppen, Bowling, Kino und Schaufenster", hafen = "Trockendock als Halfpipe, Frachter, Containerstapel, Krankatze und Hafenschlepper", flug = "Selbst fliegen mit Fallschirm, Gepäckzug, Kofferbahn mit Looping, Jumbo, Tower und Hangar", studio = "Stuntauto, Kamerakran, Studio-Express und sechs Spezialeffekte zwischen Mond, Monster und Westernstadt", ski = "Snowboard statt Skateboard: Torlauf, Superpipe, Skiflug, Bobbahn, Lawine und ein schlafender Yeti"}
+const INFO := {halle = "Alte Lokhalle mit fünf Ebenen vom Keller bis zum Dach, Kranbahnen, Halfpipe und Hof mit Pool", park = "Achterbahn zum Mitfahren und Grinden, Geisterbahn, Rutschen, Riesenrad und Tunnel", mall = "Mall bei Nacht: Einkaufswagen-Rennen, Rolltreppen, Bowling, Kino und Schaufenster", hafen = "Trockendock als Halfpipe, Frachter, Containerstapel, Krankatze und Hafenschlepper", flug = "Selbst fliegen mit Fallschirm, Gepäckzug, Gepäckband vom Check-in bis zum Karussell, Jumbo, Tower und Hangar", studio = "Stuntauto, Kamerakran, Studio-Express und sechs Spezialeffekte zwischen Mond, Monster und Westernstadt", ski = "Snowboard statt Skateboard: Torlauf, Superpipe, Skiflug, Bobbahn, Lawine und ein schlafender Yeti", raum = "Wohnring zum Rundherumfahren, Schwerkraft-Schalter, Shuttle, Greifarm, Rohrpost und Sprünge mit 40 % Schwerkraft"}
 const HINTS := ["Eine Schiene bringt immer weniger Punkte, je öfter du sie hintereinander nimmst.", "Nach der Landung hält ein Manual die Combo am Leben.", "In der Halfpipe: hoch halten am Coping bringt dich aufs Deck.", "Mit K springst du von selbst auf die nächste Kante.", "Volle Special-Leiste? Links, rechts und J.", "Mülleimer, Reifen und Kartons darfst du umfahren.", "Tab zeigt im Spiel die nächsten Ziele."]
 var thumbs := {}
 
@@ -64,8 +64,8 @@ func _build() -> void:
 		if page == "title": y0 = maxf(minf(y0, H * .5), 262)
 		for i in L.size(): it.append({id = L[i][0], text = L[i][1], r = Rect2(M, y0 + i * st, 370, st - 7), kind = "btn"})
 	elif page == "welten":
-		var ks: Array = game.WORLDS.keys(); var n := ks.size(); var gp := 16.0; var cw := minf((W - 2 * M - gp * (n - 1)) / n, 300); var x0 := (W - cw * n - gp * (n - 1)) / 2; var ch := minf(cw * 1.72, H - 340)
-		for i in n: it.append({id = ks[i], r = Rect2(x0 + i * (cw + gp), 150, cw, ch), kind = "card"})
+		var ks: Array = game.WORLDS.keys(); var gp := 16.0; var n := ceili(ks.size() / 2.0); var cw := minf((W - 2 * M - gp * (n - 1)) / n, 380); var x0 := (W - cw * n - gp * (n - 1)) / 2; var ch := minf(cw * .74, (H - 316 - gp) / 2)   # zwei Reihen
+		for i in ks.size(): it.append({id = ks[i], r = Rect2(x0 + (i % n) * (cw + gp), 128 + (i / n) * (ch + gp), cw, ch), kind = "card"})
 	elif page == "optionen":
 		var st := minf(58.0, (H - 230) / OPTS.size())
 		for i in OPTS.size(): it.append({id = OPTS[i][0], text = OPTS[i][1], r = Rect2(M, 138 + i * st, minf(W - 2 * M, 860), st - 7), kind = "slider" if i < 2 else ("pick" if VALS.has(OPTS[i][0]) else "row")})
@@ -183,8 +183,10 @@ func key_input(e: InputEvent) -> void:
 	if page == "welten":
 		if dx and sel < it.size() - 1: sel = posmod(sel + dx, it.size() - 1); Sfx.play("ui", -6)
 		elif dx: sel = 0
-		if dy > 0 and sel < it.size() - 1: _last = sel; sel = it.size() - 1; Sfx.play("ui", -6)
+		var n := ceili((it.size() - 1) / 2.0)
+		if dy > 0 and sel < it.size() - 1: _last = sel; sel = sel + n if sel < n and sel + n < it.size() - 1 else it.size() - 1; Sfx.play("ui", -6)
 		elif dy < 0 and sel == it.size() - 1: sel = _last; Sfx.play("ui", -6)
+		elif dy < 0 and sel >= n: sel -= n; Sfx.play("ui", -6)
 		return
 	if dx and page == "optionen": _change(sel, dx); return
 	if dy: sel = posmod(sel + dy, it.size()); Sfx.play("ui", -6)
@@ -327,7 +329,7 @@ func _card(o: Dictionary, r: Rect2, g: float, k: float) -> void:
 	if o.id == game.world: Ui.box(self, Rect2(x - 2, r.position.y + 14, 72, 27), ORANGE, .12, 5); Ui.txt(self, Ui.fb, Vector2(x + 34, r.position.y + 33), "Aktiv", 16, INK, 1)
 
 func _p_welten(W: float, H: float) -> void:
-	_head("LEVEL WÄHLEN", W); var ks: Array = game.WORLDS.keys(); var i := sel if sel < ks.size() else _last; var y: float = it[0].r.end.y + 52; Ui.txt(self, Ui.fa, Vector2(W / 2, y), game.WORLDS[ks[i]], 34, ORANGE, 1); Ui.txt(self, Ui.fs, Vector2(W / 2, y + 34), INFO[ks[i]], 21, CREAM, 1)
+	_head("LEVEL WÄHLEN", W); var ks: Array = game.WORLDS.keys(); var i := sel if sel < ks.size() else _last; var y: float = it[ks.size() - 1].r.end.y + 48; Ui.txt(self, Ui.fa, Vector2(W / 2, y), game.WORLDS[ks[i]], 34, ORANGE, 1); Ui.txt(self, Ui.fs, Vector2(W / 2, y + 34), INFO[ks[i]], 21, CREAM, 1)
 
 func _p_over(W: float, H: float) -> void:
 	_head(game.level.over_word(), W); var k := _in(1); Ui.txt(self, Ui.fs, Vector2(M + 2, 150), "Punkte", 20, Color(CREAM, .65)); Ui.txt(self, Ui.fa, Vector2(M, 240), Ui.num(int(round(over_n))), 92, ORANGE); var nw := Ui.w(Ui.fa, Ui.num(int(round(over_n))), 92)
