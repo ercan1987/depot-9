@@ -21,7 +21,7 @@ const M := 60.0
 const CREAM := Ui.CREAM
 const ORANGE := Ui.ORANGE
 const INK := Ui.INK
-const INFO := {halle = "Alte Lokhalle mit fünf Ebenen vom Keller bis zum Dach, Kranbahnen, Halfpipe und Hof mit Pool", park = "Achterbahn zum Mitfahren und Grinden, Geisterbahn, Rutschen, Riesenrad und Tunnel", mall = "Mall bei Nacht: Einkaufswagen-Rennen, Rolltreppen, Bowling, Kino und Schaufenster", hafen = "Trockendock als Halfpipe, Frachter, Containerstapel, Krankatze und Hafenschlepper", flug = "Selbst fliegen mit Fallschirm, Gepäckzug, Gepäckband vom Check-in bis zum Karussell, Jumbo, Tower und Hangar", studio = "Stuntauto, Kamerakran, Studio-Express und sechs Spezialeffekte zwischen Mond, Monster und Westernstadt", ski = "Snowboard statt Skateboard: Torlauf, Superpipe, Skiflug, Bobbahn, Lawine und ein schlafender Yeti", raum = "Wohnring zum Rundherumfahren, Schwerkraft-Schalter, Shuttle, Greifarm, Rohrpost und Sprünge mit 40 % Schwerkraft", schloss = "Spukschloss bei Vollmond: Burggraben als Halfpipe, Gruft, Dächer, Uhrturm und ein Spiegelsaal, der kopfsteht. Mit Geisterkutsche", kinder = "Riesiges Kinderzimmer: Bett, Schreibtisch, Regal, Puppenhaus, Mausgang und eine gemalte Welt. Du bist so groß wie eine Spielfigur"}
+const INFO := {stadt = "Offene Großstadt mit Geschichte: skaten, laufen, Auto, U-Bahn, Bus, Boot und Hubschrauber", halle = "Alte Lokhalle mit fünf Ebenen vom Keller bis zum Dach, Kranbahnen, Halfpipe und Hof mit Pool", park = "Achterbahn zum Mitfahren und Grinden, Geisterbahn, Rutschen, Riesenrad und Tunnel", mall = "Mall bei Nacht: Einkaufswagen-Rennen, Rolltreppen, Bowling, Kino und Schaufenster", hafen = "Trockendock als Halfpipe, Frachter, Containerstapel, Krankatze und Hafenschlepper", flug = "Selbst fliegen mit Fallschirm, Gepäckzug, Gepäckband vom Check-in bis zum Karussell, Jumbo, Tower und Hangar", studio = "Stuntauto, Kamerakran, Studio-Express und sechs Spezialeffekte zwischen Mond, Monster und Westernstadt", ski = "Snowboard statt Skateboard: Torlauf, Superpipe, Skiflug, Bobbahn, Lawine und ein schlafender Yeti", raum = "Wohnring zum Rundherumfahren, Schwerkraft-Schalter, Shuttle, Greifarm, Rohrpost und Sprünge mit 40 % Schwerkraft", schloss = "Spukschloss bei Vollmond: Burggraben als Halfpipe, Gruft, Dächer, Uhrturm und ein Spiegelsaal, der kopfsteht. Mit Geisterkutsche", kinder = "Riesiges Kinderzimmer: Bett, Schreibtisch, Regal, Puppenhaus, Mausgang und eine gemalte Welt. Du bist so groß wie eine Spielfigur"}
 const HINTS := ["Eine Schiene bringt immer weniger Punkte, je öfter du sie hintereinander nimmst.", "Nach der Landung hält ein Manual die Combo am Leben.", "In der Halfpipe: hoch halten am Coping bringt dich aufs Deck.", "Mit K springst du von selbst auf die nächste Kante.", "Volle Special-Leiste? Links, rechts und J.", "Mülleimer, Reifen und Kartons darfst du umfahren.", "Tab zeigt im Spiel die nächsten Ziele."]
 var thumbs := {}
 
@@ -50,28 +50,34 @@ func thumb(w: String) -> Texture2D:
 func small() -> bool: return hud.touch.on
 
 # ================================================================ Bedienfelder je Seite
-const LISTS := {title = [["run", "3-Minuten-Run"], ["free", "Freies Skaten"], ["welten", "Level wählen"], ["ziele", "Ziele"], ["album", "Album"], ["optionen", "Optionen"]],
+const LISTS := {title = [["run", "3-Minuten-Run"], ["free", "Freies Skaten"], ["adv", "Adventure"], ["welten", "Level wählen"], ["ziele", "Ziele"], ["album", "Album"], ["optionen", "Optionen"]],
 	pause = [["resume", "Weiter"], ["again", "Neu starten"], ["ziele", "Ziele"], ["album", "Album"], ["optionen", "Optionen"], ["home", "Hauptmenü"]],
 	over = [["again", "Nochmal"], ["welten", "Anderes Level"], ["home", "Hauptmenü"]]}
+const STADT := {title = [["adv", "Losziehen"], ["welten", "Level wählen"], ["optionen", "Optionen"], ["advneu", "Von vorn beginnen"]], pause = [["resume", "Weiter"], ["zurueck", "Festgefahren? Zurücksetzen"], ["steuerung", "Steuerung"], ["optionen", "Optionen"], ["home", "Speichern und Hauptmenü"]]}
+func _zeilen(p: String) -> Array: return STADT[p] if game.level.abenteuer() and STADT.has(p) else LISTS[p]
+var sicher_t := 0.0            ## „Von vorn beginnen“ verlangt eine Bestätigung
 const OPTS := [["music", "Musik"], ["sfx", "Effekte"], ["cam", "Kameraabstand"], ["pipe", "Halfpipe-Kamera"], ["shake", "Kamera wackelt"], ["gfx", "Grafik"], ["tips", "Tipps im Spiel"], ["full", "Vollbild"], ["steuerung", "Steuerung ansehen"]]
 const VALS := {cam = ["Nah", "Normal", "Weit"], pipe = ["Verfolger", "Von der Seite"], shake = ["Aus", "An"], gfx = ["Automatisch", "Schön", "Schnell"], tips = ["Aus", "An"], full = ["Aus", "An"]}
 const TABS := {album = ["Sammelstücke", "Geheimorte", "Gaps"], steuerung = ["Grundlagen", "Tricks & Combos", "Fahrzeuge & Bahnen", "Tasten im Menü"]}
+func tabs() -> Array: return ["Grundlagen", "Tricks & Combos", "In der Stadt", "Tasten im Menü"] if page == "steuerung" and game.level and game.level.abenteuer() else TABS[page]
+const HELP_STADT := [[["B"], ["L3"], ["BRETT"], "Vom Brett, aufs Brett", "Zu Fuß kommst du in Züge, auf Leitern und in Läden"], [["F"], ["Y"], ["F"], "Reden, einsteigen, kaufen", "Der Hinweis unten im Bild sagt, was gerade geht"], [["↑"], ["Stick"], ["Stick"], "Feuerleiter", "Zu Fuß darauf zulaufen, dann hoch oder runter halten"], [["Shift"], ["RT"], ["MANUAL"], "Rennen", "Zu Fuß halten, auch beim Klettern und Schwimmen"], [["↑", "/", "↓"], ["Stick"], ["Stick"], "Auto und Boot", "Gas und Bremse. Leertaste Handbremse, L Hupe, F aussteigen"], [["Leertaste", "/", "Shift"], ["A", "RT"], ["OLLIE"], "Hubschrauber", "Steigen und sinken. Pfeile neigen und drehen"], [["Tab"], ["Back"], [], "Stadtkarte", "Ziel wählen, Auftrag ansehen oder abbrechen"], [["R"], [], [], "Festgefahren", "Setzt dich an die letzte sichere Stelle zurück"]]
+const HINTS_STADT := ["Auf jede Feuerleiter kannst du klettern. Oben liegen Goldrollen.", "Die U-Bahn fährt im Ring: sechs Stationen, kein Ticket.", "Ein Hotdog gibt dir für ein paar Sekunden mehr Schwung.", "Bessere Bretter von Frau Okoro rollen schneller und springen höher.", "Zu Hause schläfst du bis zur Nacht durch, dann leuchtet die Lichtermeile.", "Leihwagen stehen überall am Straßenrand. Einfach F drücken.", "Große Combos vor Publikum bringen Trinkgeld."]
 
 func _build() -> void:
 	it.clear(); var W := size.x; var H := size.y
 	if LISTS.has(page):
-		var L: Array = LISTS[page]; var st := 60.0; var y0 := H - 74 - L.size() * st
-		if page == "title": y0 = maxf(minf(y0, H * .5), 262)
+		var L: Array = _zeilen(page); var st := 60.0 if L.size() < 7 else 53.0; var y0 := H - 74 - L.size() * st
+		if page == "title": y0 = maxf(minf(y0, H * .5), 268)
 		for i in L.size(): it.append({id = L[i][0], text = L[i][1], r = Rect2(M, y0 + i * st, 370, st - 7), kind = "btn"})
 	elif page == "welten":
-		var ks: Array = game.WORLDS.keys(); var gp := 16.0; var n := ceili(ks.size() / 2.0); var cw := minf((W - 2 * M - gp * (n - 1)) / n, 380); var x0 := (W - cw * n - gp * (n - 1)) / 2; var ch := minf(cw * (.74 if n < 5 else .92), (H - 316 - gp) / 2)   # zwei Reihen
+		var ks: Array = game.levels(); var gp := 16.0; var n := ceili(ks.size() / 2.0); var cw := minf((W - 2 * M - gp * (n - 1)) / n, 380); var x0 := (W - cw * n - gp * (n - 1)) / 2; var ch := minf(cw * (.74 if n < 5 else .92), (H - 316 - gp) / 2)   # zwei Reihen
 		for i in ks.size(): it.append({id = ks[i], r = Rect2(x0 + (i % n) * (cw + gp), 128 + (i / n) * (ch + gp), cw, ch), kind = "card"})
 	elif page == "optionen":
 		var st := minf(58.0, (H - 230) / OPTS.size())
 		for i in OPTS.size(): it.append({id = OPTS[i][0], text = OPTS[i][1], r = Rect2(M, 138 + i * st, minf(W - 2 * M, 860), st - 7), kind = "slider" if i < 2 else ("pick" if VALS.has(OPTS[i][0]) else "row")})
 	if TABS.has(page):
 		var x := M
-		for i in TABS[page].size(): var wd := Ui.w(Ui.fb, TABS[page][i], 21) + 40; it.append({id = "tab%d" % i, text = TABS[page][i], r = Rect2(x, 126, wd, 42), kind = "tab"}); x += wd + 8
+		for i in tabs().size(): var wd := Ui.w(Ui.fb, tabs()[i], 21) + 40; it.append({id = "tab%d" % i, text = tabs()[i], r = Rect2(x, 126, wd, 42), kind = "tab"}); x += wd + 8
 	if page in ["welten", "optionen", "ziele", "album", "steuerung"]: it.append({id = "back", text = "Zurück", r = Rect2(M, H - 72, 190, 48), kind = "btn"})
 	sel = clampi(sel, 0, maxi(it.size() - 1, 0))
 
@@ -121,6 +127,11 @@ func _act(i: int) -> void:
 		"run": game.start(false)
 		"free": game.start(true)
 		"again": game.start(game.prev_mode == "free")
+		"adv": game.abenteuer()
+		"advneu":
+			if Time.get_ticks_msec() * .001 - sicher_t > 4.0: sicher_t = Time.get_ticks_msec() * .001; o.text = "Wirklich? Noch einmal drücken"
+			else: game.extra.erase("stadt"); game._save(); game.abenteuer()
+		"zurueck": game.pause(false); game.level.zurueck()
 		"resume": game.pause(false)
 		"home": game.to_title()
 		"back": _go_back()
@@ -165,8 +176,8 @@ func key_input(e: InputEvent) -> void:
 			JOY_BUTTON_DPAD_UP: dy = -1
 			JOY_BUTTON_DPAD_LEFT: dx = -1
 			JOY_BUTTON_DPAD_RIGHT: dx = 1
-			JOY_BUTTON_LEFT_SHOULDER: if TABS.has(page): tab = posmod(tab - 1, TABS[page].size()); t = .12
-			JOY_BUTTON_RIGHT_SHOULDER: if TABS.has(page): tab = posmod(tab + 1, TABS[page].size()); t = .12
+			JOY_BUTTON_LEFT_SHOULDER: if TABS.has(page): tab = posmod(tab - 1, tabs().size()); t = .12
+			JOY_BUTTON_RIGHT_SHOULDER: if TABS.has(page): tab = posmod(tab + 1, tabs().size()); t = .12
 			JOY_BUTTON_A: ok = true
 			JOY_BUTTON_B, JOY_BUTTON_START: esc = true
 	if (dx or dy or ok or esc) and is_inside_tree(): get_viewport().set_input_as_handled()
@@ -178,7 +189,7 @@ func key_input(e: InputEvent) -> void:
 		return
 	if ok: _act(sel); return
 	if TABS.has(page) and (dx or dy):
-		if dx: tab = posmod(tab + dx, TABS[page].size()); t = .12; Sfx.play("ui", -6)
+		if dx: tab = posmod(tab + dx, tabs().size()); t = .12; Sfx.play("ui", -6)
 		sel = it.size() - 1; return
 	if page == "welten":
 		if dx and sel < it.size() - 1: sel = posmod(sel + dx, it.size() - 1); Sfx.play("ui", -6)
@@ -251,14 +262,20 @@ func _foot(W: float, H: float) -> void:
 func _stat(p: Vector2, l: String, v: String, sz := 34, col := CREAM) -> void: Ui.txt(self, Ui.fs, p, l, 17, Color(CREAM, .62)); Ui.txt(self, Ui.fa, p + Vector2(0, sz * 1.12), v, sz, col)
 
 func _p_title(W: float, H: float) -> void:
-	var k := _in(0); var ty := maxf(minf(H - 74 - 6 * 60, H * .5), 262) - 92; Ui.txt(self, Ui.fa, Vector2(M - 4 - (1.0 - k) * 50, ty), "DEPOT 9", 138, Color(CREAM, k)); Ui.box(self, Rect2(M + 2, ty + 18, 366 * k, 9), ORANGE, .5, 3); Ui.txt(self, Ui.fb, Vector2(M + 2, ty + 62), game.level.title().to_upper() + "  ·  " + game.level.subtitle(), 21, Color(CREAM, .92 * k), 0, 6)
+	var k := _in(0); var ty: float = (it[0].r.position.y if it else 262.0) - 98; Ui.txt(self, Ui.fa, Vector2(M - 4 - (1.0 - k) * 50, ty), "DEPOT 9", 138, Color(CREAM, k)); Ui.box(self, Rect2(M + 2, ty + 18, 366 * k, 9), ORANGE, .5, 3); Ui.txt(self, Ui.fb, Vector2(M + 2, ty + 62), game.level.title().to_upper() + "  ·  " + game.level.subtitle(), 21, Color(CREAM, .92 * k), 0, 6)
+	if game.level.abenteuer(): _stadt_stand(W - M - 440.0 + (1.0 - k) * 60, H - 306.0, k); return
 	var pw := 440.0; var x := W - M - pw + (1.0 - k) * 60; var y := H - 306.0; Ui.panel(self, Rect2(x, y, pw, 210), .80 * k); var a: int = game.goals.size(); var g: int = game.got.size(); var al := album_pct()
 	_stat(Vector2(x + 24, y + 34), "Bestleistung", Ui.num(game.best_score), 36, ORANGE); _stat(Vector2(x + 240, y + 34), "Beste Combo", Ui.num(game.best_combo), 36)
 	for q: Array in [[0, "Ziele", "%d/%d" % [g, a], float(g) / a], [1, "Album", "%d %%" % al, al / 100.0]]: var yy: float = y + 122 + q[0] * 46; Ui.txt(self, Ui.fb, Vector2(x + 24, yy), q[1], 19, CREAM); Ui.txt(self, Ui.fb, Vector2(x + pw - 24, yy), q[2], 19, Color(CREAM, .8), 2); Ui.bar(self, Rect2(x + 24, yy + 11, pw - 48, 9), q[3], ORANGE if q[0] == 0 else Ui.GREEN)
 
+## Adventure: Fortschritt der Geschichte
+func _stadt_stand(x: float, y: float, k: float) -> void:
+	var st: Dictionary = game.extra.get("stadt", {}); var n: int = st.get("fertig", {}).size(); var ges: int = Geschichte.AUF.size(); Ui.panel(self, Rect2(x, y, 440, 210), .80 * k); _stat(Vector2(x + 24, y + 34), "Geld", "%s $" % Ui.num(int(st.get("geld", 20))), 36, ORANGE); _stat(Vector2(x + 240, y + 34), "Aufträge", "%d/%d" % [n, ges], 36); var f: int = st.get("funde", {}).size(); var gf: int = game.level.gesch.rollen.size() + game.level.gesch.tags.size()
+	for q: Array in [[0, "Geschichte", "%d %%" % int(100.0 * n / ges), float(n) / ges], [1, "Funde", "%d/%d" % [f, gf], float(f) / gf]]: var yy: float = y + 122 + q[0] * 46; Ui.txt(self, Ui.fb, Vector2(x + 24, yy), q[1], 19, CREAM); Ui.txt(self, Ui.fb, Vector2(x + 416, yy), q[2], 19, Color(CREAM, .8), 2); Ui.bar(self, Rect2(x + 24, yy + 11, 392, 9), q[3], ORANGE if q[0] == 0 else Ui.GREEN)
 func _run_stats() -> Array: var s: Dictionary = game.sk.stats; return [["Beste Combo", Ui.num(maxi(game.combo_top, 0))], ["Tricks", str(s.tricks)], ["Gegrindet", "%d m" % int(s.grind_len)], ["Längster Sprung", ("%.1f s" % s.max_air).replace(".", ",")], ["Stürze", str(s.bails)]]
 
 func _p_pause(W: float, H: float) -> void:
+	if game.level.abenteuer(): _head("PAUSE", W); _stadt_stand(W - M - 440.0, 150.0, _in(2)); return
 	_head("PAUSE", W); var x := W * .44; var pw := W - M - x; var k := _in(2); Ui.panel(self, Rect2(x, 140, pw, 128), .7 * k); _stat(Vector2(x + 24, 178), "Punkte", Ui.num(game.combo.score), 46, ORANGE); var tm := int(ceil(game.time)); _stat(Vector2(x + pw * .46, 178), "Zeit", "%d:%02d" % [tm / 60, tm % 60] if game.prev_mode != "free" else "frei", 46); _stat(Vector2(x + pw * .72, 178), "Beste Combo", Ui.num(game.combo_top), 46)
 	var L: Array = hud.next_goals(clampi(int((H - 420) / 50), 3, 7)); Ui.panel(self, Rect2(x, 284, pw, 58 + L.size() * 50), .7 * k); Ui.txt(self, Ui.fb, Vector2(x + 24, 320), "NÄCHSTE ZIELE", 19, ORANGE); Ui.txt(self, Ui.fb, Vector2(x + pw - 24, 320), "%d von %d geschafft" % [game.got.size(), game.goals.size()], 18, Color(CREAM, .65), 2)
 	for i in L.size(): _goal_row(L[i], Rect2(x + 24, 334 + i * 50, pw - 48, 46), k, false)
@@ -308,7 +325,7 @@ const HELP := [
 	[[["↑", "/", "↓"], ["Stick"], ["Stick"], "Auto, Wagen, Kutsche", "Hineinrollen, dann Gas und Bremse. L hupt, Leertaste springt ab"], [["↑", "/", "↓"], ["Stick"], ["Stick"], "Flugzeug, Shuttle, Teppich", "Hineinrollen. Hoch steigt, runter sinkt, Leertaste springt ab"], [["Leertaste"], ["A"], ["OLLIE"], "Fallschirm", "Ab 8 m Höhe in der Luft drücken, dann lenken und bremsen"], [["L"], ["B"], ["GRAB"], "Achterbahn", "In den vorderen Wagen rollen. L hebt die Hände, Leertaste springt ab"], [["↑", "↓", "←", "→"], ["Stick"], ["Stick"], "Krane", "In Korb oder Greifer rollen, dann schwenken, heben und senken"], [["↑"], ["Stick"], ["Stick"], "Aufzug, Lüfter, Trampolin", "Einfach drauffahren. Im Aufzug fährt hoch sofort los"], [["Leertaste"], ["A"], ["OLLIE"], "Jetpack", "Am Gestell abholen, dann in der Luft halten für Schub"], [["←", "/", "→"], ["Stick"], ["Stick"], "Rohrpost", "An der Röhrenwand herumlaufen, Leertaste wechselt die Seite"], [["↑", "↓", "←", "→"], ["Stick"], ["Stick"], "Kronleuchter", "Hineinspringen, im Takt Schwung holen, Leertaste springt ab"], [["Leertaste"], ["A"], ["OLLIE"], "Burgkanone", "Hineinrollen, mit den Pfeilen zielen, Leertaste feuert"]],
 	[[["Esc"], ["Start"], [], "Pause", "Unterbricht den Run"], [["R"], [], [], "Neustart", "Startet den Run sofort neu"], [["M"], [], [], "Musik an / aus", "Lautstärke in den Optionen"], [["N"], [], [], "Nächster Titel", "Springt zum nächsten Lied"], [["C"], [], [], "Halfpipe-Kamera", "Wechselt zwischen Seite und Verfolger"]]]
 func _p_steuerung(W: float, H: float) -> void:
-	var L: Array = HELP[tab]; var k := Ui.ease_out((t - .08) * 5.0); var rows := ceili(L.size() / 2.0); var gp := 12.0; var cw := (W - 2 * M - gp) / 2; var h := minf(94.0, (H - 292) / rows - gp)
+	var L: Array = HELP_STADT if tab == 2 and game.level.abenteuer() else HELP[tab]; var k := Ui.ease_out((t - .08) * 5.0); var rows := ceili(L.size() / 2.0); var gp := 12.0; var cw := (W - 2 * M - gp) / 2; var h := minf(94.0, (H - 292) / rows - gp)
 	for i in L.size():
 		var q: Array = L[i]; var r := Rect2(M + (i % 2) * (cw + gp), 188 + (i / 2) * (h + gp), cw, h); Ui.box(self, r, Color(CREAM, .065 * k), 0, 9); var ks: Array = q[2] if small() and q[2] else (q[1] if hud.pad and q[1] else q[0]); Ui.keys(self, Vector2(r.position.x + 18, r.get_center().y - 19), ks, 36, hud.pad, k)
 		var x := r.position.x + 196; var wd := r.end.x - x - 14; var two := Ui.w(Ui.fs, q[4], 18) > wd; Ui.txt(self, Ui.fb, Vector2(x, r.get_center().y - (14 if two else 5)), q[3], 22, Color(ORANGE, k)); draw_multiline_string(Ui.fs, Vector2(x, r.get_center().y + (9 if two else 21)), q[4], HORIZONTAL_ALIGNMENT_LEFT, wd, 18, 2, Color(CREAM, .85 * k))
@@ -329,7 +346,7 @@ func _card(o: Dictionary, r: Rect2, g: float, k: float) -> void:
 	if o.id == game.world: Ui.box(self, Rect2(x - 2, r.position.y + 14, 72, 27), ORANGE, .12, 5); Ui.txt(self, Ui.fb, Vector2(x + 34, r.position.y + 33), "Aktiv", 16, INK, 1)
 
 func _p_welten(W: float, H: float) -> void:
-	_head("LEVEL WÄHLEN", W); var ks: Array = game.WORLDS.keys(); var i := sel if sel < ks.size() else _last; var y: float = it[ks.size() - 1].r.end.y + 48; Ui.txt(self, Ui.fa, Vector2(W / 2, y), game.WORLDS[ks[i]], 34, ORANGE, 1); Ui.txt(self, Ui.fs, Vector2(W / 2, y + 34), INFO[ks[i]], 21, CREAM, 1)
+	_head("LEVEL WÄHLEN", W); var ks: Array = game.levels(); var i := sel if sel < ks.size() else _last; var y: float = it[ks.size() - 1].r.end.y + 48; Ui.txt(self, Ui.fa, Vector2(W / 2, y), game.WORLDS[ks[i]], 34, ORANGE, 1); Ui.txt(self, Ui.fs, Vector2(W / 2, y + 34), INFO[ks[i]], 21, CREAM, 1)
 
 func _p_over(W: float, H: float) -> void:
 	_head(game.level.over_word(), W); var k := _in(1); Ui.txt(self, Ui.fs, Vector2(M + 2, 150), "Punkte", 20, Color(CREAM, .65)); Ui.txt(self, Ui.fa, Vector2(M, 240), Ui.num(int(round(over_n))), 92, ORANGE); var nw := Ui.w(Ui.fa, Ui.num(int(round(over_n))), 92)
@@ -345,4 +362,4 @@ func _p_over(W: float, H: float) -> void:
 
 func _p_laden(W: float, H: float) -> void:
 	var id: String = game.loading_id if game.loading_id != "" else game.world; _cover(thumb(id), Rect2(0, 0, W, H), Color(.62, .62, .62)); draw_polygon(PackedVector2Array([Vector2(0, H * .35), Vector2(W, H * .35), Vector2(W, H), Vector2(0, H)]), PackedColorArray([Color(INK, 0), Color(INK, 0), Color(INK, .95), Color(INK, .95)]))
-	Ui.txt(self, Ui.fa, Vector2(M, H - 170), String(game.WORLDS[id]).to_upper(), 72, CREAM); Ui.txt(self, Ui.fs, Vector2(M + 2, H - 128), INFO[id], 22, Color(CREAM, .85)); Ui.bar(self, Rect2(M, H - 98, W - 2 * M, 12), ld_k, ORANGE); Ui.txt(self, Ui.fb, Vector2(M, H - 52), ld_s, 20, ORANGE); Ui.txt(self, Ui.fs, Vector2(W - M, H - 52), "Tipp: " + HINTS[ld_tip], 20, Color(CREAM, .8), 2)
+	Ui.txt(self, Ui.fa, Vector2(M, H - 170), String(game.WORLDS[id]).to_upper(), 72, CREAM); Ui.txt(self, Ui.fs, Vector2(M + 2, H - 128), INFO[id], 22, Color(CREAM, .85)); Ui.bar(self, Rect2(M, H - 98, W - 2 * M, 12), ld_k, ORANGE); Ui.txt(self, Ui.fb, Vector2(M, H - 52), ld_s, 20, ORANGE); Ui.txt(self, Ui.fs, Vector2(W - M, H - 52), "Tipp: " + (HINTS_STADT if id == "stadt" else HINTS)[ld_tip], 20, Color(CREAM, .8), 2)

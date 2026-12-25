@@ -6,6 +6,7 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform sampler2D normal_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float has_normal = 0.0;
 uniform vec4 tint : source_color = vec4(1.0);
+uniform vec3 stoff = vec3(0.0);   // Shirtfarbe: färbt nur den fast schwarzen, neutralen Stoff
 uniform float rough = 0.8;
 uniform float metal = 0.0;
 uniform float cut = 0.0;
@@ -27,7 +28,7 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 cube(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? amb_px : amb_nx) + q.y * (n.y > 0.0 ? amb_py : amb_ny) + q.z * (n.z > 0.0 ? amb_pz : amb_nz); }
 void fragment() {
-	vec4 a = texture(albedo_tex, UV) * tint; if (cut > 0.0) { ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = cut; }
+	vec4 a = texture(albedo_tex, UV) * tint; if (UV.y < 0.413 && stoff.r + stoff.g + stoff.b > 0.001) a.rgb = mix(a.rgb, stoff * (0.80 + 8.0 * a.g), 1.0 - smoothstep(0.03, 0.22, a.r)); if (cut > 0.0) { ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = cut; }
 	if (blink > 0.0 && fract(TIME * 9.0) < blink) discard;
 	vec3 nv = FRONT_FACING ? NORMAL : -NORMAL;
 	if (has_normal > 0.5) { vec3 t = texture(normal_tex, UV).xyz * 2.0 - 1.0; t.z = sqrt(max(0.05, 1.0 - dot(t.xy, t.xy))); nv = normalize(TANGENT * t.x + BINORMAL * t.y + nv * t.z); }

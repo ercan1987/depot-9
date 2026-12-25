@@ -46,6 +46,8 @@ func _process(dt: float) -> void:
 			elif sk.st == Skater.S.GROUND: want = Vector3(sk.fwd.x, 0, sk.fwd.z).normalized()
 			if sk.st == Skater.S.AIR: rate = 3.0; d = 4.1 if sk.ghost <= 0 else 5.6; h = 1.55
 			if sk.st == Skater.S.RIDE and not level.on_track(): var rc := level.ride_cam(); rate = 5.6; d = rc.x; h = rc.y; fup = rc.z
+			if sk.st == Skater.S.FOOT: var fc: Array = level.foot_cam(); d = fc[0]; h = fc[1]; fup = fc[2]; rate = fc[3]; yaw += fc[4] * dt
+			if sk.st == Skater.S.RIDE and level.abenteuer(): yaw += level.foot_cam()[4] * dt
 			if sk.st == Skater.S.GRIND: rate = 3.2; d = 3.9; want = want.rotated(Vector3.UP, .30)
 	var pw := _pipe(dt)
 	# Kamera schaut leicht in die Kurve
@@ -78,7 +80,7 @@ func _process(dt: float) -> void:
 	# letzte Sicherung: zwischen Skater und Kamera darf keine Wand stehen (Halfpipe-Seitenblick, angehobene Kamera)
 	var ql := hip.distance_to(pos); var qf := clampf(_clear(hip, pos) / ql, 0, 1) if not free_ride and tw <= 0.0 and (pw > 0.0 or lift > .01) and ql > .1 else 1.0; block2_t = block2_t + dt if qf < pipe_k - .06 else 0.0
 	pipe_k = lerpf(pipe_k, qf, 1.0 - exp(-dt * (80.0 if block2_t > .03 else (14.0 if qf < pipe_k else 3.5)))); pos = hip + (pos - hip) * pipe_k
-	rig.visible = tw > .3 or pos.distance_to(hip) > .62; pos = pos.lerp(tr_eye, tw); look = look.lerp(tr_at, tw); var cu := Vector3.UP.lerp(tr_up, tw).normalized() if tw > 0 else Vector3.UP
+	rig.visible = (tw > .3 or pos.distance_to(hip) > .62) and level.rig_da(); pos = pos.lerp(tr_eye, tw); look = look.lerp(tr_at, tw); var cu := Vector3.UP.lerp(tr_up, tw).normalized() if tw > 0 else Vector3.UP
 	if pos.distance_to(look) > .2 and absf((look - pos).normalized().dot(cu)) < .995: look_at_from_position(pos, look, cu)
 	roll = lerpf(roll, -lead * .035 * clampf(sk.speed() / 8.0, 0, 1), 1.0 - exp(-dt * 5.0)); rotate_object_local(Vector3.BACK, roll * (1.0 - pw))
 	fov = lerpf(fov, lerpf(lerpf(63 + clampf(sk.speed() - 6, 0, 9) * 1.4, 54.0, pw), 66.0 + clampf(sk.speed() - 6, 0, 16) * 1.3, tw), 1.0 - exp(-dt * 3.0)); level.ring_kamera(self)

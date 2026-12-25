@@ -135,6 +135,12 @@ func ride_pos() -> float: return 0.0
 func over_word() -> String: return "SCHICHTENDE"
 func holds() -> bool: return lift_rider and (lift_busy or (lift_t < 1.7 and sk.up_hold <= 0 and not sk.inp.jump_down))
 func leave_ride() -> void: pass
+func foot(_dt: float) -> void: pass           ## zu Fuß gehen (nur im Adventure)
+var fuss := {art = "gehen", dreh = 0.0, h = 0.0, kraft = 0.0, boden = true}
+func foot_cam() -> Array: return [3.3, 1.3, 1.25, 1.0, 0.0]   ## Abstand, Höhe, Blickhöhe, Nachführung, Drehung von Hand
+func abenteuer() -> bool: return false        ## offene Stadt statt Level
+func rig_da() -> bool: return true            ## Figur zeichnen? (im geschlossenen Auto nicht)
+func sonne_da(_p: Vector3) -> int: return -1  ## 1 Sonne, 0 Schatten, -1 per Strahl messen
 func ride_label() -> String: return "Achterbahnfahrt"
 func ride_cam() -> Vector3: return Vector3(4.9, 1.95, .55)      ## Abstand, Höhe, Blickpunkt
 func ride_hint() -> String: return "FESTHALTEN!  L = Hände hoch · Leertaste = Absprung"

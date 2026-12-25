@@ -70,6 +70,18 @@ func setup(s: Skater, level: Level) -> void:
 
 func _o(b: String) -> Vector3: return rest[b].origin
 
+## Farbe von Brett und Shirt (Adventure); Weiß = wie gekauft
+var _brettfarbe := {}
+func farben(brett: Color, kleid: Color) -> void:
+	for m: MeshInstance3D in body.find_children("Outfit*", "MeshInstance3D", true, false): if m.material_override is ShaderMaterial and m.layers != 1 << 9: m.material_override.set_shader_parameter("stoff", Vector3(kleid.r, kleid.g, kleid.b) if kleid != Color.WHITE else Vector3.ZERO)
+	for m: MeshInstance3D in board.find_children("*", "MeshInstance3D", true, false):
+		if String(m.name).begins_with("Wheel") or m.layers == 1 << 9: continue
+		for i in m.get_surface_override_material_count():
+			var sm := m.get_surface_override_material(i) as ShaderMaterial
+			if sm == null: continue
+			if not _brettfarbe.has(sm): _brettfarbe[sm] = sm.get_shader_parameter("tint")
+			var c: Color = _brettfarbe[sm] if _brettfarbe[sm] is Color else Color.WHITE; sm.set_shader_parameter("tint", c * brett)
+
 ## Umziehen fürs Skigebiet: Steppjacke, Schneehose, Brille und Snowboard statt T-Shirt und Skateboard
 func set_snow(on: bool) -> void:
 	snow = on; deck_h = .070 if on else .098
@@ -289,6 +301,7 @@ func _process(dt: float) -> void:
 	if sk == null: return
 	time += dt; RenderingServer.global_shader_parameter_set("wind", clampf((sk.vel.length() if not rag_on else 3.0) / 10.0, .05, 1.3))
 	if rag_on: _rag_draw(dt); return
+	if sk.st == Skater.S.FOOT: _fuss_draw(dt); return
 	var vt := sk.vis(); var pos: Vector3 = vt[0]; var u: Vector3 = vt[1]; var f: Vector3 = vt[2]; var r := f.cross(u).normalized(); var root := Basis(r, u, -f)
 	# Trägheit: Beschleunigung zieht an Armen und Oberkörper, Fliehkraft drückt in die Knie
 	if dt > 0:
@@ -575,11 +588,44 @@ func _run_phys(dt: float) -> void:
 	if ft > 3.0 or run_p.y < sk.safe_p.y - 9.0: _finish(sk.safe_p if not on else run_p)
 	elif on and (hv.length() < .9 or (ft > .55 and (sk.inp.jump_down or sk.inp.flip_press))): _finish(run_p)
 
+## Zu Fuß: gehen, laufen, stehen, springen, klettern, schwimmen, reden; Brett unter dem Arm
+var geh_ph := 0.0
+var geh_brett := true          ## Brett in der Hand (im Laden oder beim Schwimmen ohne)
+func _fuss_draw(dt: float) -> void:
+	for k: String in DEF: t[k] = DEF[k]
+	var fu: Dictionary = sk.level.fuss; var hv := Vector3(sk.vel.x, 0, sk.vel.z); var v := hv.length(); var sp := clampf(v / 6.2, 0, 1); var art: String = fu.art; var vt := sk.vis()
+	var gang := clampf(v / 1.7, 0, 1); geh_ph += dt * lerpf(.95, 1.62, sp) * clampf(v / 1.2, 0, 1); var a := geh_ph * TAU; var st := lerpf(.24, .44, sp) * gang; var fl := lerpf(.10, .27, sp) * gang
+	t.yaw = PI / 2; t.fbl = 0.0; t.fbr = 0.0; t.py = .865 - .022 * gang * absf(sin(a)) - .05 * sp; t.px = 0.0; t.pz = 0.0; t.tilt = lerpf(.02, .16, sp); t.bend = lerpf(.03, .10, sp); t.twist = sin(a) * .22 * gang; t.look = clampf(-fu.dreh * .5, -.6, .6) + n1(41, .004) * .25 * (1.0 - gang); t.head = .0; t.side = 0.0
+	t.flx = -.085; t.frx = .085; t.flyaw = PI / 2 + .10; t.fryaw = PI / 2 - .10; t.flz = -cos(a) * st; t.frz = cos(a) * st; t.fly = -.095 + maxf(sin(a), 0) * fl; t.fry = -.095 + maxf(-sin(a), 0) * fl
+	t.hls = .16 + .05 * sp; t.hrs = .16 + .05 * sp; t.hld = lerpf(-.50, -.30, sp); t.hrd = lerpf(-.50, -.30, sp); t.hlf = cos(a) * lerpf(.22, .34, sp) * gang + .04; t.hrf = -cos(a) * lerpf(.22, .34, sp) * gang + .04; t.py += sin(time * 1.8) * .006 * (1.0 - gang); t.side += n1(42, .004) * .03 * (1.0 - gang)
+	var brett := geh_brett and art not in ["klettern", "schwimmen", "werfen", "angeln"]; var cl := .35; var cr := .35
+	if brett: t.hrs = .17; t.hrd = -.40; t.hrf = .06; cr = .9   # Brett hängt rechts am Arm
+	match art:
+		"luft": t.fly = -.02; t.fry = .10; t.flz = -.16; t.frz = .14; t.hls = .42; t.hld = -.08; t.py = .84
+		"klettern":
+			var c: float = fu.h * 2.6; var u := sin(c); t.py = .84; t.tilt = .05; t.flz = -.28; t.frz = -.28; t.fly = .22 + .17 * u; t.fry = .22 - .17 * u; t.hls = .02; t.hrs = .02; t.hlf = .40; t.hrf = .40; t.hld = .22 - .20 * u; t.hrd = .22 + .20 * u; cl = 1.2; cr = 1.2; t.head = .35
+		"schwimmen":
+			var c := time * lerpf(2.2, 5.0, sp); t.py = .78; t.tilt = 1.05; t.bend = .1; t.head = .75; t.hls = .30 + .22 * sin(c); t.hrs = .30 + .22 * sin(c); t.hlf = .30 + .30 * cos(c); t.hrf = .30 + .30 * cos(c); t.hld = -.02; t.hrd = -.02; t.flz = .45; t.frz = .45; t.fly = .42 + .12 * sin(c * 2.0); t.fry = .42 - .12 * sin(c * 2.0)
+		"reden": var q := sin(time * 5.2) * .05; t.hld = -.18 + q; t.hlf = .30; t.hls = .20 + q; t.look = 0.0; t.head = .04 + sin(time * 3.1) * .05
+		"winken": t.hls = .30; t.hld = .42; t.hlf = .05 + sin(time * 11.0) * .16
+		"werfen": var z: float = clampf(fu.kraft, 0, 1); t.py -= .10 * z; t.hls = .10; t.hrs = .12; t.hld = lerpf(-.15, .38, 1.0 - z); t.hrd = lerpf(-.10, .48, 1.0 - z); t.hlf = .30; t.hrf = .30; t.head = .3
+		"angeln": t.hls = .06; t.hrs = .06; t.hld = -.20 + fu.kraft * .25; t.hrd = -.16 + fu.kraft * .28; t.hlf = .34; t.hrf = .36; cl = 1.2; cr = 1.2
+		"spray": t.hls = .10 + sin(time * 5.0) * .22; t.hld = .05 + cos(time * 3.7) * .16; t.hlf = .48; cl = 1.0
+	_spring(dt); p.py = clampf(p.py, .3, .95); curl_l = lerpf(curl_l, cl, 1.0 - exp(-dt * 12.0)); curl_r = lerpf(curl_r, cr, 1.0 - exp(-dt * 12.0)); lvel = sk.vel
+	var f: Vector3 = vt[2]; f.y = 0; f = f.normalized() if f.length() > .01 else Vector3.FORWARD; global_transform = Transform3D(Basis(f.cross(Vector3.UP), Vector3.UP, -f), vt[0]); _pose(Transform3D.IDENTITY, Basis.IDENTITY, Vector3(0, .75, 0), Basis.IDENTITY)
+	board.top_level = false; board.visible = geh_brett
+	if brett: var h: Vector3 = g.hand_r; board.transform = Transform3D(Basis(Vector3.BACK, PI / 2 + .10) * Basis(Vector3.RIGHT, .10), h + Vector3(.045, .06, -.02))
+	else: board.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, 0.0), g["spine_02"] + Vector3(0, .02, .20))
+	curl_t -= dt
+	if curl_t < 0: curl_t = .05; _fingers()
+	if gang > .3 and sk.level.fuss.boden and int(geh_ph * 2.0) != geh_n: geh_n = int(geh_ph * 2.0); Sfx.play("step", -13 + 6.0 * sp, randf_range(.9, 1.1))
+var geh_n := 0
+
 func _run_draw(dt: float) -> void:
 	for k: String in DEF: t[k] = DEF[k]
 	var hv := Vector3(run_v.x, 0, run_v.z); var sp := clampf(hv.length() / 6.0, 0, 1); var a := run_ph * TAU; var st := lerpf(.10, .36, sp); var air := clampf(absf(run_v.y) * .4, 0, 1)
-	t.yaw = -PI / 2; t.twist = sin(a) * .35 * sp; t.fbl = 0.0; t.fbr = 0.0; t.py = .84 - .05 * absf(sin(a)) - .06 * sp; t.px = 0.0; t.tilt = lerpf(.05, -.10, sp) + .30 * clampf(1.0 - ft * 2.5, 0, 1); t.bend = .18; t.look = 0.0; t.head = -.1
-	t.flx = -.09; t.frx = .09; t.flyaw = -PI / 2; t.fryaw = -PI / 2; t.flz = -cos(a) * st; t.frz = cos(a) * st; t.fly = -.095 + maxf(sin(a), 0) * .26 * (sp + .15) + air * .14; t.fry = -.095 + maxf(-sin(a), 0) * .26 * (sp + .15) + air * .06
+	t.yaw = PI / 2; t.twist = sin(a) * .35 * sp; t.fbl = 0.0; t.fbr = 0.0; t.py = .84 - .05 * absf(sin(a)) - .06 * sp; t.px = 0.0; t.tilt = lerpf(.05, -.10, sp) + .30 * clampf(1.0 - ft * 2.5, 0, 1); t.bend = .18; t.look = 0.0; t.head = -.1
+	t.flx = -.09; t.frx = .09; t.flyaw = PI / 2; t.fryaw = PI / 2; t.flz = -cos(a) * st; t.frz = cos(a) * st; t.fly = -.095 + maxf(sin(a), 0) * .26 * (sp + .15) + air * .14; t.fry = -.095 + maxf(-sin(a), 0) * .26 * (sp + .15) + air * .06
 	var wm := clampf(1.0 - ft / .8, 0, 1); t.hls = .28 + .18 * wm; t.hrs = .28 + .18 * wm; t.hld = lerpf(-.22, .10 + .30 * sin(ft * 17.0), wm); t.hrd = lerpf(-.22, .10 + .30 * cos(ft * 16.0), wm); t.hlf = cos(a) * .34 * sp + .08; t.hrf = -cos(a) * .34 * sp + .08
 	_spring(dt); p.py = clampf(p.py, .3, .93); var f := hv.normalized() if hv.length() > .3 else f_dir; f_dir = f_dir.slerp(f, 1.0 - exp(-dt * 8.0)).normalized() if f_dir.dot(f) > -.9 else f
 	global_transform = Transform3D(Basis(f_dir.cross(Vector3.UP), Vector3.UP, -f_dir), run_p); _pose(Transform3D.IDENTITY, Basis.IDENTITY, Vector3(0, .75, 0), Basis.IDENTITY)

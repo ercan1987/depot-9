@@ -3,7 +3,7 @@ extends Node
 
 signal track_changed(title: String)
 const LOOPS := ["roll_concrete", "roll_wood", "roll_asphalt", "roll_metal", "grind_metal", "grind_ledge", "grind_wood", "lift", "ambience", "amb_cellar", "amb_roof"]
-const AMB := ["ambience", "amb_cellar", "amb_roof", "amb_park", "amb_geist", "amb_mall", "amb_hafen", "amb_flug", "amb_halle", "amb_hof", "amb_mond", "amb_monster", "amb_dorf", "amb_berg", "amb_hoehle", "amb_burghof", "amb_schloss", "amb_gruft", "amb_spiegel", "amb_zimmer", "amb_maus", "amb_krakel", "amb_schrank"]
+const AMB := ["ambience", "amb_cellar", "amb_roof", "amb_park", "amb_geist", "amb_mall", "amb_hafen", "amb_flug", "amb_halle", "amb_hof", "amb_mond", "amb_monster", "amb_dorf", "amb_berg", "amb_hoehle", "amb_burghof", "amb_schloss", "amb_gruft", "amb_spiegel", "amb_zimmer", "amb_maus", "amb_krakel", "amb_schrank", "amb_strasse", "amb_ubahn", "amb_stadtpark", "amb_wasser"]
 const PARK := ["bahn", "kette", "orgel", "scooter", "amb_park", "amb_geist"]   ## Schleifen, die erst mit dem Freizeitpark geladen werden
 const HAFEN := ["amb_hafen", "schlepper", "kran", "wellen", "moewen"]
 const FLUG := ["amb_flug", "amb_halle", "propeller", "zug", "triebwerk", "band", "jet", "wind"]
@@ -12,6 +12,7 @@ const RAUM := ["amb_station", "amb_all", "amb_maschine", "amb_ring", "amb_kuppel
 const KINDER := ["amb_zimmer", "amb_maus", "amb_krakel", "amb_schrank", "rcmotor", "zug", "murmelroll", "papier", "schnurren", "spieluhrwerk", "wind"]
 const SCHLOSS := ["amb_burghof", "amb_schloss", "amb_gruft", "amb_spiegel", "kutsche", "teppich", "uhrwerk", "orgelspiel", "feuer", "wind"]
 const SKI := ["amb_dorf", "amb_berg", "amb_hoehle", "roll_schnee", "roll_eis", "mobil", "raupe", "bob", "kette", "seilbahn", "lawine", "wind"]
+const STADT := ["amb_strasse", "amb_ubahn", "amb_stadtpark", "amb_wasser", "motor", "bootmotor", "rotor", "quietsch_reifen", "zugfahrt", "vorbei", "spruehen", "wind"]
 const MALL := ["amb_mall", "rolltreppe", "arcade", "kino", "wagen", "muzak"]
 var titles: Array = []         ## je Level: [Titel, Datei]
 var mdir := ""
@@ -40,7 +41,7 @@ func _ready() -> void:
 	if c.load("user://klang.cfg") == OK: music_vol = c.get_value("v", "music", 1.0); sfx_vol = c.get_value("v", "sfx", 1.0)
 
 func _mk_loop(n: String, dir: String) -> void:
-	var s: AudioStreamWAV = load(dir + n + ".wav")
+	var s: AudioStreamWAV = load(dir + n + ".wav") if ResourceLoader.exists(dir + n + ".wav") else null
 	if s == null: return
 	var p := AudioStreamPlayer.new(); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate); p.stream = s; p.volume_db = -60; add_child(p); loops[n] = p; loop_v[n] = 0.0
 
@@ -50,7 +51,7 @@ func use(t: Array, dir: String) -> void:
 	titles = t; mdir = dir; order.clear(); track = -1; music.stop()
 	for i in titles.size(): order.append(i)
 	if not dir.ends_with("assets/audio/"):
-		for n: String in (PARK if dir.contains("park") else (MALL if dir.contains("mall") else (FLUG if dir.contains("flug") else (STUDIO if dir.contains("studio") else (SKI if dir.contains("ski") else (RAUM if dir.contains("raum") else (SCHLOSS if dir.contains("schloss") else (KINDER if dir.contains("kinder") else HAFEN)))))))):
+		for n: String in (PARK if dir.contains("park") else (MALL if dir.contains("mall") else (FLUG if dir.contains("flug") else (STUDIO if dir.contains("studio") else (SKI if dir.contains("ski") else (RAUM if dir.contains("raum") else (SCHLOSS if dir.contains("schloss") else (KINDER if dir.contains("kinder") else (STADT if dir.contains("stadt") else HAFEN))))))))):
 			if not loops.has(n): _mk_loop(n, dir)
 	cache.clear()
 func now() -> String: return titles[order[track % order.size()]][0]
@@ -99,6 +100,7 @@ func _process(dt: float) -> void:
 	if music.playing and music_vol > 0: music.volume_db = -5.5 + linear_to_db(music_vol) - duck
 
 func next_track() -> void:
+	if order.is_empty(): return
 	if track < 0 or track % order.size() == order.size() - 1:
 		var l: int = order[-1] if track >= 0 else -1; order.shuffle()
 		if order[0] == l: order.reverse()

@@ -54,16 +54,18 @@ bool in_hold(vec3 p) { return p.x > -46.05 && p.x < -26.95 && p.z > 20.25 && p.z
 bool in_term(vec3 p) { return p.x > -56.1 && p.x < 6.1 && p.z > -50.1 && p.z < -19.8 && p.y > -0.4 && p.y < 15.75; }
 bool in_cabin(vec3 p) { return p.x > -34.0 && p.x < 14.6 && p.y > 4.3 && length(p.yz - vec2(5.7, 16.0)) < 3.1; }
 bool in_hangar(vec3 p) { return p.x > 28.1 && p.x < 59.9 && p.z > -49.7 && p.z < -18.3 && p.y < 15.8 - (21.8 - sqrt(max(475.2 - (p.x - 44.0) * (p.x - 44.0), 0.0))); }
-float outside(vec3 p) { if (world > 8.5) return 0.0; if (world > 7.5) return p.y < -25.0 || in_gruft(p) || saal(p) > 0 ? 0.0 : 1.0; if (world > 6.5) return in_ringw(p) || in_maschine(p) || modul(p) > 0 ? 0.0 : (in_kuppel(p) ? 0.75 : 1.0); if (world > 5.5) return in_eis(p) ? 0.0 : 1.0; if (world > 4.5) return in_cellar(p) || in_mond(p) || in_monster(p) ? 0.0 : (in_haus(p) ? 0.45 : 1.0); if (world > 3.5) return in_cellar(p) || in_term(p) || in_cabin(p) ? 0.0 : (in_hangar(p) ? 0.5 : 1.0); if (world > 2.5) return in_cellar(p) || in_hold(p) ? 0.0 : 1.0; if (world > 1.5) return 0.0; if (in_cellar(p)) return 0.0; if (world > 0.5) return in_spook(p) ? 0.0 : 1.0; if (p.x < 32.7 && abs(p.z) < 20.5) return max(step(roof_y(p.z), p.y), smoothstep(31.8, 33.5, p.x)); return p.x < 32.0 ? 1.0 : smoothstep(31.8, 33.5, p.x); }
+float outside(vec3 p) { if (world > 9.5) return 1.0; if (world > 8.5) return 0.0; if (world > 7.5) return p.y < -25.0 || in_gruft(p) || saal(p) > 0 ? 0.0 : 1.0; if (world > 6.5) return in_ringw(p) || in_maschine(p) || modul(p) > 0 ? 0.0 : (in_kuppel(p) ? 0.75 : 1.0); if (world > 5.5) return in_eis(p) ? 0.0 : 1.0; if (world > 4.5) return in_cellar(p) || in_mond(p) || in_monster(p) ? 0.0 : (in_haus(p) ? 0.45 : 1.0); if (world > 3.5) return in_cellar(p) || in_term(p) || in_cabin(p) ? 0.0 : (in_hangar(p) ? 0.5 : 1.0); if (world > 2.5) return in_cellar(p) || in_hold(p) ? 0.0 : 1.0; if (world > 1.5) return 0.0; if (in_cellar(p)) return 0.0; if (world > 0.5) return in_spook(p) ? 0.0 : 1.0; if (p.x < 32.7 && abs(p.z) < 20.5) return max(step(roof_y(p.z), p.y), smoothstep(31.8, 33.5, p.x)); return p.x < 32.0 ? 1.0 : smoothstep(31.8, 33.5, p.x); }
 // Streulicht aufhellen: dunkle Ecken stärker als helle (Halle), im Hof linear
 vec3 bounce(vec3 l, vec3 p) { if (world > 8.5 && p.y > -30.0) l += vec3(0.0125, 0.0118, 0.0105); float y = max(dot(l, vec3(0.3, 0.5, 0.2)), 1e-4); float k = mix(2.55 * pow(y, -0.30), world > 7.5 ? 3.2 : world > 6.5 ? 3.0 : world > 5.5 ? 2.3 : world > 4.5 ? 3.6 : world > 3.5 ? 2.9 : (world > 2.5 ? 4.9 : 3.0), outside(p)); if (world > 1.5 && world < 2.5) l = mix(l, vec3(y), 0.20); if (world > 8.5) { l = mix(vec3(y), l, smoothstep(0.0, 0.10, y)); float n = p.y < -2.7 ? 0.0 : nacht; l = mix(l * (in_krakel(p) ? 0.42 : 0.86 + 1.5 * exp(-y * 7.0)), vec3(y) * vec3(0.22, 0.29, 0.56), n * 0.94); } return l * k; }
+global uniform vec3 st_horiz;
+global uniform vec3 st_zenit;
 vec2 dir_uv(vec3 d) { return vec2(atan(d.z, d.x) / 6.2831853 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.14159265); }
 vec3 box_fix(vec3 p, vec3 r, vec3 lo, vec3 hi, vec3 c) {
 	vec3 ir = 1.0 / (abs(r) + 1e-4) * sign(r + 1e-6);
 	vec3 a = (hi - p) * ir, b = (lo - p) * ir; vec3 m = max(a, b); float d = min(min(m.x, m.y), m.z);
 	return p + r * max(d, 0.0) - c;
 }
-vec3 env_sample(vec3 p, vec3 r, float rough) {
+vec3 env_sample(vec3 p, vec3 r, float rough) { if (world > 9.5) { if (p.y < -2.75) return vec3(0.30, 0.31, 0.28); float hh = r.y; vec3 c = mix(st_horiz * 0.35, mix(st_horiz, st_zenit, sqrt(clamp(hh, 0.0, 1.0))), smoothstep(-0.05, 0.30 + 0.3 * rough, hh)); return c * mix(1.0, 0.7, rough); }
 	float lod = sqrt(rough) * 6.0; vec3 e;
 	if (world > 8.5) {   // Kinderzimmer: Krakelland, Mausgang, sonst das Zimmer
 		if (in_krakel(p)) { vec3 d = normalize(box_fix(p, r, vec3(-26.0, -60.0, -18.0), vec3(26.0, -40.0, 18.0), vec3(0.0, -56.0, 0.0))); e = textureLod(pano_roof, dir_uv(d), lod).rgb; return e * e * 4.0; }

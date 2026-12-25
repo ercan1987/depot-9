@@ -55,8 +55,8 @@ func _ready() -> void:
 	_shadow_map(); _load(); _attach(level); hud.show_title()
 
 # ================================================================ Level wechseln
-const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase", raum = "Raumstation Schraube locker", schloss = "Schloss Knarzenstein", kinder = "Kinderzimmer Kuddelmuddel"}
-const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6, raum = 47.75e6, schloss = 47.53e6, kinder = 34.58e6}   ## eigene Pakete: Größe für den Ladebalken
+const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase", raum = "Raumstation Schraube locker", schloss = "Schloss Knarzenstein", kinder = "Kinderzimmer Kuddelmuddel", stadt = "New Fork City"}
+const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6, raum = 47.75e6, schloss = 47.53e6, kinder = 34.58e6, stadt = 39.14e6}   ## eigene Pakete: Größe für den Ladebalken
 var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
@@ -69,13 +69,13 @@ func _attach(l: Level) -> void:
 	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y)
 	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; extra = w.get_or_add("extra", {}); best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
 	Sfx.use(l.tracks(), l.audio_dir()); _sun_items(); fx.warm.call_deferred(l.warm_pos()); cam.level = l; _spawn(false); sk.active = false; cam.title = true
-func _lift_msg(t: String) -> void: hud.msg("AUFZUG · %s   (▲ = losfahren)" % t, Color(.7, .9, 1))
+func _lift_msg(t: String) -> void: hud.msg("AUFZUG · %s   (hoch = losfahren)" % t, Color(.7, .9, 1))
 
 ## Anderes Level laden; im Browser wird das Paket erst jetzt geholt
 func set_world(id: String) -> void:
 	if busy or id == world: return
 	_save(); combo.reset(); combo_top = 0; busy = true; loading_id = id; hud.loading("Lädt …", 0.0)
-	if PACKS.has(id) and not ResourceLoader.exists("res://assets/%s/level.glb" % id):
+	if PACKS.has(id) and not ResourceLoader.exists("res://assets/%s/%s.glb" % [id, "level" if id != "stadt" else "stadt"]):
 		if not await _fetch(id + ".pck", PACKS[id]): hud.loading("", -1.0); hud.msg("Laden fehlgeschlagen"); busy = false; hud.show_title(); return
 	hud.loading("Baut auf …", 1.0)
 	for i in 3: await get_tree().process_frame
@@ -89,8 +89,9 @@ func set_world(id: String) -> void:
 	elif id == "raum": l = Raum.new()
 	elif id == "schloss": l = Schloss.new()
 	elif id == "kinder": l = Kinder.new()
+	elif id == "stadt": l = (load("res://scripts/stadt/stadt.gd") as GDScript).new()
 	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
-	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 2400.0 if id == "ski" else (1100.0 if id in ["hafen", "flug"] else 400.0)
+	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 2600.0 if id == "stadt" else 2400.0 if id == "ski" else (1100.0 if id in ["hafen", "flug"] else 400.0)
 	for i in 4: await get_tree().process_frame
 	hud.loading("", -1.0); busy = false; loading_id = ""; hud.show_title(); _save()
 
@@ -119,11 +120,17 @@ func start(free: bool) -> void:
 	if Sfx.track >= 0 and Sfx.music.playing: hud.song(Sfx.now())
 	if free: level.open_gate()
 
+## Level für die Auswahl; die Stadt hat ihren eigenen Menüpunkt
+func levels() -> Array: return WORLDS.keys().filter(func(k: String) -> bool: return k != "stadt")
+func abenteuer() -> void:
+	if world != "stadt": await set_world("stadt")
+	if world == "stadt": start(true)
 func pause(on: bool) -> void:
 	if on and mode in ["run", "free"]: prev_mode = mode; mode = "pause"; get_tree().paused = true; Sfx.quiet(); hud.show_pause()
 	elif not on and mode == "pause": mode = prev_mode; get_tree().paused = false; hud.hide_menu()
 
 func to_title() -> void:
+	if level.abenteuer(): level.gesch.sichern(); level.lebt = false
 	get_tree().paused = false; mode = "title"; sk.active = false; cam.title = true; Sfx.quiet(); hud.show_title()
 
 func _over() -> void:
@@ -182,6 +189,8 @@ func _shadow_map() -> void:
 
 ## Direkte Sonne? Glas und unsichtbare Grenzen liegen auf Ebene 2 und zählen nicht
 func _sunny(p: Vector3) -> bool:
+	var sd := level.sonne_da(p)
+	if sd >= 0: return sd == 1
 	var q := PhysicsRayQueryParameters3D.create(p, p + sun_dir * 45, 1); q.hit_back_faces = true; return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func _audio() -> void:
@@ -341,6 +350,7 @@ func _event(k: String, v: Variant) -> void:
 			oob_t = Time.get_ticks_msec(); oob_p = sk.safe_p
 			var sp := sk.safe_p; var fd := sk.fwd; var zur := Vector3(sp.x - sk.position.x, 0, sp.z - sk.position.z)
 			if world in ["hafen", "flug"] and zur.length() > .3: fd = zur.normalized()   # vom Wasser weg blicken, sonst rollt man gleich wieder hinein
+			if level.abenteuer(): level.zurueck(); return
 			rig.stop_ragdoll(); sk.spawn(sp, Vector3(fd.x, 0, fd.z) if Vector2(fd.x, fd.z).length() > .1 else Vector3.RIGHT); cam.snap(); combo.fail()
 		"special": hud.special(String(v)); cam.shake = .5
 		"crate" when level.crate_event(self): pass

@@ -3,7 +3,7 @@
 1. **Level 10, das Finale: Riesiges Kinderzimmer „Kuddelmuddel“** (Version 17). Der Skater ist so groß wie eine Spielfigur.
    Acht Ebenen: Mausgang unter den Dielen, Zimmerboden, Puppenhaus, Bett, Schreibtisch mit Fensterbank, Regal, Kleiderschrank, Krakelland (gemalte Welt hinter einer Kinderzeichnung).
    Selbst fahren: ferngesteuertes Auto, Papierflieger, Spielzeugeisenbahn, Glasmurmel in der Murmelbahn, Mobile, Lineal-Katapult.
-2. **Danach: Adventure-Modus in einer offenen Großstadt im New-York-Stil** (eigener Modus neben den Levels).
+2. **Fertig in Version 18: Adventure-Modus in einer offenen Großstadt im New-York-Stil** (eigener Modus neben den Levels).
    - Geschichte: „Vom Nobody zum Profi“ – ohne alles ankommen, Leute treffen, Aufträge, Sponsoren, Viertel freischalten.
    - Fortbewegung und Möglichkeiten, Wunsch des Nutzers: zu Fuß gehen, Autos und Taxis fahren, U-Bahn und Busse, Boot und Hubschrauber und alles, was man sonst in einer Großstadt machen kann. Nichts künstlich begrenzen.
 

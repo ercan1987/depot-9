@@ -2,7 +2,7 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit zehn Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit zehn Leveln und einem Adventure-Modus in einer offenen Großstadt (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
@@ -13,6 +13,8 @@
 8. **Raumstation „Schraube locker“** in der Erdumlaufbahn auf sieben Ebenen: Maschinendeck, Hauptdeck mit Reaktorkern, Galerien, Gewächskuppel, Außenhaut, Dockturm und ein Wohnring, in dem man rundherum im Kreis fährt. Draußen gelten 40 % Schwerkraft, innen schalten Taster sie um. Shuttle, Greifarm, Rohrpost und Jetpack lassen sich selbst fahren.
 9. **Spukschloss „Knarzenstein“** in einer Vollmondnacht auf acht Ebenen: Gruft, Burghof mit Friedhof und trockenem Burggraben als umlaufende Halfpipe, Säle, Galerien, Wehrgang, Dächer, Uhrturm und ein kopfstehender Spiegelsaal hinter den Zauberspiegeln. Geisterkutsche, fliegender Teppich, Kronleuchter und Burgkanone lassen sich selbst fahren.
 10. **Kinderzimmer „Kuddelmuddel“**, das Finale: Der Skater ist so klein wie eine Spielfigur. Acht Ebenen: Mausgang unter den Dielen, Zimmerboden mit Straßenteppich und Planschbecken, Puppenhaus, Bett, Schreibtisch samt Fensterbank, Bücherregal, Kleiderschrank und das gemalte Krakelland hinter den Kinderzeichnungen. Ferngesteuertes Auto, Papierflieger, Spielzeugeisenbahn, Glasmurmel, Mobile und Lineal-Katapult lassen sich selbst fahren.
+
+**Adventure „New Fork City“** (seit Version 18): offene Großstadt, knapp 900 × 640 m, neun Viertel, 630 Häuser, U-Bahn-Ring, Uferpromenade und Hafenbecken. Geschichte „Vom Nobody zum Profi“ in 16 Aufträgen. Der Skater kann hier absteigen und laufen, klettern, schwimmen, Auto, Taxi, Boot und Hubschrauber fahren und Bus und U-Bahn nehmen.
 
 **Regel für Rampen, seit Version 8 in allen Leveln:** Über jeder senkrechten Kante sind mindestens 4,3 m frei, davor ist Platz für Anlauf und dahinter eine Landefläche. `tests/rampen` fährt jede Kante nach und zählt Deckenstöße. Seit Version 13 passt sich der Absprung außerdem der Deckenhöhe an.
 
@@ -84,6 +86,9 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | Flugzeug: steigen / sinken und landen / Kurve / Absprung mit Fallschirm | hoch / runter / links, rechts / Leertaste | Stick / A |
 | Fallschirm öffnen (ab 8 m Höhe) / lenken / bremsen | Leertaste / links, rechts / runter | A / Stick |
 | Krankatze: fahren / heben, senken / aussteigen | links, rechts / hoch, runter / Leertaste | Stick / A |
+| Adventure: vom Brett und wieder drauf | B | linken Stick drücken |
+| Adventure: reden, einsteigen, kaufen, aussteigen | F | Y |
+| Adventure: Stadtkarte / rennen / Hubschrauber steigen, sinken | Tab / Shift / Leertaste, Shift | Back / RT / A, RT |
 | Halfpipe-Kamera wechseln | C | – |
 | Nächster Titel / Musik an, aus | N / M | – |
 | Nächste Ziele einblenden | Tab halten | Back halten |
@@ -177,6 +182,24 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - Mausefalle, Ventilator und Springkissen schleudern nach oben, der Jo-Jo-Aufzug verbindet Mausgang, Boden, Schreibtisch und Schrank.
 - Quietscheenten, Goldbausteine, Murmeln, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
+## Adventure „New Fork City“
+| Datei | Inhalt |
+|---|---|
+| `scripts/stadt/stadt.gd` | Klasse `Stadt` (erbt von `Level`): zu Fuß gehen, Leitern, Schwimmen, Fahrzeuge, U-Bahn-Fahrt, Angebote auf F, Licht für die Figur |
+| `scripts/stadt/geschichte.gd` | Tabelle `AUF` mit allen Aufträgen, Figuren `LEUTE`, Läden `WARE`, Zeitfahrten `TOUR`, Kurier, Taxischicht, Körbe, Angeln, Sprühen, Goldrollen |
+| `scripts/stadt/verkehr.gd`, `fahrzeug.gd` | Autoverkehr mit Ampeln, Buslinie 9, geparkte Leihwagen; Fahrphysik für Auto, Boot, Hubschrauber |
+| `scripts/stadt/bahn.gd` | vier Züge auf dem U-Bahn-Ring, sechs Stationen |
+| `scripts/stadt/leute.gd` | Passanten und Figuren |
+| `scripts/stadt/werbung.gd` | bewegte Leuchttafeln der Lichtermeile |
+| `scripts/stadt/stadthud.gd` | Minikarte, Stadtkarte, Gespräche, Listen, Touch-Knöpfe |
+| `scripts/stadt/welt.gd` | Netze, Möbel, Tag und Nacht (24 Stunden dauern 40 Minuten) |
+| `assets/stadt/` | Daten der Stadt, eigenes Paket (`docs/stadt.pck`) |
+| `tools/stadt/` | Generator: `python3 stadt_build.py`, danach bei geänderten Häusern `licht_c.py`, dann `assets_c.py`, `dinge_c.py`, `karte_c.py`; Musik und Geräusche in `music/` |
+
+**Nach dem Klonen:** `assets/stadt/stadt.glb` ist zu groß für Git und liegt gepackt bereit: `xz -dkc tools/stadt/stadt.glb.xz > assets/stadt/stadt.glb`, danach das Projekt öffnen.
+
+Der Stand (Geld, Aufträge, Funde, Besitz, Uhrzeit, Ort) wird im selben Spielstand wie die Level gespeichert, unter `extra.stadt`. Gespeichert wird nach jedem Auftrag, Kauf und Fund und beim Verlassen über das Menü.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -204,6 +227,8 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `dicht`: prüft, ob Fensterscheiben von beiden Seiten halten
 - `blick`: schreibt Kamerastellungen mit; `tools/nachbearbeitung/blick.py` zählt daraus Blicke durch Wände und ins Leere
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
+
+Adventure: `tests/stadt1` zeigt einzelne Szenen (z. B. `-- mia auto heli bahn nacht2 meile kopf finger`), `-- fuzz` drückt zufällig Tasten (`SEED=2`, mit `AUTO=1` in Fahrzeugen). `tests/stadt2` prüft: `-- loch` sucht Löcher im Boden, `-- pruef` alle Orte, Tore und Fundstücke, `-- auf` spielt alle 16 Aufträge durch, `-- neben` die Nebenspiele samt Bus und Taxi, `-- wechsel` Speichern und Rückkehr in andere Level.
 
 ## Online-Version aktualisieren
 In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen*, *Flug*, *Studio*, *Ski*, *Raum*, *Schloss* und *Kinder* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck`, `docs/flug.pck`, `docs/studio.pck`, `docs/ski.pck`, `docs/raum.pck`, `docs/schloss.pck` und `docs/kinder.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.

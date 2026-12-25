@@ -102,11 +102,13 @@ func next_goals(n: int) -> Array:
 # ================================================================ Bild
 func _draw_hud() -> void:
 	var W := view.size.x; var H := view.size.y; var co: Combo = game.combo; var sk: Skater = game.sk; var small := touch.on; var now := Time.get_ticks_msec() * .001
-	_score(co, now); _clock(W, now); _letters(W, small, now); _boosts(sk)
-	if goals_a > 0: _tracker(W, small)
+	if not game.level.abenteuer():
+		_score(co, now); _clock(W, now); _letters(W, small, now)
+		if goals_a > 0: _tracker(W, small)
+	_boosts(sk)
 	if sg_t > 0: var k := clampf(sg_t * 2.0, 0, 1) * clampf((4.0 - sg_t) * 3.0, 0, 1); _song_line(Vector2(W - 28 + (1.0 - k) * 60, H - (320 if small else 28)), k)
 	if fl_t > 0:
-		var k := clampf(fl_t * 2.0, 0, 1) * clampf((2.4 - fl_t) * 5.0, 0, 1); var x := 28 - (1.0 - k) * 40; Ui.txt(view, Ui.fa, Vector2(x, H * .5), fl_s, 56, Color(CREAM, k), 0, 10); Ui.box(view, Rect2(x + 2, H * .5 + 13, 150 * k, 6), Color(ORANGE, k), 0, 3)
+		var k := clampf(fl_t * 2.0, 0, 1) * clampf((2.4 - fl_t) * 5.0, 0, 1); var x := (28 if not (small and game.level.abenteuer()) else 186) - (1.0 - k) * 40; Ui.txt(view, Ui.fa, Vector2(x, H * .5), fl_s, 56, Color(CREAM, k), 0, 10); Ui.box(view, Rect2(x + 2, H * .5 + 13, 150 * k, 6), Color(ORANGE, k), 0, 3)
 	_combo(W, H, co, sk, small)
 	if sk.st in [Skater.S.GRIND, Skater.S.LIP]: _balance(Vector2(W / 2, H * .5 - 40), sk.bal, false)
 	elif sk.manual: _balance(Vector2(W / 2 + 150, H * .52), sk.bal * sk.manual, true)
@@ -208,7 +210,7 @@ func _balance(c: Vector2, b: float, vert: bool) -> void:
 
 # ================================================================ Tipps für die ersten Minuten
 const TIPS := [[["Leertaste"], ["A"], "OLLIE", "Halten und loslassen: springen", "jump"], [["J", "+", "←", "→", "↑", "↓"], ["X"], "FLIP", "Fliptrick, springt von selbst ab", "flip"], [["K"], ["Y"], "GRIND", "Halten nahe einer Kante oder Stange", "grind"], [["L", "+", "←", "→"], ["B"], "GRAB", "In der Luft halten, vor der Landung loslassen", "grab"], [["Shift"], ["RT"], "MANUAL", "Nach der Landung: Combo weiterführen", "man"], [["Tab"], ["Back"], "", "Halten: nächste Ziele ansehen", "tab"]]
-func tip_on() -> bool: return Opt.tips and tip_i < TIPS.size() and tip_t > 0.0 and game.best_score < 40000 and not (touch.on and tip_i == 5)
+func tip_on() -> bool: return Opt.tips and not game.level.abenteuer() and tip_i < TIPS.size() and tip_t > 0.0 and game.best_score < 40000 and not (touch.on and tip_i == 5)
 func _tips(dt: float) -> void:
 	if not Opt.tips or tip_i >= TIPS.size(): return
 	tip_t += dt; var k: String = TIPS[tip_i][4]; var s: Controls = game.inp; var hit: bool = {jump = s.jump_down, flip = s._prev.get("flip", false), grind = s.grind_held, grab = s.grab_held, man = s._prev.get("man", false), tab = hold_tab}[k]
@@ -231,4 +233,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_M: msg("MUSIK AN" if Sfx.toggle_music() else "MUSIK AUS")
 		KEY_N: if Sfx.music_on: Sfx.next_track()
 		KEY_C: Opt.pipe = not Opt.pipe; Opt.write(); msg("HALFPIPE-KAMERA: " + ("SEITE" if Opt.pipe else "VERFOLGER"))
-		KEY_R: game.start(game.mode == "free")
+		KEY_R:
+			if game.level.abenteuer(): game.level.zurueck()
+			else: game.start(game.mode == "free")

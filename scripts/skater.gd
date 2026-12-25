@@ -4,7 +4,7 @@ extends Node3D
 
 signal event(kind: String, value: Variant)
 
-enum S { GROUND, AIR, VERT, GRIND, LIP, WALL, BAIL, RIDE }
+enum S { GROUND, AIR, VERT, GRIND, LIP, WALL, BAIL, RIDE, FOOT }   ## FOOT: zu Fuß (Adventure)
 
 # --- Stellschrauben
 const G := 14.0              ## Schwerkraft in der Luft
@@ -20,6 +20,8 @@ const LAND_COS := 0.34       ## darunter: Sturz (quer gelandet)
 const CLEAN_COS := 0.70      ## darunter: wacklig
 const SNAP_R := 1.30         ## Rail-Magnet
 
+var flott := 1.0             ## besseres Brett (Adventure): Tempo und Sprungkraft
+var sprung := 1.0
 var snow := false            ## Skigebiet: Snowboard mit eigenem Tempo und eigenen Tricks
 var level: Level
 var combo: Combo
@@ -148,6 +150,7 @@ func _physics_process(dt: float) -> void:
 		S.LIP: _lip(dt)
 		S.WALL: _wall(dt)
 		S.RIDE: _ride(dt)
+		S.FOOT: level.foot(dt)
 		S.BAIL:
 			bail_t += dt
 			pass   # Ablauf steuert die Figur (rig.gd)
@@ -156,7 +159,7 @@ func _physics_process(dt: float) -> void:
 
 ## Bild glätten: Sprünge der Position und der Neigung laufen weich nach, die Physik bleibt direkt
 func _smooth(dt: float, pa: Vector3, va: Vector3, sta: int) -> void:
-	if st == S.BAIL or st == S.RIDE: _p1 = position; _u1 = up; _f1 = nose(); _off = Vector3.ZERO; _vu = up; _vf = nose(); _su = up; return
+	if st == S.BAIL or st == S.RIDE or st == S.FOOT: _p1 = position; _u1 = up; _f1 = nose(); _off = Vector3.ZERO; _vu = up; _vf = nose(); _su = up; return
 	var jump := (position - pa) - (va + vel) * .5 * dt - _car
 	if jump.length() > 2.6 or sta == S.BAIL: _off = Vector3.ZERO
 	elif jump.length() > .010: _off -= jump
@@ -169,7 +172,7 @@ func _smooth(dt: float, pa: Vector3, va: Vector3, sta: int) -> void:
 
 ## Letzte Sicherung gegen Durchrutschen an Wandecken, je nach Ebene
 func _confine() -> void:
-	if ghost > 0 or st == S.BAIL or st == S.RIDE: return
+	if ghost > 0 or st == S.BAIL or st == S.RIDE or st == S.FOOT: return
 	var lim := level.bounds(position); var lo: Vector2 = lim[0]; var hi: Vector2 = lim[1]
 	if position.x < lo.x: position.x = lo.x; vel.x = maxf(vel.x, 0)
 	elif position.x > hi.x: position.x = hi.x; vel.x = minf(vel.x, 0)
@@ -186,7 +189,7 @@ func _vent_check() -> void:
 
 # ================================================================ Boden
 func _jump_input(dt: float) -> void:
-	if st == S.RIDE: return
+	if st == S.RIDE or st == S.FOOT: return
 	if inp.jump_down: crouching = true; crouch_t += dt
 	elif crouching:
 		crouching = false; var p := clampf(crouch_t / .28, 0, 1); crouch_t = 0
@@ -199,7 +202,7 @@ func _jump_input(dt: float) -> void:
 		elif st == S.WALL:
 			vel += wall_n * 3.4 + Vector3.UP * 4.6; combo.add("Wallie", 150); _to_air(); Sfx.play("ollie")
 
-func _jump_k() -> float: return 1.42 if has("Jump") else 1.0
+func _jump_k() -> float: return (1.42 if has("Jump") else 1.0) * sprung
 
 func on_ramp() -> bool: return surf.begins_with("ramp") and up.y < (.985 if not snow else .90)
 
@@ -254,7 +257,7 @@ func _ground(dt: float) -> void:
 		if st == S.BAIL: return
 	elif brake: sp = maxf(0, sp - 9.5 * dt) if flat else sp - signf(sp) * 3.0 * dt
 	elif (flat or up.y > .8) and not hold:
-		var tgt := CROUCH if crouching else CRUISE
+		var tgt := (CROUCH if crouching else CRUISE) * flott
 		if has("Turbo"): tgt *= 1.32
 		if land_t < .12: tgt = 0.0
 		if snow:   # bergauf wird es mühsam, bergab trägt der Hang
@@ -690,6 +693,7 @@ func board_ride() -> void:
 
 func _ride(dt: float) -> void:
 	ride_t += dt; var s := level.seat(); position = s.origin; up = s.basis.y; fwd = -s.basis.z; switch = false; vel = fwd * level.ride_speed(); hands = move_toward(hands, 1.0 if inp.grab_held else 0.0, dt * 5.0); grace = -1
+	if level.abenteuer(): return   # in der Stadt steuert der Wagen selbst, F steigt aus
 	if combo.items.is_empty(): combo.add(level.ride_label(), 100, false, "ride")
 	combo.grow((14.0 + 11.0 * vel.length() * hands) * dt)
 	if inp.jump_down: crouch_t += dt

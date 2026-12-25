@@ -22,9 +22,14 @@ static func num(n: int) -> String:
 		if (s.length() - i - 1) % 3 == 0 and i < s.length() - 1: o += "."
 	return ("-" if n < 0 else "") + o
 
-static func w(f: Font, s: String, sz: int) -> float: return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+## Pfeilzeichen fehlen in den Schriften und im Browser gibt es keinen Ersatz: Wörter daraus machen
+static func worte(s: String) -> String:
+	if not (s.contains("▲") or s.contains("▼") or s.contains("◀") or s.contains("▶")): return s
+	return s.replace("◀ ▶", "links/rechts").replace("▲ ▼", "hoch/runter").replace("▲", "hoch").replace("▼", "runter").replace("◀", "links").replace("▶", "rechts")
+static func w(f: Font, s: String, sz: int) -> float: s = worte(s); return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 ## al: 0 links, 1 mittig, 2 rechts; out = Umriss
 static func txt(c: CanvasItem, f: Font, p: Vector2, s: String, sz: int, col: Color, al := 0, out := 0) -> void:
+	s = worte(s)
 	if al: p.x -= w(f, s, sz) * al * .5
 	if out: c.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, out, Color(INK, col.a * .85))
 	c.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
