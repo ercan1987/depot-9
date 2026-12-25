@@ -3,10 +3,10 @@
 //   look: 0 Spruehdose, 2 Form, 3 Netz, 4 Textur; nah: Abstand als Anteil (1 = ganze Figur); hoch: Kamerahoehe; ziel: Blickhoehe
 // Braucht: npm i puppeteer-core three@0.170 (Ordner in NODE_PFAD, Vorgabe: neben diesem Skript), Google Chrome unter CHROME.
 // three.js kommt aus dem lokalen Ordner statt von jsDelivr; Schriften werden nicht geladen. Umgebung DPR = Pixeldichte.
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { createRequire } from 'module';
 const hier = path.dirname(fileURLToPath(import.meta.url)), root = path.join(hier, '../../docs/figur');
 const pfad = process.env.NODE_PFAD || path.join(hier, 'node_modules');
-const p = (await import(pathToFileURL(path.join(pfad, 'puppeteer-core/lib/esm/puppeteer/puppeteer-core.js')).href)).default;
+const p = createRequire(path.join(pfad, 'x.js'))('puppeteer-core');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg' };
 const s = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0] == '/' ? 'index.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(8124);
 const [W, H] = [+process.argv[2], +process.argv[3]];
