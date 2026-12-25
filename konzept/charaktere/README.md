@@ -15,62 +15,73 @@ Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschn
 
 ## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
 
-Stand 25.12.2026: erste Fassung fertig, wartet auf Rückmeldung des Nutzers.
+Stand 25.12.2026, zweite Fassung. Die erste Fassung (alles von Hand aus Grundkörpern geformt und per Shader
+eingefärbt) hat der Nutzer abgelehnt: „Sieht sehr schlecht aus. Orientiere dich an der 2D-Vorlage!“ Seitdem entsteht
+die Figur **direkt aus Zeichnungen im Stil der Vorlage**. Diese Fassung wartet auf seine Rückmeldung.
 
 - **Ansehen:** https://claude.ai/artifact/GpvjXH7MP7RkNiXh8hzVdU (privat) und öffentlich
-  https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, Look umschalten (Sprühdose, Flach, Nur Form),
-  Mütze, Haare und Bart ein- und ausblenden.
-- **Modell:** `docs/figur/mann.glb` (rund 107.000 Dreiecke, 1,80 m hoch, Y oben, Blick nach +Z, A-Pose).
-- **Ansicht:** `docs/figur/index.html` (three.js 0.170 von jsDelivr, eine Datei).
-- **Bauen:** `python3 tools/figur/mann.py docs/figur/mann.glb` (rund 25 Sekunden; braucht numpy, scipy,
-  scikit-image, pyfqmr). `tools/figur/sdf.py` ist der Baukasten dahinter.
+  https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, zwischen bemalter Figur und reiner Form umschalten.
+- **Modell:** `docs/figur/mann.glb` (rund 89.000 Dreiecke, 1,80 m, Y oben, Blick nach +Z, A-Pose; die Bemalung
+  steckt als ein Bild im GLB). **Ansicht:** `docs/figur/index.html` (three.js 0.170).
+- **Bauen:** `python3 tools/figur/zeichnung.py mann docs/figur` (rund 13 Sekunden; braucht numpy, scipy,
+  scikit-image, opencv, pyfqmr).
 
-### So ist die Figur gebaut
+### Der Weg von der Vorlage zum 3D-Objekt
 
-Jedes Teil wird als Dichtefeld aus einfachen Körpern geformt (Kugeln, Kegel, Schläuche mit weichen Übergängen),
-daraus entsteht das Netz, das dann ausgedünnt wird. Alle Maße stehen als Zahlen in `mann.py`. Das ist Absicht: Aus
-denselben Bausteinen entstehen später weitere Körper, Köpfe, Frisuren und Kleidungsstücke für den Builder.
+1. **Gliederpuppe:** `tools/figur/mann.py` baut einen groben Körper in A-Pose (Proportionen wie in der Vorlage, Kopf
+   gut ein Fünftel der Figur). `tools/figur/puppe_ansicht.html` und `puppe.mjs` rendern ihn ohne Perspektive aus
+   0°, 45°, 90°, 135° und 180° (`docs/figur/puppe/*.jpg`). Die Puppe gibt nur Haltung und Blickwinkel vor.
+2. **Zeichnungen:** Der Canva-Bildgenerator zeichnet jede Puppenansicht im Stil der Vorlage neu (zwei
+   Referenzbilder: Puppe + Vorlage A2 bzw. für die schrägen Ansichten Puppe + fertige Zeichnung von vorne/hinten).
+   Weil alle Ansichten derselben Puppe folgen, passen Höhen und Proportionen zueinander (Abweichung rund 2 %).
+   Die Zeichnungen liegen in `tools/figur/vorlagen/mann_*.jpg`.
+3. **Form:** `zeichnung.py` liest die Umrisse. In jeder Höhe wird aus der Breite (Zeichnung von vorne) und der
+   Tiefe (Zeichnung von der Seite) ein runder Querschnitt; Arme bekommen ihre Tiefe aus dem Arm in der
+   Seitenansicht, Schuhe werden getrennt geformt (Breite von vorne, Länge und Höhe von der Seite). Haarspitzen, Nase
+   und Kinn kommen als flache Aufsätze dazu. Die gezeichnete Außenkontur wird vorher 7 Pixel abgetragen.
+4. **Bemalung:** Die fünf Zeichnungen liegen in einem Bild. Gespiegelt ergeben sie acht Blickrichtungen (alle 45°).
+   Die Ansicht zeigt immer die Zeichnung, die zur Kamera passt, und blendet an der Grenze kurz zur nächsten über.
+   Aus den acht Richtungen sieht die Figur deshalb aus wie die Zeichnung; dazwischen wird die nächste Zeichnung
+   leicht verzogen. Für den Rumpf sind die Arme aus Seiten- und Schrägansichten herausgemalt, die Arme selbst
+   bekommen eine Kachel, die überall Armfarbe hat.
+5. **Kontur:** wie gehabt als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Händen und Haarspitzen.
 
-| Knoten im GLB | Inhalt | Für den Builder |
-|---|---|---|
-| `Kopf` | Kopf mit Hals, Ohren, Lidern; Tintenstriche für Brauen, Lidstrich, Nase, Mund | Kopfform, Gesicht |
-| `Augen` | Augäpfel, Iris, Pupille, Glanzpunkt | Augenfarbe |
-| `Bart` | Kinnbart | an/aus, weitere Bärte |
-| `Haare` | ganze Frisur (auch ohne Mütze vollständig) | Frisuren |
-| `Muetze` | gerippte Mütze mit Umschlag | Kopfbedeckungen |
-| `Shirt` | weites T-Shirt, unten und an den Ärmeln hohl | Oberteile |
-| `Arm_L`, `Arm_R` | Arm mit Hand (fünf Finger) | Hautfarbe |
-| `Hose` | weite Jeans mit Faltenstapel, unten hohl | Hosen |
-| `Schuh_L`, `Schuh_R` | eigener Skateschuh, dicke Sohle, Senkel | Schuhe |
-| `Funke_1..3` | leere Punkte für die Glanzsterne | |
+### Die Zeichnungen (Canva-Medien-IDs)
 
-Materialien: `Farbe` (bekommt den Sprühlook), `Tinte` (schwarze Striche, unbeleuchtet), `Flach` (Iris, Pupille).
-Die Farbe steckt in den Punktfarben (`COLOR_0`, linear). **Der Alphawert der Punktfarbe ist das Konturgewicht**
-(1 = volle Konturbreite, kleiner = dünner, etwa an Nase und Fingern). `extras` je Knoten: `kontur` (Faktor für die
-Konturbreite) und `glanz` (wie stark weiße Glanzlichter erscheinen).
+| Ansicht | Kamera | Zeichnung | Puppenbild |
+|---|---|---|---|
+| vorne | 0° | MAHewBpvKAc | MAHewING1GU |
+| schräg vorne | 45° | MAHewBAH1K4 | MAHewMEUrkg |
+| Seite (schaut nach links) | 90° | MAHewGl717k | MAHewM9KfHM |
+| schräg hinten | 135° | MAHewDvcfP0 | MAHewGlgO9c |
+| hinten | 180° | MAHewPPPcKM | MAHewErUPAg |
 
-### So entsteht der Look in der Ansicht (und später im Spiel)
+Prompt-Kern: Puppe exakt in Haltung, Blickwinkel, Bildausschnitt und Proportionen nachzeichnen; Figur und Stil aus
+dem zweiten Referenzbild; reinweißer Hintergrund, keine weiße Außenlinie, kein Boden, kein Schatten, keine Spritzer
+außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an den Schuhen; ausdrücklich erwachsen.
 
-1. **Schwarze Kontur:** dasselbe Netz noch einmal, entlang der Normalen um 13,5 mm aufgeblasen, nur Rückseiten,
-   schwarz. In scharfen Falten (Mützenrippen, Faltenstapel der Jeans) kippt diese Hülle und ergibt von selbst
-   Tintenstriche.
-2. **Weiße Außenlinie:** dieselbe Hülle nochmals 8 mm größer, weiß, ohne Tiefenschreiben und zuerst gezeichnet, so
-   bleibt sie nur außen um die ganze Figur stehen.
-3. **Fläche:** Grundfarbe, zum Schatten hin dunkler und kühler, zum Licht hin heller, die Übergänge zerfallen in
-   Sprühnebel (Körnung im Objektraum, wandert also nicht über die Figur); Randabdunklung; harte weiße Glanzlichter.
-4. **Tintenstriche:** flache schwarze Bänder, die auf der Fläche liegen (Brauen, Mund, Nähte, Falten, Taschen).
+### Aufbau des GLB
 
-Das Licht steht fest zur Kamera (oben links), damit der Look von jeder Seite wie gezeichnet wirkt.
-Geprüft: Godot 4.8 lädt `mann.glb` ohne Fehler (zwölf Teile, drei Markierungen).
+- Knoten `Koerper` (Kopf, Rumpf, Arme, Hose in einem Stück) und `Schuhe`, Material `Zeichnung` (unbeleuchtet).
+- `TEXCOORD_0`: feste Zuordnung aus vorne, hinten und Seite, damit das Modell auch in anderen Programmen bemalt
+  erscheint. Die Ansicht rechnet die Bemalung stattdessen selbst aus Lage und Kamerawinkel.
+- `COLOR_0`: r = 0 für Armhaut (nimmt die Armkachel), g = Konturgewicht, b = Schuh.
+- `extras.abb` am Wurzelknoten: je Zeichnung `a`, `b`, `m`, `m_arm`, `mv` und gemeinsam `kv`
+  (u = a·x + b·z + m, v = kv·y + mv).
 
 ### Offen bei Figur 01
 
-- Rückmeldung des Nutzers zu Proportionen, Gesicht, Haaren, Schuhen und Linienstärke.
-- Die Netze sind ausgedünnte Rohformen (kein sauberes Viereck-Netz, keine UVs). Für das Skelett reicht das; für
-  Blendshapes (Körpertypen stufenlos) bräuchte es ein gemeinsames Netz.
-- Noch nicht gebaut: Skelett und Gewichte, die Frau aus A2, weitere Bausteine, das Brett, der Sprühlook als
-  Godot-Shader im Spiel (dort mit rund 15.000 bis 25.000 Dreiecken je Figur).
-- Die Schuhe sind bewusst ein eigener Entwurf (keine Zehenkappe, kein Streifen, kein Stern).
+- Rückmeldung des Nutzers.
+- **Ein Stück statt Bausteine:** Für den Builder müssen Kopf, Haare, Mütze, Oberteil, Hose und Schuhe getrennt
+  gezeichnet und geformt werden (derselbe Weg je Teil).
+- Zwischen den acht Richtungen wird verzogen, vor allem an Armen und Händen. Mehr Zwischenansichten (alle 22,5°)
+  würden das glätten.
+- Die Form ist grob (reine Form zeigt Ringe und Stufen); Feinheiten trägt die Bemalung.
+- Godot 4.8 lädt die Form ohne Fehler; mit eingebettetem Bild stürzt das Laden im Kopflos-Betrieb ab, die Bemalung
+  ist in Godot also noch nicht geprüft. Für das Spiel muss der Blickwinkel-Shader nach Godot übertragen werden.
+- Noch nicht gebaut: Skelett, die Frau aus A2, das Brett.
+- Schuhe: schwarze Stoffschuhe mit heller Gummikappe und dicker heller Sohle wie in der Vorlage, ohne Logo, Stern
+  oder Markenstreifen. Vor einer Veröffentlichung des Spiels noch einmal auf Nähe zu bekannten Modellen prüfen.
 
 ## Runde 2 (Stand vor der Entscheidung)
 

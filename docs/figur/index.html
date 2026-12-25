@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Depot 9 Figur 01</title>
-<meta name="claude:search" content="Drehbare 3D-Ansicht der ersten Spielfigur für das Skatespiel Depot 9: ein Skater mit oranger Mütze, schwarzem T-Shirt und weiter Jeans im Sprühdosen-Graffiti-Look. Man dreht und zoomt die Figur, schaltet zwischen Sprühdosen-Look, flachen Farben und reiner Form um und blendet einzelne Teile aus. Charakter-Modell, Character Viewer, Turntable.">
+<meta name="claude:search" content="Drehbare 3D-Ansicht der ersten Spielfigur für das Skatespiel Depot 9: ein Skater mit oranger Mütze, schwarzem T-Shirt und weiter Jeans im Sprühdosen-Graffiti-Look, geformt aus drei Zeichnungen (vorne, Seite, hinten). Man dreht und zoomt die Figur und schaltet zwischen der bemalten Figur und der reinen Form um. Charakter-Modell, Character Viewer, Turntable.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -57,30 +57,24 @@ button{font:inherit;color:inherit}
 .gruppe button[aria-pressed="true"]{background:var(--papier);color:var(--tinte)}
 .schalter{border:2px solid var(--papier);background:var(--tinte)}
 .schalter[aria-pressed="true"]{background:var(--dose);border-color:var(--dose);color:var(--tinte)}
-@media (max-width:460px){.reihe>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);min-width:0}.gruppe button,.schalter{padding:9px 11px 8px}}
+@media (max-width:460px){.reihe>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);min-width:0}.gruppe button,.schalter{padding:9px 9px 8px}}
 #fehler{display:none;position:fixed;left:16px;right:16px;top:40%;background:var(--tinte);border:2px solid var(--dose);padding:14px 16px;font-size:15px}
 </style>
 <nav class="leiste" aria-label="Ansicht einstellen">
   <div class="reihe"><span>Look</span>
     <div class="gruppe" id="look">
       <button type="button" data-w="0" aria-pressed="true">Sprühdose</button>
-      <button type="button" data-w="1" aria-pressed="false">Flach</button>
       <button type="button" data-w="2" aria-pressed="false">Nur Form</button>
     </div>
   </div>
   <div class="reihe"><span>Blick</span>
     <div class="gruppe" id="blick">
       <button type="button" data-w="0">Vorne</button>
-      <button type="button" data-w="35">Schräg</button>
+      <button type="button" data-w="45">Schräg</button>
       <button type="button" data-w="90">Seite</button>
       <button type="button" data-w="180">Hinten</button>
     </div>
-    <button type="button" class="schalter" id="dreh" aria-pressed="true">Dreht sich</button>
-  </div>
-  <div class="reihe"><span>Teile</span>
-    <button type="button" class="schalter" data-teil="Muetze" aria-pressed="true">Mütze</button>
-    <button type="button" class="schalter" data-teil="Haare" aria-pressed="true">Haare</button>
-    <button type="button" class="schalter" data-teil="Bart" aria-pressed="true">Bart</button>
+    <button type="button" class="schalter" id="dreh" aria-pressed="true">Drehen</button>
   </div>
 </nav>
 <div id="fehler" role="alert"></div>
@@ -132,83 +126,65 @@ const griff = new OrbitControls(kamera, gl);
 griff.target.set(0, 0.93, 0); griff.enableDamping = true; griff.dampingFactor = 0.08;
 griff.minDistance = 0.9; griff.maxDistance = 9; griff.minPolarAngle = 0.5; griff.maxPolarAngle = 1.85; griff.zoomSpeed = 0.8;
 
-const U = { uArt: { value: 0 }, uZeit: { value: 0 } };
+const U = { uArt: { value: 0 }, uAz: { value: 0 } };
 const VS = `
 attribute vec4 farbe;
 uniform float uDick, uPlus;
-varying vec3 vN, vP, vV, vC;
+varying vec3 vN, vP, vV, vC, vO;
 void main(){
-  vC = farbe.rgb; vP = position;
-  vec4 mv = modelViewMatrix * vec4(position + normalize(normal) * (uDick * farbe.a + uPlus), 1.0);
+  vC = farbe.rgb; vP = position; vO = normal;
+  vec4 mv = modelViewMatrix * vec4(position + normalize(normal) * (uDick * farbe.g + uPlus), 1.0);
   vN = normalMatrix * normal; vV = -mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`;
+/* Fünf Zeichnungen (vorne, hinten, Seite, schräg vorne, schräg hinten) liegen in einem Bild; gespiegelt ergeben sie acht
+   Blickrichtungen. Gezeigt wird die Zeichnung, die zur Kamera passt, an der Grenze zur nächsten wird kurz überblendet. */
 const FS = `
 precision highp float;
-uniform int uArt; uniform float uGlanz;
-varying vec3 vN, vP, vV, vC;
-float h13(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float wolke(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), f.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), f.x), f.y), f.z); }
-vec3 srgb(vec3 c){ return pow(max(c, 0.), vec3(1. / 2.2)); }
+uniform int uArt; uniform sampler2D uBild; uniform vec4 uA[5]; uniform float uMv[5]; uniform float uKv, uAz;
+varying vec3 vN, vP, vV, vC, vO;
+const float ACHTEL = 0.7853981634;
+const int WAS[8] = int[8](0, 3, 2, 4, 1, 4, 2, 3);
+const float SPIEGEL[8] = float[8](1., 1., 1., 1., 1., -1., -1., -1.);
+vec3 hole(int s, float arm){
+  int k = WAS[s]; vec4 a = uA[k];
+  return texture2D(uBild, vec2(a.x * vP.x * SPIEGEL[s] + a.y * vP.z + mix(a.z, a.w, arm), uKv * vP.y + uMv[k])).rgb;
+}
 void main(){
-  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-  vec3 v = normalize(vV), l = normalize(vec3(-.5, .78, .55));
-  vec3 grund = srgb(vC);
-  if (uArt == 1){ gl_FragColor = vec4(grund, 1.); return; }
-  float nl = dot(n, l);
-  if (uArt == 2){ float s = .5 + .5 * nl; gl_FragColor = vec4(vec3(.26, .25, .27) + vec3(.62, .60, .56) * s * s + pow(max(dot(n, normalize(l + v)), 0.), 30.) * .12, 1.); return; }
-  /* Sprühdose: weiche Verläufe, die an den Rändern in Sprühnebel zerfallen */
-  float koernung = fwidth(vP.x) + fwidth(vP.y) + fwidth(vP.z);
-  float fein = clamp(.0016 / max(koernung, 1e-5), 0., 1.);
-  float k1 = h13(floor(vP * 620.)), k2 = h13(floor(vP * 310.) + 7.), w = wolke(vP * 26.);
-  float streu = (mix(.5, k1, fein) - .5);
-  float t = nl * .5 + .5 + (w - .5) * .07;
-  float lum = dot(grund, vec3(.3, .59, .11));
-  vec3 dunkel = mix(grund * grund * vec3(.50, .40, .62), grund * vec3(.30, .26, .42), .5);
-  vec3 hell = mix(grund, mix(vec3(.60, .66, .78), vec3(1., .96, .82), smoothstep(.08, .3, lum)), .30 + .08 * lum);
-  float schatten = 1. - smoothstep(.34, .60, t + streu * .34);
-  float licht = smoothstep(.76, .95, t + streu * .40);
-  vec3 c = mix(grund, dunkel, schatten * .86);
-  c = mix(c, hell, licht * .8);
-  float rand = 1. - max(dot(n, v), 0.);
-  c = mix(c, dunkel * .8, smoothstep(.55, 1., rand + streu * .30) * .62);
-  float glanz = pow(max(dot(n, normalize(l + v)), 0.), 120.);
-  c = mix(c, vec3(1.), step(.55, glanz + streu * .45) * uGlanz);
-  c *= 1. - .16 * step(.955, mix(.5, k2, fein));
-  c += .14 * step(.972, mix(.5, k1, fein)) * (.4 + lum);
-  gl_FragColor = vec4(c, 1.);
+  if (uArt == 2){ vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-.5, .78, .55)); float s = .5 + .5 * dot(n, l);
+    gl_FragColor = vec4(vec3(.26, .25, .27) + vec3(.62, .60, .56) * s * s + pow(max(dot(n, normalize(l + v)), 0.), 30.) * .12, 1.); return; }
+  float f = uAz / ACHTEL, f0 = floor(f + .5), ab = f - f0;
+  int s0 = int(mod(f0 + 16., 8.)), s1 = int(mod(f0 + sign(ab) + 16., 8.));
+  float t = smoothstep(.465, .5, abs(ab)) * .5;
+  vec2 q = normalize(vO.xz + 1e-5);
+  float w0 = float(s0) * ACHTEL, w1 = float(s1) * ACHTEL;
+  float g0 = (1. - t) * smoothstep(-.1, .25, dot(q, vec2(sin(w0), cos(w0)))) + .002;
+  float g1 = t * smoothstep(-.1, .25, dot(q, vec2(sin(w1), cos(w1))));
+  float arm = 1. - step(.5, vC.r);
+  gl_FragColor = vec4((hole(s0, arm) * g0 + hole(s1, arm) * g1) / (g0 + g1), 1.);
 }`;
-const FS_FLACH = `precision highp float; uniform int uArt; varying vec3 vC, vN;
-void main(){ vec3 c = pow(max(vC, 0.), vec3(1. / 2.2)); if (uArt == 2) c = vec3(dot(c, vec3(.33)) * .5 + .3); gl_FragColor = vec4(c, 1.); }`;
 const FS_EIN = `precision highp float; uniform vec3 uTon; void main(){ gl_FragColor = vec4(uTon, 1.); }`;
 
-const stoff = (fs, extra = {}, opt = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: { uArt: U.uArt, uDick: { value: 0 }, uPlus: { value: 0 }, uGlanz: { value: 0.9 }, ...extra }, ...opt });
-const KONTUR = 0.0135, WEISS = 0.008;
+const stoff = (fs, extra = {}, opt = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: { uArt: U.uArt, uDick: { value: 0 }, uPlus: { value: 0 }, ...extra }, ...opt });
+const KONTUR = 0.0105, WEISS = 0.008;
 const figur = new THREE.Group(); szene.add(figur);
-const huellen = [], tinten = [], funken = [], teile = {};
+const huellen = [];
 
 function baue(gltf){
-  const wurzel = gltf.scene, stamm = wurzel.children[0];
+  const wurzel = gltf.scene, stamm = wurzel.children[0], abb = stamm.userData.abb;
   wurzel.updateMatrixWorld(true);
   const netze = [];
-  wurzel.traverse(o => { if (o.isMesh) netze.push(o); else if (o.name.startsWith('Funke')) funken.push(o.getWorldPosition(new THREE.Vector3())); });
+  wurzel.traverse(o => { if (o.isMesh) netze.push(o); });
   for (const o of netze){
-    let teil = o; while (teil.parent && teil.parent !== stamm) teil = teil.parent;
-    const name = teil.name;
-    const gruppe = teile[name] || (teile[name] = new THREE.Group()); gruppe.name = name; figur.add(gruppe);
     const g = o.geometry; g.setAttribute('farbe', g.attributes.color); g.deleteAttribute('color');
-    const art = o.material.name, dick = (teil.userData.kontur ?? 1), glanz = (teil.userData.glanz ?? 0.9);
-    if (art === 'Tinte'){ const m = new THREE.Mesh(g, stoff(FS_EIN, { uTon: { value: new THREE.Color(0x0b0a0a) } })); m.renderOrder = 2; gruppe.add(m); tinten.push(m); continue; }
-    if (art === 'Flach'){ const m = new THREE.Mesh(g, stoff(FS_FLACH)); m.renderOrder = 2; gruppe.add(m); continue; }
-    const f = stoff(FS); f.uniforms.uGlanz.value = glanz;
-    const fl = new THREE.Mesh(g, f); fl.renderOrder = 2; gruppe.add(fl);
-    if (!(dick > 0)) continue;
-    const s = stoff(FS_EIN, { uTon: { value: new THREE.Color(0x0b0a0a) } }, { side: THREE.BackSide }); s.uniforms.uDick.value = KONTUR * dick;
-    const sw = new THREE.Mesh(g, s); sw.renderOrder = 2; gruppe.add(sw);
-    const w = stoff(FS_EIN, { uTon: { value: new THREE.Color(0xffffff) } }, { side: THREE.BackSide, depthWrite: false }); w.uniforms.uDick.value = KONTUR * dick; w.uniforms.uPlus.value = WEISS;
-    const ws = new THREE.Mesh(g, w); ws.renderOrder = 1; gruppe.add(ws);
+    const bild = o.material.map; bild.colorSpace = THREE.NoColorSpace; bild.anisotropy = renderer.capabilities.getMaxAnisotropy(); bild.needsUpdate = true;
+    const f = stoff(FS, { uBild: { value: bild }, uAz: U.uAz, uKv: { value: abb.kv }, uMv: { value: abb.ansichten.map(a => a.mv) },
+      uA: { value: abb.ansichten.map(a => new THREE.Vector4(a.a, a.b, a.m, a.m_arm)) } });
+    const fl = new THREE.Mesh(g, f); fl.renderOrder = 2; figur.add(fl);
+    const s = stoff(FS_EIN, { uTon: { value: new THREE.Color(0x0b0a0a) } }, { side: THREE.BackSide }); s.uniforms.uDick.value = KONTUR;
+    const sw = new THREE.Mesh(g, s); sw.renderOrder = 2; figur.add(sw);
+    const w = stoff(FS_EIN, { uTon: { value: new THREE.Color(0xffffff) } }, { side: THREE.BackSide, depthWrite: false }); w.uniforms.uDick.value = KONTUR; w.uniforms.uPlus.value = WEISS;
+    const ws = new THREE.Mesh(g, w); ws.renderOrder = 1; figur.add(ws);
     huellen.push([sw, ws]);
   }
   /* Farbpfütze unter den Schuhen */
@@ -216,11 +192,6 @@ function baue(gltf){
     vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'precision highp float; varying vec2 q; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } void main(){ float r = length(q * vec2(1., 1.25)) / .62; float a = smoothstep(1., .35, r + (h(floor(q * 240.)) - .5) * .35); gl_FragColor = vec4(.04, .035, .04, a * .78); }' }));
   pf.rotation.x = -Math.PI / 2; pf.position.y = 0.002; pf.renderOrder = 0; szene.add(pf);
-  /* Glanzsterne */
-  const lw = document.createElement('canvas'); lw.width = lw.height = 128; const c = lw.getContext('2d'); c.fillStyle = '#fff'; c.beginPath();
-  for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, e = i % 2 ? 9 : 62; c.lineTo(64 + Math.cos(a) * e, 64 + Math.sin(a) * e); } c.fill();
-  const bild = new THREE.CanvasTexture(lw);
-  funken.forEach((p, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: bild, depthTest: false, transparent: true })); s.position.copy(p); s.userData.g = 0.075 - i * 0.012; s.scale.setScalar(s.userData.g); s.renderOrder = 4; szene.add(s); funken[i] = s; });
   setzeLook(0);
 }
 
@@ -228,8 +199,6 @@ function baue(gltf){
 function setzeLook(a){
   U.uArt.value = a;
   for (const [s, w] of huellen){ s.visible = a !== 2; w.visible = a === 0; }
-  for (const t of tinten) t.visible = a !== 2;
-  for (const f of funken) f.visible = a === 0;
   wand.style.opacity = a === 2 ? 0.25 : 1;
   document.querySelectorAll('#look button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === a));
 }
@@ -258,22 +227,21 @@ const setzeDreh = an => { dreht = an; drehKnopf.setAttribute('aria-pressed', an)
 document.getElementById('look').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setzeLook(+b.dataset.w); });
 document.getElementById('blick').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ setzeDreh(false); blick(+b.dataset.w); } });
 drehKnopf.addEventListener('click', () => setzeDreh(!dreht));
-document.querySelectorAll('[data-teil]').forEach(b => b.addEventListener('click', () => { const an = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', an); if (teile[b.dataset.teil]) teile[b.dataset.teil].visible = an; }));
 gl.addEventListener('pointerdown', () => { setzeDreh(false); document.getElementById('hinweis').style.display = 'none'; });
 addEventListener('resize', passeAn);
 
 let zuletzt = performance.now();
 function bild(){
   const jetzt = performance.now(), dt = Math.min(0.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
-  if (dreht){ const p = kamera.position, w = Math.atan2(p.x, p.z) + dt * 0.45, r = Math.hypot(p.x, p.z); p.set(Math.sin(w) * r, p.y, Math.cos(w) * r); }
+  if (dreht){ const p = kamera.position, w = Math.atan2(p.x, p.z) + dt * 0.4, r = Math.hypot(p.x, p.z); p.set(Math.sin(w) * r, p.y, Math.cos(w) * r); }
   griff.update();
-  funken.forEach((f, i) => { if (f.isSprite) f.scale.setScalar(f.userData.g * (RUHE ? 1 : 0.82 + 0.18 * Math.sin(jetzt / 420 + i * 2.1))); });
+  U.uAz.value = Math.atan2(kamera.position.x, kamera.position.z);
   renderer.render(szene, kamera);
 }
-passeAn(); setzeDreh(dreht); blick(22, true);
+passeAn(); setzeDreh(dreht); blick(45, true);
 new GLTFLoader().load('mann.glb', g => {
   baue(g);
-  if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); renderer.render(szene, kamera); }; window.__teil = (n, an) => { teile[n].visible = an; }; window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
+  if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); U.uAz.value = Math.atan2(kamera.position.x, kamera.position.z); renderer.render(szene, kamera); };  window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
   else renderer.setAnimationLoop(bild);
 }, undefined, () => melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'));
 </script>

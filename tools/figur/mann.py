@@ -1,7 +1,7 @@
-"""Figur 01: der Skater mit der Muetze (Spruehdosen-Look), als 3D-Objekt ohne Skelett.
+"""Gliederpuppe fuer Figur 01: grober Koerper in A-Pose, nur als Haltungsvorlage fuer die Zeichnungen.
 
 Aufruf:  python3 tools/figur/mann.py [Zielpfad.glb] [nur=Kopf,Haare,...]
-Alle Teile sind einzeln benannt, damit daraus spaeter der Charakter-Builder wird.
+Die fertige Figur entsteht in zeichnung.py aus den Zeichnungen; diese Puppe gibt nur Haltung und Proportionen vor.
 Haltung: A-Pose (Arme schraeg nach unten, Beine leicht gespreizt) fuer das spaetere Skelett.
 """
 import sys
@@ -619,7 +619,7 @@ def baue_schuh():
 
 # ====================================================================== Zusammenbau
 def main():
-    ziel = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("nur=") else "konzept/charaktere/modelle/mann.glb"
+    ziel = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("nur=") else "/tmp/puppe.glb"
     nur = next((a[4:].split(",") for a in sys.argv[1:] if a.startswith("nur=")), None)
     will = lambda n: nur is None or n in nur
     teile, marken = [], {}
