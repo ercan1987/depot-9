@@ -121,8 +121,8 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
 - Der Umriss des Netzes deckt sich mit den fünf Zeichnungen zu 85 bis 92 % (Fläche gemeinsam / Fläche zusammen).
 - Textur (fünfte Fassung): Prüfbilder aus acht Richtungen, Nahaufnahmen von Kopf (acht Richtungen), Rumpf und Beinen
   (je sechs), Schuhen und Händen, dazu von oben, von unten und im Handyformat. Keine Schmierer, keine Doppelungen,
-  keine fremden Farben an Nachbarteilen. Prüfbilder entstehen mit den Hilfsskripten aus der Arbeitsumgebung
-  (Puppeteer auf `docs/figur/index.html?test`, Aufruf `window.__bild(grad, look, nah, hoch, ziel)`).
+  keine fremden Farben an Nachbarteilen. Prüfbilder: `tools/figur/pruefbilder.sh ganz|kopf|rumpf|beine|schuh|oben`
+  (Puppeteer auf `docs/figur/index.html?test`; Voraussetzungen im Kopf von `pruefbilder.mjs`).
 - glTF-Validator: 0 Fehler, 0 Warnungen.
 - Godot 4.8: Der normale Import (`godot --headless --import`) liefert alle neun Teile mit Material „Zeichnung“,
   unbeleuchtet, Textur 2048 × 2048. Die Figur ist damit in Godot ohne eigenen Shader bemalt; nur die Kontur braucht
