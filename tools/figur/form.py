@@ -58,7 +58,7 @@ def ring(c, R, r, M=None):
     return f
 
 
-def locke(punkte, r0, r1, quer, flach=0.55, n=6):
+def locke(punkte, r0, r1, quer, flach=0.55, n=14):
     """Haarstraehne: Bezier durch drei Punkte, laeuft spitz aus, in Richtung `quer` platt gedrueckt."""
     a, b, c = (np.asarray(p, F) for p in punkte)
     t = np.linspace(0, 1, n + 1)[:, None]
@@ -103,17 +103,10 @@ def skaliert(f, s):
 # Vorbild ist der Kopf des Mannes in Bild A2 (Concept Art): langes Gesicht, breite Wangen, kantiger Kiefer, der zum
 # kraeftigen Kinn zulaeuft, kleine Nase mit runder Spitze, grosse Augen dicht unter dem Muetzenrand. Die erste Kopfform
 # folgte der Gliederpuppe (eingeschnuerter Kiefer, langer Nasenkegel, Bartzapfen am Kinn) und sah dem Concept Art
-# nicht aehnlich. Gemessen an A2, umgerechnet auf den Abstand Muetzenrand (1,645) bis Kinn (1,462): Brauen 1,63,
-# Augen 1,60 und je 4,8 cm neben der Mitte, Nasenspitze 1,564, Mund 1,54, Bart ab 1,51. Das Gesicht ist 20 cm breit
-# an den Wangen, 16 cm auf Mundhoehe und laeuft zum Kinn (1,462) spitz zu. Augen, Brauen, Mund und Bart sind gemalt (gesicht.py).
-KOPF_S = np.array([1.20, 1.07, 1.18], F)      # Haare und Muetze werden im Einheitsmass geformt und dann so gestreckt
-KOPF_T = np.array([0.0, 1.64, 0.005], F)
-
-
-def kopf_welt(m):
-    return Netz(m.v * KOPF_S + KOPF_T, m.f)
-
-
+# nicht aehnlich. Gemessen an A2 mit der Figurhoehe als Massstab (915 Bildpunkte = 1,795 m): vom Kinn (1,462) bis zu den
+# Augen 13,9 cm, bis zum Muetzenrand 22 cm, bis zum Scheitel der Muetze 34 cm. Augen 1,60, Nasenspitze 1,566, Mund 1,54,
+# Bart ab 1,51. Das Gesicht ist 20 cm breit an den Wangen, 16 cm auf Mundhoehe und laeuft zum Kinn spitz zu; der Hals ist
+# 7,4 cm duenn, das Ohr 6,5 cm hoch (1,56 bis 1,625) und steht ab. Augen, Brauen, Mund und Bart sind gemalt (gesicht.py).
 GESICHT_P = [  # y, cx, cz, halbe Breite, halbe Tiefe: das Gesicht vom Kinn bis unter die Muetze (oben im Schaedel versenkt)
     (1.462, 0, 0.078, 0.019, 0.020), (1.476, 0, 0.068, 0.033, 0.034), (1.496, 0, 0.055, 0.049, 0.048), (1.520, 0, 0.042, 0.066, 0.060),
     (1.546, 0, 0.032, 0.083, 0.070), (1.575, 0, 0.022, 0.096, 0.078), (1.610, 0, 0.008, 0.102, 0.092), (1.645, 0, -0.008, 0.100, 0.104),
@@ -121,63 +114,118 @@ GESICHT_P = [  # y, cx, cz, halbe Breite, halbe Tiefe: das Gesicht vom Kinn bis 
 
 
 def baue_kopf():
-    fe = Feld((-0.15, 1.30, -0.16), (0.15, 1.80, 0.19), 0.0018)
+    fe = Feld((-0.16, 1.30, -0.16), (0.16, 1.80, 0.19), 0.0018)
     fe.dazu(ei((0, 1.655, -0.012), (0.108, 0.125, 0.118)))                              # Schaedel
     fe.dazu(profil(GESICHT_P, 0.016, p=2.6), k=0.020)                                   # Wangen und kantiger Kiefer bis zum Kinn
-    for s in (-1, 1):
-        fe.dazu(gedreht(ei((0, 0, 0), (0.013, 0.032, 0.022)), rz(s * 0.2) @ ry(s * 0.45), (s * 0.107, 1.580, -0.026)), k=0.008)  # Ohr
+    for s in (-1, 1):                                                                   # Ohr: gross und abstehend, liegt frei vor den Haaren
+        fe.dazu(gedreht(ei((0, 0, 0), OHR_R), ohr_rahmen(s), (s * OHR[2], OHR[0], OHR[1])), k=0.007)
     fe.dazu(ei((0, 1.485, 0.085), (0.024, 0.020, 0.018)), k=0.016)                      # Kinn
     fe.dazu(ei((0, 1.538, 0.092), (0.036, 0.015, 0.015)), k=0.022)                      # Mundpartie, nur leicht gewoelbt
-    fe.dazu(kegel((0, 1.610, 0.088), (0, 1.572, 0.114), 0.0100, 0.0120), k=0.018)       # Nasenruecken, laeuft weich in die Stirn
-    fe.dazu(ei((0, 1.566, 0.118), (0.0145, 0.0120, 0.0150)), k=0.007)                   # Nasenspitze, rund und leicht nach oben
+    fe.dazu(kegel((0, 1.612, 0.088), (0, 1.573, 0.115), 0.0110, 0.0135), k=0.018)       # Nasenruecken, laeuft weich in die Stirn
+    fe.dazu(ei((0, 1.566, 0.120), (0.0165, 0.0135, 0.0165)), k=0.007)                   # Nasenspitze, rund und leicht nach oben
     for s in (-1, 1):
-        fe.dazu(kugel((s * 0.0115, 1.5610, 0.108), 0.0070), k=0.008)                    # Nasenfluegel
-    fe.dazu(kegel((0, 1.36, -0.036), (0, 1.52, 0.000), 0.041, 0.041), k=0.02)           # Hals, leicht nach vorn geneigt
+        fe.dazu(kugel((s * 0.0135, 1.5605, 0.108), 0.0078), k=0.008)                    # Nasenfluegel
+    fe.dazu(kegel((0, 1.36, -0.036), (0, 1.52, 0.000), 0.037, 0.037), k=0.02)           # Hals: duenn, leicht nach vorn geneigt
     return fe
 
 
-MUETZE_M = rx(-0.24)        # die Muetze sitzt schraeg: vorn hoeher als im Nacken
+OHR = (1.592, -0.020, 0.108)        # Mitte des Ohrs: Hoehe, Tiefe, Abstand von der Mitte
+OHR_R = (0.012, 0.034, 0.024)       # Halbachsen: Dicke, Hoehe, Tiefe
 
 
+def ohr_rahmen(s):
+    """Das Ohr haengt vorn am Kopf und steht hinten ab; seine Aussenflaeche zeigt schraeg nach vorn."""
+    return rz(s * 0.20) @ ry(-s * 0.66)
+
+
+def stirn_z(x, y):
+    """Wie weit vorn die Stirn an der Stelle (x, y) liegt (Gesichtsprofil und Schaedel, ohne Nase)."""
+    G = np.array(GESICHT_P)
+    cz, a, b = (np.interp(y, G[:, 0], G[:, i]) for i in (2, 3, 4))
+    vorn = cz + b * (1 - min(abs(x) / a, 1.0) ** 2.6) ** (1 / 2.6)
+    q = 1 - (x / 0.108) ** 2 - ((y - 1.655) / 0.125) ** 2
+    return max(vorn, -0.012 + 0.118 * np.sqrt(q) if q > 0 else -1.0)
+
+
+# ====================================================================== Muetze
+# Am Vorbild gemessen (Figurhoehe als Massstab): Die Muetze ist so breit wie der ganze Kopf hoch ist (33 cm) und damit
+# gut anderthalbmal so breit wie das Gesicht. Sie sitzt hoch auf der Stirn (Rand vorn 8 cm ueber den Augen, bei 1,684 m)
+# und faellt nach hinten ab (seitlich 1,634, im Nacken 1,58). Der umgeschlagene Rand ist 6,5 cm hoch, die Kuppel
+# darueber flach; Scheitel bei 1,80 m. Zwischen Schaedel und Muetze liegen Haare.
+MUETZE_C = np.array([0.0, 1.655, -0.015], F)      # Mitte
+MUETZE_NEIGUNG = 0.31                             # Bogenmass: vorn hoeher als im Nacken (knapp 18 Grad)
+MUETZE_M = rx(-MUETZE_NEIGUNG)
+MUETZE_KUPPEL = (0.156, 0.146, 0.156)             # Halbachsen im Rahmen der Muetze
+MUETZE_RAND = (0.166, 0.162, 0.166)
+RAND_UNTEN, RAND_OBEN = -0.022, 0.048             # der umgeschlagene Rand, Hoehe im Rahmen der Muetze
+
+
+def baue_muetze():
+    fe = Feld((-0.20, 1.52, -0.22), (0.20, 1.83, 0.19), 0.0022)
+    kuppel = geschnitten(ei((0, 0, 0), MUETZE_KUPPEL), ebene((0, RAND_UNTEN + 0.010, 0), (0, -1, 0)), k=0.004)
+    rand = geschnitten(ei((0, 0, 0), MUETZE_RAND), ebene((0, RAND_OBEN, 0), (0, 1, 0)), ebene((0, RAND_UNTEN, 0), (0, -1, 0)), k=0.010)
+    fe.dazu(gedreht(vereint(kuppel, rand, k=0.004), MUETZE_M, MUETZE_C))
+    return fe
+
+
+# ====================================================================== Haare
+# Am Vorbild: Die Haare kommen rundum unter dem Muetzenrand hervor. An den Seiten liegen sie HINTER den Ohren, das Gesicht
+# und die Ohren bleiben frei. Auf jeder Seite schwingen zwei grosse Spitzen nach aussen und oben (auf Augen- und auf
+# Mundhoehe, bis 22 cm neben der Mitte: die Haare sind breiter als die Muetze), darunter haengen duenne Straehnen bis zum
+# Hals. Am Hinterkopf (im Vorbild nicht zu sehen) liegt eine glatte Masse, nur ihre Spitzen schwingen unten nach aussen. Vorn fallen spitze Straehnen schraeg in die Stirn bis auf die Brauen. Die erste Fassung hatte rundum dicke
+# Wuelste, die Wangen und Ohren verdeckten.
 def rad(grad):
     return np.array([np.sin(np.radians(grad)), 0, np.cos(np.radians(grad))], F)
 
 
+#        Seite, Winkel um den Kopf (90 = seitlich, 180 = hinten), Abstand von der Achse (Ansatz, Bogen, Spitze), Hoehe (ebenso), Dicke
+SCHWUENGE = [
+    (-1, 106, (0.128, 0.190, 0.244), (1.634, 1.578, 1.622), 0.042),      # seine Rechte (im Vorbild vorn): Fluegel auf Augenhoehe
+    (-1, 117, (0.118, 0.196, 0.250), (1.598, 1.498, 1.540), 0.044),      # ... und der grosse Schwung auf Mundhoehe
+    (-1, 128, (0.100, 0.150, 0.205), (1.560, 1.462, 1.474), 0.028),      # darunter, am Kiefer
+    (-1, 140, (0.118, 0.176, 0.228), (1.570, 1.478, 1.512), 0.036),      # hinten nur noch eine Reihe: die Spitzen der langen Haare
+    (-1, 157, (0.112, 0.168, 0.216), (1.560, 1.462, 1.488), 0.036),
+    (-1, 173, (0.108, 0.162, 0.208), (1.556, 1.452, 1.472), 0.036),
+    (1, 104, (0.128, 0.190, 0.246), (1.638, 1.590, 1.640), 0.041),       # seine Linke: Fluegel etwas hoeher
+    (1, 119, (0.118, 0.186, 0.236), (1.604, 1.533, 1.577), 0.042),
+    (1, 129, (0.100, 0.146, 0.192), (1.565, 1.474, 1.492), 0.028),
+    (1, 142, (0.118, 0.174, 0.224), (1.572, 1.486, 1.522), 0.036),
+    (1, 160, (0.112, 0.166, 0.212), (1.560, 1.468, 1.498), 0.036),
+    (1, 177, (0.108, 0.160, 0.204), (1.556, 1.458, 1.482), 0.036),
+]
+#        Ansatz x, Spitze x, Spitze y, Dicke am Ansatz: Straehnen in der Stirn (von seiner Linken zur Rechten); sie
+#        beginnen verdeckt im Muetzenrand, ueberlappen sich dort und laufen schraeg zu seiner Rechten spitz aus
+STIRNHAAR = [(0.112, 0.104, 1.618, 0.020), (0.080, 0.054, 1.644, 0.021), (0.046, 0.010, 1.622, 0.022), (0.010, -0.014, 1.650, 0.019),
+             (-0.024, -0.050, 1.636, 0.021), (-0.062, -0.082, 1.650, 0.020), (-0.106, -0.104, 1.618, 0.020)]
+HAAR_UNTEN = (1.612, 0.51)                 # Unterkante der Haarlage unter der Muetze: Hoehe bei z = 0, Steigung nach vorn
+                                           # (vorn endet sie im Muetzenrand, dort haengen nur die Straehnen heraus)
+
+
+def haar_locken():
+    """Alle Straehnen als (drei Bezier-Punkte, Dicke am Ansatz, Dicke an der Spitze, Richtung zum Plattdruecken, wie platt)."""
+    achse = np.array([0, 0, MUETZE_C[2]], F)
+    L = []
+    for s, az, ab, ho, dick in SCHWUENGE:
+        r = rad(az * s)
+        L.append((tuple(r * ab[i] + achse + np.array([0, ho[i], 0], F) for i in range(3)), dick, 0.0060, np.cross(r, [0, 1, 0]), 0.72))
+    for xa, xs, ys, dick in STIRNHAAR:
+        za = MUETZE_C[2] + 0.150 * np.sqrt(max(1 - (xa / 0.150) ** 2, 0.05)) * 0.78
+        ya = MUETZE_C[1] + RAND_UNTEN / np.cos(MUETZE_NEIGUNG) + np.tan(MUETZE_NEIGUNG) * (za - MUETZE_C[2]) + 0.016   # im Muetzenrand verdeckt
+        ym = ys + 0.55 * (ya - ys)
+        mitte = (0.6 * xa + 0.4 * xs, ym, stirn_z(0.6 * xa + 0.4 * xs, ym) + 0.022)
+        L.append((((xa, ya, za), mitte, (xs, ys, stirn_z(xs, ys) + 0.002)), dick, 0.0042, np.array([0, 0.25, 1], F), 0.45))
+    return L
+
+
 def baue_haare():
-    rng = np.random.default_rng(11)
-    hoch = lambda y, z=0.0: np.array([0, y, z], F)
-    fe = Feld((-0.21, -0.20, -0.215), (0.21, 0.14, 0.12), 0.0020)
-    masse = geschnitten(ei((0, 0.015, -0.012), (0.102, 0.118, 0.112)), ebene((0, 0.040, 0.080), (0, -0.6, 1)), ebene((0, -0.105, 0), (0, -1, 0.25)), k=0.012)
-    fe.dazu(masse)
-    straehnen = []
-    for seite in (1, -1):
-        for az in (58, 84, 110, 136, 160, 178):
-            az += rng.uniform(-6, 6)
-            l = rng.uniform(0.8, 1.2)
-            r = rad(az * seite)
-            # obere Lage: steht unter dem Muetzenrand ab, Spitze schwingt nach oben
-            straehnen.append(((r * 0.088 + hoch(-0.008, -0.010), r * 0.120 + hoch(-0.052 * l, -0.010), r * (0.120 + 0.046 * l) + hoch(-0.040 + 0.010 * l, -0.012)), 0.027, 0.003, r))
-            # untere Lage: bis unter das Kinn, schlaegt nach aussen
-            l = rng.uniform(0.8, 1.25)
-            r = rad((az + rng.uniform(8, 18)) * seite)
-            straehnen.append(((r * 0.084 + hoch(-0.035, -0.010), r * 0.112 + hoch(-0.118 * l, -0.012), r * (0.112 + 0.050 * l) + hoch(-0.128 * l + 0.022, -0.016)), 0.032, 0.003, r))
-    vorn = np.array([0, 0, 1], F)
-    straehnen += [  # Straehnen unter dem Muetzenrand in die Stirn
-        (((0.046, 0.012, 0.092), (0.060, -0.010, 0.094), (0.076, -0.030, 0.086)), 0.013, 0.002, vorn),
-        (((-0.036, 0.014, 0.096), (-0.056, -0.008, 0.094), (-0.070, -0.026, 0.088)), 0.013, 0.002, vorn),
-    ]
-    for pkt, r0, r1, quer in straehnen:
-        f, lo, hi = locke(pkt, r0, r1, quer)
-        fe.dazu(f, lo, hi, k=0.007)
-    fe.nur(gedreht(lambda X, Y, Z: Y + 0.002 + 0 * X + 0 * Z, MUETZE_M), k=0.004)   # oben endet das Haar knapp im Muetzenrand
-    return fe
-
-
-def baue_muetze():
-    fe = Feld((-0.135, -0.07, -0.16), (0.135, 0.19, 0.15), 0.0020)
-    kuppel = geschnitten(ei((0, 0.045, 0.006), (0.103, 0.105, 0.117)), ebene((0, 0.035, 0), (0, -1, 0)), k=0.004)
-    rand = geschnitten(ei((0, 0.045, 0.006), (0.117, 0.119, 0.131)), ebene((0, 0.052, 0), (0, 1, 0)), ebene((0, -0.012, 0), (0, -1, 0)), k=0.014)
-    fe.dazu(gedreht(vereint(kuppel, rand, k=0.006), MUETZE_M))
+    fe = Feld((-0.27, 1.40, -0.28), (0.27, 1.73, 0.17), 0.0022)
+    unter_rand = gedreht(lambda X, Y, Z: Y - (RAND_UNTEN + 0.010) + 0 * X + 0 * Z, MUETZE_M, MUETZE_C)   # endet knapp im Muetzenrand
+    unten = lambda X, Y, Z: (HAAR_UNTEN[0] + HAAR_UNTEN[1] * Z - Y) * 0.93 + 0 * X
+    fe.dazu(geschnitten(ei(MUETZE_C, (0.152, 0.128, 0.152)), unter_rand, unten, k=0.010))                 # Lage unter der Muetze, rundum
+    fe.dazu(geschnitten(ei((0, 1.580, -0.086), (0.134, 0.104, 0.104)), unter_rand, k=0.010), k=0.014)      # die Masse am Hinterkopf bis in den Nacken, glatt
+    for pkt, r0, r1, quer, flach in haar_locken():
+        f, lo, hi = locke(pkt, r0, r1, quer, flach)
+        fe.dazu(f, lo, hi, k=0.008)
     return fe
 
 
@@ -341,9 +389,9 @@ def baue():
     teile = {}
     teile["Kopf"] = sauber(baue_kopf())
     log("Kopf")
-    teile["Haare"] = kopf_welt(sauber(baue_haare(), 0))
+    teile["Haare"] = sauber(baue_haare(), 0)
     log("Haare")
-    teile["Muetze"] = kopf_welt(sauber(baue_muetze()))
+    teile["Muetze"] = sauber(baue_muetze())
     teile["Shirt"] = sauber(baue_shirt())
     log("Shirt")
     teile["Arm_L"] = sauber(baue_arm())

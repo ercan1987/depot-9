@@ -1,8 +1,8 @@
 """Schnelle Ansicht des gemalten Gesichts, ohne Textur und ohne Browser.
 
-Der Kopf wird mit raster.py gezeichnet; fuer jeden Bildpunkt des Kopfes wird der Ort auf der Form bestimmt und dort
-gesicht.male_kopf ausgewertet (dieselbe Funktion, die spaeter die Textur malt). Haare, Muetze und Shirt sind einfarbig,
-die Kontur ist aus Tiefenspruengen nachgeahmt. Zum Entwerfen des Gesichts; das Ergebnis im Betrachter pruefen
+Kopf, Haare und Muetze werden mit raster.py gezeichnet; fuer jeden Bildpunkt wird der Ort auf der Form bestimmt und dort
+dieselbe Malfunktion ausgewertet, die spaeter die Textur malt (gesicht.male_kopf, malen.male_haare, malen.male_muetze).
+Das Shirt ist einfarbig, die Kontur ist aus Tiefenspruengen nachgeahmt. Zum Entwerfen des Gesichts; das Ergebnis im Betrachter pruefen
 weiterhin pruefbilder.sh.
 
 Aufruf: gesicht_probe.py netz.npz hoch.npz bild.jpg [dreh:neig,dreh:neig,...] [Pixel je Meter] [vergleich.jpg]
@@ -14,13 +14,13 @@ import numpy as np
 
 import figur
 from gesicht import male_kopf
-from malen import himmel
+from malen import besprueht, grundhelle, himmel, male_haare, male_muetze, rauschen
 from raster import zeichne
 
 netz, hoch, ziel = sys.argv[1:4]
 blicke = [tuple(float(a) for a in b.split(":")) for b in (sys.argv[4] if len(sys.argv) > 4 else "-35:0,0:0,35:0,90:0,0:20").split(",")]
 S = float(sys.argv[5]) if len(sys.argv) > 5 else 2600.0
-B, H, MITTE = int(0.42 * S), int(0.44 * S), np.array([0.0, 1.615, 0.0])
+B, H, MITTE = int(0.50 * S), int(0.44 * S), np.array([0.0, 1.615, 0.0])
 
 teile = [t for t in figur.lade_teile(netz, hoch) if t["name"] in ("Kopf", "Haare", "Muetze", "Shirt")]
 V = np.concatenate([t["v"] for t in teile])
@@ -31,9 +31,8 @@ teil = np.concatenate([np.full(len(t["f"]), i) for i, t in enumerate(teile)])
 kopf = [t["name"] for t in teile].index("Kopf")
 woelb = np.concatenate([np.clip(t["woelb"] / 45.0, -1, 1) for t in teile])
 k0, k1 = start[kopf], start[kopf + 1]
-ao = np.full(len(V), 0.9, np.float32)
-ao[k0:k1] = himmel(V, Fl, V[k0:k1], N[k0:k1], 48, 380)
-grund = {"Haare": (19, 18, 21), "Muetze": (238, 95, 12), "Shirt": (25, 25, 27)}
+ao = himmel(V, Fl, V, N, 48, 380).astype(np.float32)
+spanne = [np.percentile(t["v"][:, 1], [2, 98]) for t in teile]
 bilder = []
 for dreh, neig in blicke:
     a, b = np.radians(dreh), np.radians(neig)
@@ -56,13 +55,22 @@ for dreh, neig in blicke:
     Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-12
     bild = np.full((H, B, 3), (214, 206, 190), np.float32)
     art = teil[idb[ys, xs]]
+    aop, wp = misch(ao[:, None])[:, 0], misch(woelb[:, None])[:, 0]
     for i, t in enumerate(teile):
         m = art == i
+        if not m.any():
+            continue
+        p, n, a, w = P[m].astype(np.float32), Nn[m].astype(np.float32), aop[m].astype(np.float32), wp[m].astype(np.float32)
+        z = np.random.default_rng(5).random(len(p)).astype(np.float32)
+        hell, _ = grundhelle(p, n, a, w, spanne[i])
         if i == kopf:
-            rng = np.random.default_rng(5)
-            farbe = male_kopf(P[m].astype(np.float32), Nn[m].astype(np.float32), misch(ao[:, None])[m, 0], misch(woelb[:, None])[m, 0], rng.random(int(m.sum())).astype(np.float32))
+            farbe = besprueht(male_kopf(p, n, a, w, z), p, a, 0.45)
+        elif t["name"] == "Haare":
+            farbe = besprueht(male_haare(p, n, hell, z, w), p, a, 1.0)
+        elif t["name"] == "Muetze":
+            farbe = besprueht(male_muetze(p, n, hell, z, rauschen(p, 0.02, 2)), p, a, 1.0)
         else:
-            farbe = np.array(grund[t["name"]], np.float32) * (0.72 + 0.5 * np.clip(Nn[m] @ np.array([-0.3, 0.6, 0.74]), 0, 1))[:, None]
+            farbe = np.array((25, 25, 27), np.float32) * (0.72 + 0.5 * np.clip(n @ np.array([-0.3, 0.6, 0.74], np.float32), 0, 1))[:, None]
         bild[ys[m], xs[m]] = farbe
     # Kontur: wo die Tiefe springt oder ein anderes Teil beginnt
     tiefe = np.where(idb >= 0, zb, zb[idb >= 0].min() - 0.2 * S)

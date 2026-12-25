@@ -15,7 +15,7 @@ Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschn
 
 ## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
 
-Stand 25.12.2026, **sechste Fassung: Gesicht komplett neu, nach dem Concept Art gemalt**. Verlauf der Rückmeldungen:
+Stand 25.12.2026, **siebte Fassung: Kopf, Haare, Mütze und Ohr am Concept Art ausgemessen und angeglichen**. Verlauf der Rückmeldungen:
 1. Erste Fassung (von Hand aus Grundkörpern, per Shader eingefärbt): „Sieht sehr schlecht aus. Orientiere dich an
    der 2D-Vorlage!“
 2. Zweite Fassung (Form direkt aus den Umrissen der Zeichnungen gestapelt): Die Bemalung passte, aber das Netz „würde
@@ -34,9 +34,16 @@ Stand 25.12.2026, **sechste Fassung: Gesicht komplett neu, nach dem Concept Art 
    Vorbild nehmen. Er wirkt nicht gut.“ Ursachen: eingeschnürter Kiefer mit Bartzapfen und langem Nasenkegel (die
    Form folgte der Gliederpuppe statt A2), das Abziehbild stammte aus einer nachgezeichneten Ansicht, die selbst von
    A2 abwich, und das Gesicht hatte in der Textur nur gut 170 Bildpunkte Breite.
-6. Sechste Fassung (diese): **Kopf neu geformt und neu vernetzt, Gesicht gemalt statt abgezogen** (`gesicht.py`),
-   Gesichtsschale mit dreifacher Texturdichte, Hauttöne aus A2 gemessen. Alle anderen Teile haben dasselbe Netz wie
-   in Fassung 5 (Punkt für Punkt geprüft); nur ihre Lage auf dem Texturblatt ist neu gepackt. Wartet auf Rückmeldung.
+6. Sechste Fassung: **Kopf neu geformt und neu vernetzt, Gesicht gemalt statt abgezogen** (`gesicht.py`),
+   Gesichtsschale mit dreifacher Texturdichte, Hauttöne aus A2 gemessen. Im Bericht standen drei Abweichungen vom
+   Concept Art: Haare verdecken Ohren und Wangen (von der Seite fast das ganze Gesicht), Kopf und Mütze im Verhältnis
+   anders, Ausdruck fest. Rückmeldung: „Ok dann lass uns die Abweichung gleich null setzen und perfektionieren.“
+7. Siebte Fassung (diese): **A2 am Kopf mit Messgitter ausgemessen** (Figurhöhe als Maßstab) und danach Mütze, Haare,
+   Ohr, Hals und Gesichtszüge neu gebaut. Ergebnis der Messung: Das Gesicht selbst passte schon (Kinn bis Augen
+   13,9 cm in A2 wie am Modell, Kopfhöhe 34 cm), aber die Mütze war ein Fünftel zu schmal (28 statt 33 cm) und saß
+   4 cm zu tief in der Stirn, die Haare waren zu schmal (39 statt 44 cm) und lagen vor statt hinter den Ohren, der
+   Hals war zu dick, Augen, Brauen und Mund waren kleiner als gezeichnet. Kopf, Haare und Mütze sind neu vernetzt,
+   Shirt, Arme, Hose und Schuhe Punkt für Punkt wie zuvor. Wartet auf Rückmeldung.
 
 **Regel aus Fassung 4:** Vor jeder Abgabe die Prüfbilder aus acht Richtungen und die Nahaufnahmen (Kopf, Rumpf, Beine,
 Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren Fehler beheben, nicht nur erwähnen.
@@ -44,9 +51,9 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
 - **Ansehen:** https://claude.ai/artifact/GpvjXH7MP7RkNiXh8hzVdU (privat) und öffentlich
   https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, Look umschalten: Sprühdose (bemalt), Form (Ton),
   Netz (Drahtgitter mit Zahl der Vierecke und Dreiecke), **Textur** (das Texturblatt mit den Kanten der Abwicklung).
-- **Modell:** `docs/figur/mann.glb`: 17.271 Vierecke = 34.542 Dreiecke in neun benannten Teilen (Kopf, Haare,
+- **Modell:** `docs/figur/mann.glb`: 21.672 Vierecke = 43.344 Dreiecke in neun benannten Teilen (Kopf, Haare,
   Muetze, Shirt, Arm_L, Arm_R, Hose, Schuh_L, Schuh_R), 1,80 m, Y oben, Blick nach +Z, A-Pose. Material
-  „Zeichnung“ (unbeleuchtet) mit eingebetteter Textur 2048 × 2048; dieselbe Textur liegt zum Ansehen als
+  „Zeichnung“ (unbeleuchtet) mit eingebetteter Textur 2560 × 2560 (bis Fassung 6: 2048); dieselbe Textur liegt zum Ansehen als
   `docs/figur/mann_textur.jpg` daneben. **Ansicht:** `docs/figur/index.html` (three.js 0.170).
 - **Bauen** (zusammen gut eine Minute; braucht numpy, scipy, scikit-image, opencv, pyfqmr, gcc und
   `pip install bpy`, also Blender als Python-Modul, hier 5.3.1):
@@ -80,6 +87,16 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
    `sdf.py`), mit den Maßen aus Schritt 3 im Kopf jedes Abschnitts. Arm und Hand sind ein Stück. Säume sind flach
    geschlossen (Hose steckt im Shirt, Arm im Ärmel, Schuh im Hosenbein). Augen, Brauen, Mund, Schnürsenkel und Nähte
    sind nur gemalt.
+   **Mütze, Haare, Ohr, Hals (siebte Fassung), an A2 gemessen:** Die Mütze ist so breit wie der Kopf hoch ist
+   (33 cm, gut anderthalbmal so breit wie das Gesicht), sitzt hoch auf der Stirn (Rand vorn bei 1,684 m, 8 cm über
+   den Augen) und fällt nach hinten ab (knapp 18°; seitlich 1,634, im Nacken 1,58); der umgeschlagene Rand ist 7 cm
+   hoch, der Scheitel liegt bei 1,80 m (`MUETZE_*`, `RAND_*`). Die Haare kommen rundum unter dem Rand hervor und
+   liegen an den Seiten **hinter** den Ohren: je Seite zwei große Spitzen, die nach außen und oben schwingen (auf
+   Augen- und auf Mundhöhe, bis 24 cm neben der Mitte), darunter dünnere Strähnen bis zum Hals (`SCHWUENGE`); am
+   Hinterkopf, den A2 nicht zeigt, eine glatte Masse, deren Spitzen unten ausschwingen. In die Stirn fallen sieben
+   spitze Strähnen bis auf die Brauen (`STIRNHAAR`), als Form, nicht mehr gemalt. Das Ohr ist 6,5 cm hoch, hängt
+   vorn am Kopf und steht hinten ab (`OHR`, `ohr_rahmen`); der Hals ist 7,4 cm dünn. Vorher: Mütze 28 cm breit mit
+   Rand bei 1,645 m, rundum dicke Haarwülste vor Wangen und Ohren.
    **Kopf (sechste Fassung), an A2 abgelesen:** langes Gesicht, an den Wangen 20 cm breit, kantiger Kiefer, der zum
    Kinn (1,462 m) spitz zuläuft (`GESICHT_P`: Querschnitt je Höhe), kleine Nase mit runder Spitze und schmalem
    Rücken, leicht gewölbte Mundpartie, glatte Augenpartie ohne Höhlen und ohne Brauenwulst (die Augen sind gemalt
@@ -96,8 +113,10 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
    Mittelebene offen, sie wird auf x = 0 gelegt und verschweißt. Jedes Teil läuft in einem eigenen Prozess mit
    Zeitgrenze und wird geprüft (geschlossen, nur Vierecke, Anzahl); klappt es nicht, folgt ein neuer Versuch.
    Fallen dabei: QuadriFlow lehnt Kanten unter 0,0001 Einheiten ab (darum wird in Zentimetern gerechnet) und kann
-   sich an zu dichten Vorlagen festfressen. Der Kopf hat seit der sechsten Fassung 4.182 statt 2.952 Vierecke
-   (Kanten 6 bis 10 mm), sonst wäre die kleine Nase eckig.
+   sich an zu dichten Vorlagen festfressen. Der Kopf hat seit der sechsten Fassung gut 4.200 statt 2.952 Vierecke
+   (Kanten 6 bis 9 mm), sonst wäre die kleine Nase eckig. Seit der siebten Fassung haben die Haare 4.818 statt 2.157
+   (bei weniger wurden die Spitzen stumpf abgeschnitten oder zu Nadeln; die Strähnen enden deshalb auch 6 mm dick
+   statt 3,5) und die Mütze 2.594 statt 910 (sonst hat die Kante des Rands Knicke).
 6. **Abwicklung:** ebenfalls in `retopo.py`. Jedes Teil wird wie ein Schnittmuster in zwei Schalen geschnitten
    (vorn/hinten, bei Arm und Schuh außen/innen): Die Naht folgt dem Umriss aus einer Blickrichtung, ausgefranste
    Stellen werden per Mehrheit geglättet. Abgewickelt wird winkeltreu, alle Inseln kommen im gleichen Maßstab in
@@ -106,8 +125,9 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
    **Der Kopf ist anders geschnitten (sechste Fassung):** nach Lage statt nach Blickrichtung in drei Schalen. Die
    Gesichtsschale reicht bis hinter die Ohren, nimmt Kieferunterseite und vordere Halshälfte mit und endet unter der
    Mütze; dazu Hinterkopf mit Scheitel (unter Mütze und Haaren) und der Nacken. Die Gesichtsschale wird vor dem
-   Packen dreifach vergrößert (`GESICHT_MASS`): Das Gesicht hat rund 1.900 bis 2.500 Bildpunkte je Meter, alles
-   andere 765 (vorher überall 833). Ein Auge ist damit gut 100 statt 30 Bildpunkte breit.
+   Packen dreifach vergrößert (`GESICHT_MASS`), die Mütze 1,6-fach (`MUETZE_MASS`, seit der siebten Fassung; ihre
+   Rippen waren in Nahaufnahmen pixelig). Mit der Textur von 2560 × 2560 hat das Gesicht rund 2.200 Bildpunkte je
+   Meter, die Mütze 1.400, alles andere 880 (bis Fassung 5 überall 833). Ein Auge ist gut 130 Bildpunkte breit.
 7. **Textur malen:** `tools/figur/malen.py`, aufgerufen aus `figur.py`. Jeder Bildpunkt der Abwicklung kennt seinen
    Ort, seine Richtung und sein Teil auf der Figur; alles hängt nur davon ab und sieht deshalb aus jeder Richtung gleich
    aus und läuft über die Nähte der Abwicklung hinweg.
@@ -122,15 +142,23 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
      den Fingern (aus der Wölbung).
    - **Gesicht (sechste Fassung):** ganz gemalt, in `tools/figur/gesicht.py`, ohne Zeichnung als Quelle. Alle Formen
      sind Maße, die an A2 abgelesen sind, und stehen als benannte Zahlen oben in der Datei: große, halb geschlossene
-     Augen mit dickem Oberlid und Schwung nach außen, schwarze Pupillen mit Glanzpunkt, Blick zur Seite; kräftige
-     Brauen, die zur Nase abfallen (seine rechte tief auf dem Auge, die linke gehoben); breites schiefes Grinsen mit
+     Augen (seit Fassung 7 je 5,9 cm breit und 2,6 cm hoch, wie gemessen) mit dickem Oberlid, schwarze Pupillen mit
+     Glanzpunkt, Blick zu seiner Linken; kräftige Brauen bis 1,6 cm dick, die zur Nase abfallen (seine rechte tief auf
+     dem Auge, die linke gehoben); breites schiefes Grinsen, das auf seiner Rechten bis unter das Auge hochzieht, mit
      Grübchen; Bart als ausgefranster schwarzer Rand am Kiefer, braune Stoppeln auf hellerem Grund am Kinn, Fleck
-     unter der Unterlippe; Strähnen unter dem Mützenrand, Haaransatz an Schläfen und Hinterkopf. Die Zeichnung von
+     unter der Unterlippe; Ohr mit innerem Bogen (im Rahmen des Ohrs gemalt); Haaransatz an Schläfen und Hinterkopf.
+     Falle: Der Umriss des Kiefers „von vorne“ (Höhe über der Kontur) gilt nur, wo die Fläche nach vorn zeigt; an der
+     Kieferseite zählt die Höhe über der Unterkante, sonst ist von der Seite die ganze Wange Bart. Die Zeichnung von
      vorne hängt an x und y und liegt nur auf der Vorderseite; Bart, Haaransatz und Licht hängen an der Form und
      laufen um den Kopf herum. Licht: von oben und etwas von seiner Rechten, dazu Schlagschatten der Mütze.
      **Schnell ansehen beim Entwerfen:** `python3 tools/figur/gesicht_probe.py tools/figur/stand/mann_netz.npz
      /tmp/fig/hoch.npz /tmp/probe.jpg` (drei Sekunden, ohne Textur und Browser; wertet dieselbe Malfunktion je
      Bildpunkt aus). Für den Builder: Augen, Brauen und Mund sind damit schon Parameter.
+   - **Haare (siebte Fassung):** schwarz mit blaugrauen Glanzlinien. Die Linien stehen dort, wo die Fläche in einem
+     festen Winkel zum Licht steht; auf einer runden Strähne ist das ein schmaler Streifen, der ihr folgt. Nur auf
+     gewölbten Stellen im Licht, sonst liegen Flecken auf flachen Partien.
+   - **Mütze (siebte Fassung):** 26 Rippen, am Rand versetzt, die Schulter des Rands als schwarze Linie (über die
+     Neigung der Fläche bestimmt, nicht über die Höhe: so reißt sie nicht ab), helle Glanzstriche auf dem Rand.
    - **Sprühkörnung:** feine dunkle Punkte auf hellen Flächen, helle auf dunklen; auf Haut sparsam.
    Die vierte Fassung hat stattdessen alle fünf Zeichnungen aus acht Blickrichtungen aufprojiziert und gemischt
    (in der Git-Geschichte: `figur.py` vor dem 25.12.2026 abends). Nicht wieder aufgreifen.
@@ -144,9 +172,9 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
 
 | Teil | Vierecke | unregelmäßige Ecken | Kantenlänge (5 bis 95 %) | geschlossen |
 |---|---|---|---|---|
-| Kopf (sechste Fassung) | 4.182 | 1,1 % | 6 bis 10 mm | ja |
-| Haare | 2.157 | 6,2 % | 9 bis 14 mm | ja |
-| Muetze | 910 | 0,9 % | 12 bis 18 mm | ja |
+| Kopf (siebte Fassung) | 4.238 | 1,0 % | 6 bis 9 mm | ja |
+| Haare (siebte Fassung) | 4.818 | 2,6 % | 7 bis 11 mm | ja |
+| Muetze (siebte Fassung) | 2.594 | 0,3 % | 8 bis 12 mm | ja |
 | Shirt | 2.050 | 1,8 % | 16 bis 24 mm | ja |
 | Arm (je Seite) | 1.556 | 4,1 % | 7 bis 14 mm | ja |
 | Hose | 3.290 | 1,3 % | 16 bis 27 mm | ja |
@@ -163,6 +191,14 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
   behoben: graue Flecken neben der Nase (Tinte in Mulden gilt jetzt nur noch abseits des Gesichts), schwarzer Keil
   an der Nase (Konturgewicht), zu kleine Augen und zu dünne Brauen, Vollbart statt Bartrand, zu runder Kiefer.
   Übrige Teile: Netz Punkt für Punkt gleich dem der fünften Fassung, Bemalung unverändert bis auf die Hautfarbe der Arme.
+- Siebte Fassung: A2 mit Messgitter vermessen (Kopf und ganze Figur), dann geprüft wie oben: Gesicht neben A2 im
+  gleichen Blickwinkel (Kamera 332°), von vorne, von der anderen Seite, von der Seite, von oben und unten, Kopf und
+  ganze Figur aus acht Richtungen (die ganze Figur auch neben A2), Rumpf, von oben, Handyformat. Dabei behoben:
+  Strähnen stießen durch den Mützenrand, Stirnhaar zu kurz, Ohren falsch herum gedreht (Fläche zeigte nach hinten),
+  Bart bedeckte von der Seite die ganze Wange, Schattenseite des Gesichts zu dunkel, Haarglanz als Flecken auf
+  flachen Partien, Kante des Mützenrands riss ab, Mütze in Nahaufnahme pixelig, eine Nadel an einer Haarspitze.
+  `pruefbilder.sh` nimmt `DPR=2` oder `3` für schärfere Bilder.
+- glTF-Validator: 0 Fehler, 0 Warnungen, 43.344 Dreiecke. Godot-Import: neun Teile, Textur 2560 × 2560.
 - glTF-Validator: 0 Fehler, 0 Warnungen.
 - Godot 4.8: Der normale Import (`godot --headless --import`) liefert alle neun Teile mit Material „Zeichnung“,
   unbeleuchtet, Textur 2048 × 2048. Die Figur ist damit in Godot ohne eigenen Shader bemalt; nur die Kontur braucht
@@ -199,10 +235,11 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 ### Offen bei Figur 01
 
 - Rückmeldung des Nutzers zum neuen Gesicht.
-- **Kopf im Verhältnis:** In A2 ist der Kopf deutlich größer (gut ein Fünftel der Figur) als am Modell (ein Sechstel),
-  die Mütze sitzt tiefer und schmaler, ein Ohr ist zu sehen. Am Modell verdecken die Haarsträhnen Ohren und Wangenrand,
-  von der Seite fast das ganze Gesicht. Das wären Änderungen an Haaren, Mütze und Maßstab, also am abgenommenen Netz;
-  nur auf Wunsch.
+- **Noch nicht wie A2:** Die weiße Außenlinie ist am Modell 8 mm stark, in A2 etwa halb so dünn. Tropfen und
+  Farbnasen (in A2 an Haaren und Kinn) fehlen. A2 zeigt den Kopf geneigt und gedreht; das ist Haltung und kommt mit
+  dem Skelett. Der Körper weicht in den Verhältnissen von A2 ab (A2: kürzerer Rumpf, längere Beine); er stammt aus
+  den nachgezeichneten Ansichten und ist so abgenommen.
+- **Hinterkopf:** A2 zeigt ihn nicht; die glatte Masse mit ausschwingenden Spitzen ist eigener Entwurf.
 - **Das Netz ist automatisch erzeugt.** Es ist gleichmäßig und geschlossen, aber die Kantenringe sind nicht von
   Hand an Gelenke, Augen und Mund gelegt. Das ist beim Skelett fällig (Ellbogen, Knie, Schulter, Handgelenk).
 - **Nähte der Abwicklung** laufen im Zickzack, weil sie dem Umriss quer durch das Raster folgen. Sauberer wären
@@ -215,7 +252,8 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 - Versteckte Flächen (Saumdeckel, Hals im Shirt, Arm im Ärmel, Schuh im Hosenbein) sind noch mit vernetzt und
   belegen Textur. Für das Spiel können sie weg.
 - Unter dem Shirt gibt es keinen Körper. Für den Builder braucht es einen Grundkörper und tauschbare Teile.
-- Haare: Die Strähnen sind weich und rund; die Spitzen der Zeichnung trägt die Textur.
+- Haare: ohne Skelett starr. Dreht sich später der Kopf, stoßen lange Strähnen an die Schultern; das braucht dann
+  Haarknochen oder kürzere Spitzen im Nacken.
 - Noch nicht gebaut: Skelett, die Frau aus A2, das Brett, Kontur-Hülle in Godot.
 - Schuhe: schwarze Stoffschuhe mit heller Gummikappe und dicker heller Sohle wie in der Vorlage, ohne Logo, Stern
   oder Markenstreifen. Vor einer Veröffentlichung des Spiels noch einmal auf Nähe zu bekannten Modellen prüfen.

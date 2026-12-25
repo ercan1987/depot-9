@@ -213,26 +213,35 @@ def male_haut(P, N, hell, z, woelb):
     return mische(c, TINTE, 0.8 * stufe(-woelb, 0.55, 0.15))
 
 
+GLANZLICHT = np.array((-0.36, 0.80, 0.48), F) / np.linalg.norm((-0.36, 0.80, 0.48))
+
+
 def male_haare(P, N, hell, z, woelb):
-    straehne = rauschen(P, (0.005, 0.045, 0.005), 41)
-    h = hell + 0.30 * (straehne - 0.5) + 0.12 * woelb
-    c = ton("haar", h, z, koernung=0.14)
-    return mische(c, (172, 182, 210), 0.55 * stufe(straehne, 0.86, 0.04) * stufe(hell, 0.60, 0.1))
+    """Schwarz mit blaugrauen Glanzlinien wie im Vorbild. Die Linien entstehen dort, wo die Flaeche in einem festen Winkel
+    zum Licht steht: auf einer runden Straehne ist das ein schmaler Streifen, der ihr der Laenge nach folgt."""
+    fein = rauschen(P, 0.004, 41)
+    c = ton("haar", hell + 0.12 * woelb + 0.22 * (fein - 0.5), z, koernung=0.14)
+    s = N @ GLANZLICHT
+    stueck = stufe(rauschen(P, 0.028, 43), 0.40, 0.07)                                        # Linien setzen ab, wie von Hand gezogen
+    linie = np.maximum((1 - stufe(np.abs(s - 0.83), 0.040, 0.018)), 0.6 * (1 - stufe(np.abs(s - 0.56), 0.018, 0.010)))
+    return mische(c, (178, 192, 226), 0.88 * linie * stueck * stufe(hell, 0.47, 0.08) * stufe(woelb, 0.16, 0.08))     # nur auf runden Straehnen im Licht, nicht auf Flaechen
 
 
 def male_muetze(P, N, hell, z, mittel):
-    u = ((P - form.KOPF_T) / form.KOPF_S) @ form.MUETZE_M                                   # Lage im Rahmen der Muetze
-    q = u - np.array([0, 0.045, 0.006], F)
-    phi = np.arctan2(q[:, 0], q[:, 2])
-    kuppel = np.sqrt((q[:, 0] / 0.103) ** 2 + (q[:, 1] / 0.105) ** 2 + (q[:, 2] / 0.117) ** 2)
-    am_rand = (1 - stufe(u[:, 1], 0.056, 0.004)) * stufe(kuppel, 1.03, 0.02)                  # der umgeschlagene Rand
-    rippe = np.abs(np.sin(phi * 11 + am_rand * 0.5 * np.pi))                                  # 22 Rippen, am Rand versetzt
-    polnah = stufe(np.hypot(q[:, 0], q[:, 2]), 0.040, 0.018)                                  # zur Spitze hin laufen die Rippen aus
+    u = (P - form.MUETZE_C) @ form.MUETZE_M                                                   # Lage im Rahmen der Muetze
+    k = form.MUETZE_KUPPEL
+    phi = np.arctan2(u[:, 0], u[:, 2])
+    kuppel = np.sqrt((u[:, 0] / k[0]) ** 2 + (u[:, 1] / k[1]) ** 2 + (u[:, 2] / k[2]) ** 2)
+    am_rand = (1 - stufe(u[:, 1], form.RAND_OBEN + 0.005, 0.004)) * stufe(kuppel, 1.030, 0.014)  # der umgeschlagene Rand
+    rippe = np.abs(np.sin(phi * 13 + am_rand * 0.5 * np.pi))                                  # 26 Rippen, am Rand versetzt
+    polnah = stufe(np.hypot(u[:, 0], u[:, 2]), 0.045, 0.020)                                  # zur Spitze hin laufen die Rippen aus
     c = ton("muetze", hell + 0.20 * (rippe - 0.6) * polnah, z)
-    breit = (0.13 + 0.06 * mittel) * (0.55 + 0.45 * am_rand) * (0.45 + 0.55 * (1 - stufe(u[:, 1], 0.11, 0.04)))
+    c = mische(c, (255, 232, 204), 0.60 * am_rand * stufe(rippe, 0.90, 0.05) * stufe(N @ GLANZLICHT, 0.74, 0.07) * stufe(mittel, 0.50, 0.08))   # Glanz auf dem Rand
+    breit = (0.13 + 0.06 * mittel) * (0.55 + 0.45 * am_rand) * (0.45 + 0.55 * (1 - stufe(u[:, 1], 0.105, 0.035)))
     linie = (1 - stufe(rippe, breit, 0.04)) * polnah
-    kante = (1 - stufe(np.abs(u[:, 1] - 0.057), 0.004, 0.002)) * stufe(kuppel, 1.012, 0.008)  # Oberkante des Rands
-    unten = 1 - stufe(u[:, 1], -0.006, 0.003)                                                 # Unterseite
+    oben = stufe(N @ form.MUETZE_M[:, 1], 0.40, 0.10)                                         # Flaeche zeigt im Rahmen der Muetze nach oben
+    kante = oben * (1 - stufe(np.abs(u[:, 1] - (form.RAND_OBEN - 0.003)), 0.011, 0.003)) * stufe(kuppel, 1.004, 0.006)   # die Schulter des Rands
+    unten = 1 - stufe(u[:, 1], form.RAND_UNTEN + 0.005, 0.003)                                # Unterseite
     return mische(c, TINTE, np.maximum.reduce([0.92 * linie, 0.95 * kante, 0.9 * unten]))
 
 
@@ -266,6 +275,23 @@ def male_schuh(P, N, hell, z, mittel):
     return mische(c, WEISS, 0.96 * senkel)
 
 
+def grundhelle(P, N, ao, woelb, spanne):
+    """Helligkeit aus der Form: Verdeckung, Neigung nach oben, Woelbung, weiche Flecken; je Teil oben etwas heller als unten."""
+    grob = rauschen(P, 0.07, 1)
+    hell = 0.50 + 1.25 * (ao - 0.90) + 0.16 * N[:, 1] + 0.20 * woelb + 0.34 * (grob - 0.5)
+    hell += 0.16 * (np.clip((P[:, 1] - spanne[0]) / (spanne[1] - spanne[0]), 0, 1) - 0.5)
+    return hell.astype(F), grob
+
+
+def besprueht(farbe, P, ao, sparsam):
+    """Spruehkoernung (feine dunkle und helle Punkte) und Kontaktschatten ueber der fertigen Farbe."""
+    fein = rauschen(P, 0.0026, 3)
+    licht = (farbe @ np.array([0.299, 0.587, 0.114], F)) / 255.0
+    farbe = mische(farbe, TINTE, 0.38 * stufe(fein, 0.84, 0.025) * stufe(licht, 0.30, 0.15) * sparsam)       # dunkle Punkte auf hellen Flaechen
+    farbe = mische(farbe, WEISS, 0.34 * (1 - stufe(fein, 0.13, 0.025)) * (0.35 + 0.65 * stufe(licht, 0.30, 0.15)) * sparsam)
+    return farbe * (0.42 + 0.58 * stufe(ao, 0.34, 0.22))[:, None]                                            # wo fast kein Himmel zu sehen ist, wird es dunkel
+
+
 def male(T, name):
     from gesicht import male_kopf                             # das Gesicht hat seine eigene Datei
     P, N, kl, klassen = T["P"], T["N"], T["kl"], T["klassen"]
@@ -275,12 +301,11 @@ def male(T, name):
     ao = verdeckung(T)
     log("Verdeckung", round(float(ao.mean()), 3))
     woelb = np.clip(T["woelb"] / 45.0, -1, 1)
-    grob, mittel, fein = rauschen(P, 0.07, 1), rauschen(P, 0.02, 2), rauschen(P, 0.0026, 3)
-    hell = (0.50 + 1.25 * (ao - 0.90) + 0.16 * N[:, 1] + 0.20 * woelb + 0.34 * (grob - 0.5)).astype(F)
-    for k in range(len(klassen)):                             # je Teil oben etwas heller als unten, wie von oben angesprueht
+    mittel, fein = rauschen(P, 0.02, 2), rauschen(P, 0.0026, 3)
+    hell, grob = np.zeros(n, F), np.zeros(n, F)
+    for k in range(len(klassen)):
         i = kl == k
-        y0, y1 = np.percentile(P[i, 1], [2, 98])
-        hell[i] += 0.16 * (np.clip((P[i, 1] - y0) / (y1 - y0), 0, 1) - 0.5)
+        hell[i], grob[i] = grundhelle(P[i], N[i], ao[i], woelb[i], np.percentile(P[i, 1], [2, 98]))
     farbe = np.zeros((n, 3), F)
     w = lambda k: np.flatnonzero(kl == klassen.index(k))
     i = w("Hose");   farbe[i] = male_hose(P[i], N[i], hell[i], z[i], fein[i], mittel[i])
@@ -290,13 +315,8 @@ def male(T, name):
     i = w("Muetze"); farbe[i] = male_muetze(P[i], N[i], hell[i], z[i], mittel[i])
     i = w("Schuh");  farbe[i] = male_schuh(P[i], N[i], hell[i], z[i], mittel[i])
     i = w("Kopf");   farbe[i] = male_kopf(P[i], N[i], ao[i], woelb[i], z[i])
-    # ---- Spruehkoernung: feine dunkle und helle Punkte ueber allem
-    licht = (farbe @ np.array([0.299, 0.587, 0.114], F)) / 255.0
     sparsam = np.where(np.isin(kl, [klassen.index("Kopf"), klassen.index("Arm")]), 0.45, 1.0).astype(F)
-    farbe = mische(farbe, TINTE, 0.38 * stufe(fein, 0.84, 0.025) * stufe(licht, 0.30, 0.15) * sparsam)       # dunkle Punkte auf hellen Flaechen
-    farbe = mische(farbe, WEISS, 0.34 * (1 - stufe(fein, 0.13, 0.025)) * (0.35 + 0.65 * stufe(licht, 0.30, 0.15)) * sparsam)
-    # ---- Kontaktschatten: wo fast kein Himmel zu sehen ist, wird es dunkel
-    farbe *= (0.42 + 0.58 * stufe(ao, 0.34, 0.22))[:, None]
+    farbe = besprueht(farbe, P, ao, sparsam)
     # ---- Textur: belegte Punkte setzen, den Rest mit der naechsten Farbe fuellen (kein Durchbluten an den Naehten)
     from scipy import ndimage as ndi
     G = T["gross"]

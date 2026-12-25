@@ -19,7 +19,7 @@ import time
 import numpy as np
 
 #            Vierecke, Voxelgroesse, spiegelsymmetrisch
-PLAN = {"Kopf": (4200, 0.0025, True), "Haare": (2400, 0.0022, False), "Muetze": (1000, 0.0035, True), "Shirt": (1900, 0.0040, True),
+PLAN = {"Kopf": (4200, 0.0025, True), "Haare": (5200, 0.0020, False), "Muetze": (2400, 0.0030, True), "Shirt": (1900, 0.0040, True),
         "Arm_L": (1500, 0.0016, False), "Hose": (3800, 0.0045, True), "Schuh_L": (850, 0.0030, False)}
 MASS = 100.0     # in Zentimetern rechnen: QuadriFlow lehnt Netze mit Kanten unter 0,0001 Einheiten ab
 VORLAGE = 24000  # so viele Dreiecke bekommt QuadriFlow hoechstens zu sehen (mehr macht es nur langsam)
@@ -117,6 +117,7 @@ def kopf_vorn(c):
 
 NAHT_KOPF = {"vorn": kopf_vorn, "quer": 1.50}
 GESICHT_MASS = 3.0
+MUETZE_MASS = 1.6          # auch die Muetze sitzt gross im Bild neben dem Gesicht: mehr Texel fuer Rippen und Glanz
 NAHT_ACHSE = {"Kopf": (0, 0, 1), "Haare": (0, 0, 1), "Muetze": (0, 0, 1), "Shirt": (0, 0, 1), "Arm_L": (1, 0, 0.35), "Hose": (0, 0, 1), "Schuh_L": (1, 0, 0)}
 
 
@@ -214,6 +215,11 @@ def uv(ordner, ziel):
     t = t.mean(0) + (t - t.mean(0)) * GESICHT_MASS
     for i, w in zip(ecken, t):
         lagen[i].uv = w
+    lagen = bpy.data.objects["Muetze"].data.uv_layers.active.data
+    t = np.array([l.uv[:] for l in lagen])
+    t = t.mean(0) + (t - t.mean(0)) * MUETZE_MASS
+    for l, w in zip(lagen, t):
+        l.uv = w
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
