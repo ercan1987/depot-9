@@ -7,6 +7,8 @@
    - Geschichte: „Vom Nobody zum Profi“ – ohne alles ankommen, Leute treffen, Aufträge, Sponsoren, Viertel freischalten.
    - Fortbewegung und Möglichkeiten, Wunsch des Nutzers: zu Fuß gehen, Autos und Taxis fahren, U-Bahn und Busse, Boot und Hubschrauber und alles, was man sonst in einer Großstadt machen kann. Nichts künstlich begrenzen.
 
+3. **Läuft: Charakterdesign für einen Charakter-Builder.** Runde 1 (15 Stilrichtungen als 2D-Konzeptbilder) ist fertig, die Stilwahl des Nutzers steht aus. Board, Prompts und Einschätzung: `konzept/charaktere/README.md`.
+
 Grundsätze aus den bisherigen Runden: Spielspaß und Abwechslung zuerst, viele Ebenen, logisch aufgebaut, Rampen mit Anlauf, Landung und Luft nach oben, alles fest, kein Durchsehen, keine unsichtbaren Grenzen, viele Fahrzeuge und Interaktionen.
 
 ## Entwurf Adventure-Modus: „New Fork City“ (erfundene Stadt)
