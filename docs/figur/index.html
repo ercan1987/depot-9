@@ -254,12 +254,15 @@ function bild(){
   renderer.render(szene, kamera);
 }
 passeAn(); setzeDreh(dreht); blick(45, true);
-const lade = (klasse, datei) => new Promise((ja, nein) => new klasse().load(datei, ja, undefined, nein));
-lade(GLTFLoader, 'mann.glb').then(async g => {
-  await baue(g, await lade(THREE.TextureLoader, g.scene.children[0].userData.abb.bild));
+/* Modell und Bemalung immer beim Server gegenprüfen: sonst zeigt der Browser nach einem Update noch die alte Datei. */
+const hole = datei => fetch(datei, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(datei + ' ' + r.status); return r; });
+hole('mann.glb').then(r => r.arrayBuffer()).then(p => new Promise((ja, nein) => new GLTFLoader().parse(p, '', ja, nein))).then(async g => {
+  const klecks = await hole(g.scene.children[0].userData.abb.bild).then(r => r.blob());
+  const pixel = await createImageBitmap(klecks, { colorSpaceConversion: 'none' }).catch(() => createImageBitmap(klecks));
+  await baue(g, new THREE.Texture(pixel));
   if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); U.uAz.value = Math.atan2(kamera.position.x, kamera.position.z); renderer.render(szene, kamera); };  window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
   else renderer.setAnimationLoop(bild);
-}).catch(() => melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'));
+}).catch(e => { console.error(e); melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'); });
 </script>
 </body>
 </html>
