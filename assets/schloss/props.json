@@ -1,0 +1,221 @@
+{
+ "Chandelier_03": {
+  "diff": "Chandelier_03_diff_1k.jpg",
+  "nor": "Chandelier_03_nor_gl_1k.jpg"
+ },
+ "Chandelier_03_glass": {
+  "nor": "Chandelier_03_nor_gl_1k.jpg"
+ },
+ "lantern_chandelier_01": {
+  "diff": "lantern_chandelier_01_diff_1k.jpg",
+  "arm": "lantern_chandelier_01_arm_1k.jpg",
+  "nor": "lantern_chandelier_01_nor_gl_1k.jpg"
+ },
+ "lantern_chandelier_01_glass": {},
+ "lantern_chandelier_01_lamp": {},
+ "dining_chair_02": {
+  "diff": "dining_chair_02_diff_1k.jpg",
+  "arm": "dining_chair_02_arm_1k.jpg",
+  "nor": "dining_chair_02_nor_gl_1k.jpg"
+ },
+ "brass_candleholders_01": {
+  "diff": "brass_candleholders_01_diff_1k.jpg",
+  "arm": "brass_candleholders_01_arm_1k.jpg",
+  "nor": "brass_candleholders_01_nor_gl_1k.jpg"
+ },
+ "brass_candleholders_flame": {
+  "diff": "brass_candleholders_flame_diff_1k.jpg"
+ },
+ "brass_candleholders_03": {
+  "diff": "brass_candleholders_03_diff_1k.jpg",
+  "arm": "brass_candleholders_03_arm_1k.jpg",
+  "nor": "brass_candleholders_03_nor_gl_1k.jpg"
+ },
+ "brass_candleholders_02": {
+  "diff": "brass_candleholders_02_diff_1k.jpg",
+  "arm": "brass_candleholders_02_arm_1k.jpg",
+  "nor": "brass_candleholders_02_nor_gl_1k.jpg"
+ },
+ "brass_candleholders_candles": {
+  "diff": "brass_candleholders_candles_diff_1k.jpg",
+  "nor": "brass_candleholders_candles_nor_gl_1k.jpg"
+ },
+ "antique_ceramic_vase_01": {
+  "diff": "antique_ceramic_vase_01_diff_1k.jpg",
+  "arm": "antique_ceramic_vase_01_arm_1k.jpg",
+  "nor": "antique_ceramic_vase_01_nor_gl_1k.jpg"
+ },
+ "bull_head": {
+  "diff": "bull_head_diff_1k.jpg",
+  "arm": "bull_head_arm_1k.jpg",
+  "nor": "bull_head_nor_gl_1k.jpg"
+ },
+ "wine_barrel_01": {
+  "diff": "wine_barrel_01_diff_1k.jpg",
+  "arm": "wine_barrel_01_arm_1k.jpg",
+  "nor": "wine_barrel_01_nor_gl_1k.jpg"
+ },
+ "GothicCommode_01": {
+  "diff": "GothicCommode_01_diff_1k.jpg",
+  "nor": "GothicCommode_01_nor_gl_1k.jpg"
+ },
+ "marble_bust_01": {
+  "diff": "marble_bust_01_diff_1k.jpg",
+  "nor": "marble_bust_01_nor_gl_1k.jpg"
+ },
+ "brass_vase_001": {
+  "diff": "brass_vase_01_diff_1k.jpg",
+  "arm": "brass_vase_01_arm_1k.jpg",
+  "nor": "brass_vase_01_nor_gl_1k.jpg"
+ },
+ "gothic_statue": {
+  "diff": "gothic_statue_diff_1k.jpg",
+  "nor": "gothic_statue_nor_gl_1k.jpg"
+ },
+ "basecolor_classic_chandelier_1": {
+  "diff": "Chandelier_01_diff_1k.jpg",
+  "nor": "Chandelier_01_nor_gl_1k.jpg"
+ },
+ "lamps_classic_chandelier_1": {},
+ "Armchair_01": {
+  "diff": "Armchair_01_diff_1k.jpg",
+  "arm": "Armchair_01_arm_1k.jpg",
+  "nor": "Armchair_01_nor_gl_1k.jpg"
+ },
+ "gothic_coffee_table": {
+  "diff": "gothic_coffee_table_diff_1k.jpg",
+  "nor": "gothic_coffee_table_nor_gl_1k.jpg"
+ },
+ "chess_set_board": {
+  "diff": "chess_set_board_diff_1k.jpg",
+  "nor": "chess_set_board_nor_gl_1k.jpg"
+ },
+ "chess_set_pieces_white": {
+  "diff": "chess_set_pieces_white_diff_1k.jpg",
+  "nor": "chess_set_pieces_white_nor_gl_1k.jpg"
+ },
+ "chess_set_pieces_black": {
+  "diff": "chess_set_pieces_black_diff_1k.jpg",
+  "nor": "chess_set_pieces_black_nor_gl_1k.jpg"
+ },
+ "Rockingchair_01": {
+  "diff": "Rockingchair_01_diff_1k.jpg",
+  "nor": "Rockingchair_01_nor_gl_1k.jpg"
+ },
+ "vintage_oil_lamp": {
+  "diff": "vintage_oil_lamp_diff_1k.jpg",
+  "arm": "vintage_oil_lamp_arm_1k.jpg",
+  "nor": "vintage_oil_lamp_nor_gl_1k.jpg"
+ },
+ "vintage_oil_lamp_glass": {
+  "arm": "vintage_oil_lamp_glass_arm_1k.jpg",
+  "nor": "vintage_oil_lamp_glass_nor_gl_1k.jpg"
+ },
+ "vintage_oil_lamp_flame": {
+  "diff": "vintage_oil_lamp_flame_diff_1k.jpg"
+ },
+ "horse_head": {
+  "diff": "horse_head_diff_1k.jpg",
+  "arm": "horse_head_arm_1k.jpg",
+  "nor": "horse_head_nor_gl_1k.jpg"
+ },
+ "GothicCabinet_01": {
+  "diff": "GothicCabinet_01_diff_1k.jpg",
+  "nor": "GothicCabinet_01_nor_gl_1k.jpg"
+ },
+ "wooden_bookshelf_worn": {
+  "diff": "wooden_bookshelf_worn_diff_1k.jpg",
+  "arm": "wooden_bookshelf_worn_arm_1k.jpg",
+  "nor": "wooden_bookshelf_worn_nor_gl_1k.jpg"
+ },
+ "wooden_bucket_01": {
+  "diff": "wooden_bucket_01_diff_1k.jpg",
+  "arm": "wooden_bucket_01_arm_1k.jpg",
+  "nor": "wooden_bucket_01_nor_gl_1k.jpg"
+ },
+ "treasure_chest": {
+  "diff": "treasure_chest_diff_1k.jpg",
+  "arm": "treasure_chest_arm_1k.jpg",
+  "nor": "treasure_chest_nor_gl_1k.jpg"
+ },
+ "GothicBed_01": {
+  "diff": "GothicBed_01_diff_1k.jpg",
+  "nor": "GothicBed_01_nor_gl_1k.jpg"
+ },
+ "ornate_mirror_01": {
+  "diff": "ornate_mirror_01_diff_1k.jpg",
+  "arm": "ornate_mirror_01_arm_1k.jpg",
+  "nor": "ornate_mirror_01_nor_gl_1k.jpg"
+ },
+ "vintage_cabinet_01_a": {
+  "diff": "vintage_cabinet_01_a_diff_1k.jpg",
+  "arm": "vintage_cabinet_01_a_arm_1k.jpg",
+  "nor": "vintage_cabinet_01_a_nor_gl_1k.jpg"
+ },
+ "vintage_cabinet_01_b": {
+  "diff": "vintage_cabinet_01_b_diff_1k.jpg",
+  "arm": "vintage_cabinet_01_b_rough_1k.jpg",
+  "nor": "vintage_cabinet_01_b_nor_gl_1k.jpg"
+ },
+ "vintage_cabinet_01_glass": {
+  "arm": "vintage_cabinet_01_a_rough_1k.jpg",
+  "nor": "vintage_cabinet_01_a_nor_gl_1k.jpg"
+ },
+ "WoodenTable_03": {
+  "diff": "WoodenTable_03_diff_1k.jpg",
+  "nor": "WoodenTable_03_nor_gl_1k.jpg"
+ },
+ "lion_head": {
+  "diff": "lion_head_diff_1k.jpg",
+  "arm": "lion_head_arm_1k.jpg",
+  "nor": "lion_head_nor_gl_1k.jpg"
+ },
+ "wooden_barrels_01_barrel01": {
+  "diff": "wooden_barrels_01_barrel01_diff_1k.jpg",
+  "arm": "wooden_barrels_01_barrel01_arm_1k.jpg",
+  "nor": "wooden_barrels_01_barrel01_nor_gl_1k.jpg"
+ },
+ "wooden_barrels_01_barrel02": {
+  "diff": "wooden_barrels_01_barrel02_diff_1k.jpg",
+  "arm": "wooden_barrels_01_barrel02_arm_1k.jpg",
+  "nor": "wooden_barrels_01_barrel02_nor_gl_1k.jpg"
+ },
+ "wooden_barrels_01_pieces": {
+  "diff": "wooden_barrels_01_pieces_diff_1k.jpg",
+  "arm": "wooden_barrels_01_pieces_arm_1k.jpg",
+  "nor": "wooden_barrels_01_pieces_nor_gl_1k.jpg"
+ },
+ "root_cluster_01": {
+  "diff": "root_cluster_01_diff_1k.jpg",
+  "nor": "root_cluster_01_nor_gl_1k.jpg"
+ },
+ "kahl_a": {
+  "diff": "pine_bark_diff_1k.jpg"
+ },
+ "kahl_b": {
+  "diff": "pine_bark_diff_1k.jpg"
+ },
+ "kahl_c": {
+  "diff": "pine_bark_diff_1k.jpg"
+ },
+ "tree_stump_02": {
+  "diff": "tree_stump_02_diff_1k.jpg",
+  "nor": "tree_stump_02_nor_gl_1k.jpg"
+ },
+ "dry_branches_medium_01": {
+  "diff": "dry_branches_medium_01_diff_1k.jpg",
+  "nor": "dry_branches_medium_01_nor_gl_1k.jpg"
+ },
+ "stone_fire_pit": {
+  "diff": "stone_fire_pit_diff_1k.jpg",
+  "nor": "stone_fire_pit_nor_gl_1k.jpg"
+ },
+ "painted_wooden_bench": {
+  "diff": "painted_wooden_bench_diff_1k.jpg",
+  "nor": "painted_wooden_bench_nor_gl_1k.jpg"
+ },
+ "dining_table": {
+  "diff": "dining_table_diff_1k.jpg",
+  "nor": "dining_table_nor_gl_1k.jpg"
+ }
+}

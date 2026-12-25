@@ -2,7 +2,7 @@ extends Node
 ## Prüft die Titelkamera: Wo kommt sie Bauteilen näher als 0,6 m?
 func _ready() -> void:
 	var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m); await get_tree().process_frame
-	for w: String in (["halle", "park", "mall", "hafen", "flug", "studio", "ski", "raum"] if OS.get_cmdline_user_args().is_empty() else Array(OS.get_cmdline_user_args())):
+	for w: String in (["halle", "park", "mall", "hafen", "flug", "studio", "ski", "raum", "schloss"] if OS.get_cmdline_user_args().is_empty() else Array(OS.get_cmdline_user_args())):
 		await m.set_world(w); await get_tree().physics_frame; await get_tree().physics_frame; var bad := []; var pp := Vector3.ZERO
 		for i in 1600:
 			var c: Array = m.level.title_cam(i * .1); var p: Vector3 = c[0]; var hit := false

@@ -1,5 +1,5 @@
 import sys; from geo import *; from ghost import RI; import collections
-SEE={'halle':None,'park':None,'mall':None,'hafen':-2.2,'flug':-.1,'studio':-.1,'ski':None,'raum':None}
+SEE={'halle':None,'park':None,'mall':None,'hafen':-2.2,'flug':-.1,'studio':-.1,'ski':None,'raum':None,'schloss':None}
 def lade(l):
     T=[];M=[]
     for f in('level.glb','props.glb','klein.glb'):

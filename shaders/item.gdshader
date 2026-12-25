@@ -9,12 +9,17 @@ uniform float metal = 0.0;
 uniform vec2 uvs = vec2(1.0);
 uniform float vao = 0.0;    // Umgebungsverdeckung aus den Eckpunktfarben
 uniform vec3 glow = vec3(0.0);
+uniform float welle = 0.0;   // fliegender Teppich: wogt entlang z
+uniform float fluegel = 0.0; // Plüschfledermaus: Flügel schlagen
 instance uniform vec3 ia0; instance uniform vec3 ia1; instance uniform vec3 ia2; instance uniform vec3 ia3; instance uniform vec3 ia4; instance uniform vec3 ia5;
 instance uniform float isun = 0.0;
 instance uniform vec4 irim = vec4(0.0);   // Farbe + Stärke der Lichtkante (0 bei Kisten)
 varying vec3 wpos;
 varying vec3 lpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lpos = VERTEX; VERTEX = ring_v(VERTEX, MODEL_MATRIX); }
+void vertex() {
+	if (welle > 0.0) { float w = VERTEX.z * 2.6 - TIME * 6.0; VERTEX.y += sin(w) * welle * (0.35 + 0.65 * smoothstep(0.2, 1.5, abs(VERTEX.z))) + sin(VERTEX.x * 3.0 + TIME * 4.0) * welle * 0.35; }
+	if (fluegel > 0.0) { float a = max(abs(VERTEX.x) - 0.10, 0.0); VERTEX.y += a * sin(TIME * 9.0) * fluegel; }
+	 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lpos = VERTEX; VERTEX = ring_v(VERTEX, MODEL_MATRIX); }
 vec3 cube(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? ia0 : ia1) + q.y * (n.y > 0.0 ? ia2 : ia3) + q.z * (n.z > 0.0 ? ia4 : ia5); }
 void fragment() {
 	vec3 a = texture(albedo_tex, UV * uvs).rgb * tint.rgb; vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);

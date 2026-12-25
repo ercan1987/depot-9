@@ -28,7 +28,7 @@ func tracks() -> Array: return [["Umlaufbahn", "raum_1"], ["Kernsummen", "raum_2
 func audio_dir() -> String: return P + "audio/"
 func goals() -> Array[Dictionary]:
 	return [{id = "s1", text = "Highscore: 50.000 Punkte", sc = 50000}, {id = "s2", text = "Pro-Score: 200.000 Punkte", sc = 200000}, {id = "s3", text = "Sick Score: 500.000 Punkte", sc = 500000},
-		{id = "letters", text = "O-R-B-I-T-A-L: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 7 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 25.000er-Combo"}, {id = "combo2", text = "Lande eine 100.000er-Combo"},
+		{id = "letters", text = "O-R-B-I-T-A-L: ein Buchstabe je Ebene"}, {id = "floors", text = "Alle 7 Ebenen in einem Run"}, {id = "combo", text = "Lande eine 20.000er-Combo"}, {id = "combo2", text = "Lande eine 75.000er-Combo"},
 		{id = "race", text = "Shuttle: Ringflug unter %d s" % int(RACE_GOAL)}, {id = "arm", text = "Greifarm: %d Satelliten in %d s bergen" % [ARM_GOAL, int(ARM_TIME)]}, {id = "bahn", text = "Rohrpost: 9 Energiezellen in einer Fahrt"}, {id = "runde", text = "Wohnring: volle Runde unter %d s" % int(ROUND_GOAL)},
 		{id = "fx", text = "Löse alle 6 Stationsereignisse aus"}, {id = "pappen", text = "Fahr 12 Putzroboter um"}, {id = "kristalle", text = "Finde alle 8 Datenkristalle", kind = "kristall"}, {id = "glibber", text = "Finde alle 6 Goldglibber", kind = "glibber"},
 		{id = "tuben", text = "Finde alle 18 Astrotuben", kind = "tube"}, {id = "secrets", text = "Entdecke alle 10 Geheimorte", kind = "secret"}, {id = "gaps", text = "Schaffe alle 27 Gaps", kind = "gap"}]
@@ -528,7 +528,9 @@ func _spin(dt: float) -> void:
 	if sk == null or game == null: return
 	var auf: bool = sk.mover >= 0 and movers[sk.mover] == disc
 	if auf: wurf = true; wurf_p = sk.position
-	elif wurf and sk.st == Skater.S.GROUND: if sk.position.distance_to(wurf_p) > 5.0: game_gap("Zentrifugenwurf"); wurf = false
+	elif wurf and sk.st == Skater.S.GROUND: 
+		wurf = false
+		if sk.position.distance_to(wurf_p) > 5.0: game_gap("Zentrifugenwurf")
 	elif sk.st == Skater.S.BAIL: wurf = false
 
 # ================================================================ Taster: Schwerkraft, Schleuse, Meteoriten, Zentrifuge, Sterne, Reaktor

@@ -2,7 +2,7 @@
 
 **Im Browser spielen: https://ercan1987.github.io/depot-9/**
 
-3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit acht Leveln (Auswahl im Hauptmenü):
+3D-Skatespiel im Stil der Arcade-Klassiker um 2000 mit neun Leveln (Auswahl im Hauptmenü):
 1. **Lokhalle** auf fünf Ebenen: Keller, Halle, Galerie, Dachboden und Dach, dazu der Hof.
 2. **Freizeitpark Funkeltal** auf sechs Ebenen: Wartungstunnel, Geisterbahn, Rummelplatz, Hochsteg, Dächer und Gipfel. Die Achterbahn ist Grind-Strecke und Fahrgeschäft zugleich.
 3. **Einkaufszentrum Miramar** bei Nacht auf sechs Ebenen: Tiefgarage, Erdgeschoss, zwei Galerien, Technikgeschoss und Parkdach, verbunden durch laufende Rolltreppen, Aufzug, Parkhausspirale und Lüfter. Mit Einkaufswagen-Rennen vom Dach bis in die Garage.
@@ -11,6 +11,7 @@
 6. **Filmstudio Nebelglanz** zur blauen Stunde auf sechs Ebenen: Requisitenfundus, Studiogelände mit Westernstadt und Stuntplatz, zwei Filmhallen, Beleuchtergalerien, Dächer und Wasserturm. In Halle 1 herrscht Mondschwerkraft, in Halle 2 sitzt der Riesenfrosch Quakor. Stuntauto, Kamerakran und Studio-Express lassen sich selbst fahren, sechs Zünder lösen Spezialeffekte aus.
 7. **Skigebiet Frostnase** bei Polarlicht auf sechs Ebenen: Eishöhle, Weihnachtsdorf, Funpark, Nasenalm, Gletscher und Gipfel, 63 m Höhenunterschied am Stück. Hier wird Snowboard gefahren: Torlauf, Superpipe, Big Air, Skiflugschanze, Waldabfahrt. Zweierbob, Sessellift, Schneemobil und Pistenraupe lassen sich selbst fahren, sechs Zünder lösen unter anderem eine Lawine aus.
 8. **Raumstation „Schraube locker“** in der Erdumlaufbahn auf sieben Ebenen: Maschinendeck, Hauptdeck mit Reaktorkern, Galerien, Gewächskuppel, Außenhaut, Dockturm und ein Wohnring, in dem man rundherum im Kreis fährt. Draußen gelten 40 % Schwerkraft, innen schalten Taster sie um. Shuttle, Greifarm, Rohrpost und Jetpack lassen sich selbst fahren.
+9. **Spukschloss „Knarzenstein“** in einer Vollmondnacht auf acht Ebenen: Gruft, Burghof mit Friedhof und trockenem Burggraben als umlaufende Halfpipe, Säle, Galerien, Wehrgang, Dächer, Uhrturm und ein kopfstehender Spiegelsaal hinter den Zauberspiegeln. Geisterkutsche, fliegender Teppich, Kronleuchter und Burgkanone lassen sich selbst fahren.
 
 **Regel für Rampen, seit Version 8 in allen Leveln:** Über jeder senkrechten Kante sind mindestens 4,3 m frei, davor ist Platz für Anlauf und dahinter eine Landefläche. `tests/rampen` fährt jede Kante nach und zählt Deckenstöße. Seit Version 13 passt sich der Absprung außerdem der Deckenhöhe an.
 
@@ -44,6 +45,9 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `scripts/raum.gd` | Raumstation: Shuttle und Ringflug, Greifarm, Rohrpost, Zentrifuge, Schwerkrafttaster, Kernimpuls, Schleuse, Meteoriten, Jetpack, Glashelm, Wohnring |
 | `shaders/vorhang.gdshader`, `feld`, `helm` | Energievorhang der Tore, Schutzfeld am Rand der Außenhaut, Glashelm |
 | `assets/raum/` | Alle Daten der Raumstation, eigenes Paket (`docs/raum.pck`) |
+| `scripts/schloss.gd` | Spukschloss: Kutsche und Tor-Rennen, Teppich und Ringflug, Kronleuchter, Kanone, Zauberspiegel, Uhrwerk, Glocke, Ritter, Gespenster, Skelette, Gewitter, Geheimgang |
+| `shaders/zauberspiegel.gdshader`, `flamme`, `geist`, `nebel`, `bann`, `blitz`, `bats` | Spiegeltore, Fackeln, Gespenster und Geisterpferde, Bodennebel, Bannkreis am Burgrand, Blitze, Fledermausschwarm |
+| `assets/schloss/` | Alle Daten des Spukschlosses, eigenes Paket (`docs/schloss.pck`) |
 | `shaders/schnee.gdshader`, `kulisse`, `aurora`, `tanne` | Schneedecke mit Glitzern, Berge am Horizont, Polarlicht, Nadelbäume |
 | `assets/ski/` | Alle Daten des Skigebiets, eigenes Paket (`docs/ski.pck`) |
 | `shaders/wasser.gdshader` | Hafenwasser mit Wellen, Schaum und Spiegelung |
@@ -148,6 +152,17 @@ Mixtapes, Goldrollen, Spraydosen, Geldbündel, Geheimorte und Gaps bleiben im Al
 - **Putzroboter** lassen sich umfahren, Goldglibber schwimmt in den Tanks des Labors.
 - Datenkristalle, Goldglibber, Astrotuben, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
 
+## Spukschloss
+- **Burggraben**: läuft trocken einmal um den Palas und ist rundum eine Halfpipe. Darüber führen Zugbrücke, Osttor-Brücke und Nordsteg.
+- **Zauberspiegel**: Der Spiegel in der Ahnengalerie und der hinter der Bibliothek führen in einen Spiegelsaal, der auf der gewölbten Decke steht. Durch den anderen Spiegel geht es zurück.
+- **Geisterkutsche**: steht im Südhof, einfach hineinrollen. Pfeile geben Gas, bremsen und lenken, L lässt die Pferde wiehern, die Leertaste springt ab. Die Runde um den Graben führt durch 15 Fackeltore. Wer hineinfällt, wird ans letzte Tor zurückgezogen.
+- **Fliegender Teppich**: liegt auf der Dachterrasse. Der Ringflug führt durch 16 Ringe um die Burg, nach dem Absprung fliegt der Teppich allein heim.
+- **Kronleuchter**: im großen Saal von der Schanze hineinspringen, im Takt Schwung holen und auf die Galerie abspringen.
+- **Burgkanone**: auf der Südwest-Bastion. Hineinrollen, zielen, Leertaste feuert.
+- **Uhrturm**: Aufzug und Dampfstoß führen hinauf, oben drehen sich Zahnräder, und die Glocke lässt sich läuten.
+- **Sechs Spukereignisse**: Orgel, Glocke (Geisterstunde mit weniger Schwerkraft), Labor-Monster Fritz, Skelett-Tanz, Appell der Ritter, Gewitter. Der Geheimgang hinter dem Drehregal führt in die Gruft.
+- Plüschfledermäuse, Goldschädel, Kürbislaternen, Geldbündel, Geheimorte und Gaps haben ein eigenes Album.
+
 ## Punkte beim Grinden
 Dieselbe Rail bringt in einer Combo nur beim ersten Mal einen Multiplikator, danach 25 % der Punkte. Sie nutzt sich außerdem ab und erholt sich in etwa 40 Sekunden (`scripts/combo.gd`).
 
@@ -162,10 +177,11 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `tourst`: dasselbe für das Filmstudio samt Rundkurs, Kamerafahrt, Studio-Express und allen Spezialeffekten
 - `tourski`: dasselbe für das Skigebiet samt Torlauf, Bob, Sessellift, Bergrennen, Lawine und Raketenritt
 - `tourr`: dasselbe für die Raumstation samt Ringflug, Greifarm, Rohrpost, Wohnring-Runde und Kernimpuls
+- `tourb`: dasselbe für das Spukschloss samt Kutschenrennen, Teppichflug, Kronleuchter, Kanone, Spiegeln und allen Spukereignissen
 - `tunnel`, `bobsprung`, `bigair`: Eistunnel auf Lücken prüfen, Absprünge aus dem Bob und vom großen Kicker vermessen
-- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`, `-- raum`)
-- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`, `-- 1 studio`, `-- 1 ski`, `-- 1 raum`)
-- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`, `-- raum`)
+- `rampen`: fährt jede senkrechte Kante an und misst Flughöhe, Deckenstöße und Stürze (`-- halle`, `-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`, `-- raum`, `-- schloss`)
+- `fuzz`: zufällige Eingaben auf allen Ebenen, sucht Festhängen und Herausfallen (`-- 1 park`, `-- 1 mall`, `-- 1 hafen`, `-- 1 flug`, `-- 1 studio`, `-- 1 ski`, `-- 1 raum`, `-- 1 schloss`)
+- `stuck`: sucht Sammelobjekte in Wänden oder unerreichbarer Höhe (`-- park`, `-- mall`, `-- hafen`, `-- flug`, `-- studio`, `-- ski`, `-- raum`, `-- schloss`)
 - `kletter`: misst Rucke auf Riesenrad, Karussell, Schiff und in der Achterbahn
 - `farm`: versucht, an einer Rail endlos Punkte zu sammeln
 - `smooth`: misst Rucke von Kamera und Figur
@@ -175,7 +191,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
 
 ## Online-Version aktualisieren
-In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen*, *Flug*, *Studio*, *Ski* und *Raum* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck`, `docs/flug.pck`, `docs/studio.pck`, `docs/ski.pck` und `docs/raum.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
+In Godot *Projekt → Exportieren → Web* nach `docs/index.html` exportieren (Threads aus) und die Pakete *Park*, *Mall*, *Hafen*, *Flug*, *Studio*, *Ski*, *Raum* und *Schloss* als `docs/park.pck`, `docs/mall.pck`, `docs/hafen.pck`, `docs/flug.pck`, `docs/studio.pck`, `docs/ski.pck`, `docs/raum.pck` und `docs/schloss.pck` (`godot --headless --export-pack Mall docs/mall.pck`). `config/version` in `project.godot` erhöhen, sonst laden Browser die alten Pakete. Dann committen und pushen. GitHub Pages liefert den Ordner `docs/` aus.
 
 ## Level ändern
 Sammelobjekte, Gaps und Startpunkt: `assets/level.json`.
@@ -195,6 +211,8 @@ Skigebiet: `tools/ski/` (`ski_build.py` → `bake_b.py` → `post_b.py` → `pan
 
 Raumstation: `tools/raum/` (`raum_build.py` → `bake_r.py` → `post_r.py` → `pano_r.py` → `assets_r.py`; Module in `kern_r.py`, `module_r.py`, `keller_r.py`, `aussen_r.py`, `kuppel_r.py`, `ring_r.py`, `bahn_r.py`, bewegte Dinge in `rides_r.py`, Weltraum in `himmel_r.py`, schlanke Bäume in `baum_r.py`, Klänge in `music/`).
 
+Spukschloss: `tools/schloss/` (`schloss_build.py` → `bake_k.py` → `post_k.py` → `pano_k.py` → `panowb_k.py` → `assets_k.py`; Module in `werk_k.py`, `burg_k.py`, `bib_k.py`, `nord_k.py`, `dach_k.py`, `turm_k.py`, `graben_k.py`, `hof_k.py`, `wehr_k.py`, `kapelle_k.py`, `gruft_k.py`, `spiegel_k.py`, `fern_k.py`, `einbau_k.py`, `deko_k.py`, Inhalte in `inhalt_k.py`, bewegte Dinge in `rides_k.py`, Nachthimmel in `himmel_k.py`, Texturen in `tex_k.py`, Schilder und Fenster in `decals_k.py`, Klänge in `music/`).
+
 **Danach immer nachbearbeiten** (`tools/nachbearbeitung/`): `fix.py` gibt Requisiten und Bauteilen Kollision und trennt Kleinkram ab, `sicht.py` legt Sichtsperren für die Kamera an, `ruecken.py` ergänzt Rückseiten, wo man Flächen von hinten sieht (braucht Mitschriften aus `tests/blick`).
 
 Prüfen, ob Rampen genug Luft, Anlauf und Landung haben: `tools/pruef/karte.py`.
@@ -204,7 +222,7 @@ Leveldesign, Code, Grafiken, Graffiti, Board und Mütze: eigens für dieses Spie
 Außer den Schriften ist alles Übrige CC0 (gemeinfrei, auch kommerziell nutzbar):
 - Texturen, Requisiten, Himmel: Poly Haven (polyhaven.com)
 - Körper, Kleidung, Skelett: MakeHuman Community, CC0-Freigabe 2020
-- Musik: dreiunddreißig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`, `tools/studio/music/`, `tools/ski/music/`, `tools/raum/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
+- Musik: siebenunddreißig eigene Titel, der Karussellwalzer und die Fahrstuhlmusik (`tools/music/`, `tools/park/music/`, `tools/mall/music/`, `tools/hafen/music/`, `tools/flug/music/`, `tools/studio/music/`, `tools/ski/music/`, `tools/raum/music/`, `tools/schloss/music/`), eingespielt mit den CC0-Samples von Karoryfer Lecolds (big-rusty-drums, emilyguitar, growlybass); dazu „Fast cheerful punk rock (lo-fi)“ und „Punk Hardcore – Flesh and Blood“ (opengameart.org)
 - Geräusche (`tools/sfx3.py`) aus CC0-Aufnahmen von opengameart.org: Holzbrüche, Schläge, Metall- und Holztreffer, Schritte, Schwünge, Aufzugtüren, Dampfkessel, Lüfter, Münzen, Power-ups
 - Publikum (opengameart.org): „Applause in a large hall or church“, „Cheers“, „Au Yeah“
 
