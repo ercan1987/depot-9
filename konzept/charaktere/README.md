@@ -15,7 +15,7 @@ Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschn
 
 ## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
 
-Stand 25.12.2026, **fünfte Fassung: abgenommenes Netz, Textur direkt auf dem Modell gemalt**. Verlauf der Rückmeldungen:
+Stand 25.12.2026, **sechste Fassung: Gesicht komplett neu, nach dem Concept Art gemalt**. Verlauf der Rückmeldungen:
 1. Erste Fassung (von Hand aus Grundkörpern, per Shader eingefärbt): „Sieht sehr schlecht aus. Orientiere dich an
    der 2D-Vorlage!“
 2. Zweite Fassung (Form direkt aus den Umrissen der Zeichnungen gestapelt): Die Bemalung passte, aber das Netz „würde
@@ -27,10 +27,16 @@ Stand 25.12.2026, **fünfte Fassung: abgenommenes Netz, Textur direkt auf dem Mo
    zusammengerechnet): „Mesh können wir soweit nehmen, aber Texturen sind eine Katastrophe.“ Zu Recht: verschmiertes
    Gesicht mit doppelter Nase, ein hautfarbener Streifen an der Shirtseite, Flecken auf Armen und Hose, wirre Schuhe.
    Ursache ist der Ansatz, nicht eine Einstellung: Fünf einzeln gezeichnete Bilder passen nie genau aufeinander.
-5. Fünfte Fassung (diese): **Das Netz ist abgenommen und eingefroren** (`tools/figur/stand/mann_netz.npz`). Die
+5. Fünfte Fassung: **Das Netz ist abgenommen und eingefroren** (`tools/figur/stand/mann_netz.npz`). Die
    Textur wird nicht mehr aus Zeichnungen zusammengesetzt, sondern direkt auf dem Modell gemalt
-   (`tools/figur/malen.py`); nur das Gesicht kommt als Abziehbild aus der einen Zeichnung von vorne. Wartet auf
-   Rückmeldung.
+   (`tools/figur/malen.py`); nur das Gesicht kam als Abziehbild aus der einen Zeichnung von vorne. Rückmeldung:
+   „Ok viel besser, nur sein Gesicht müssen wir mal komplett neu machen und uns stark an das 2D Concept Art als
+   Vorbild nehmen. Er wirkt nicht gut.“ Ursachen: eingeschnürter Kiefer mit Bartzapfen und langem Nasenkegel (die
+   Form folgte der Gliederpuppe statt A2), das Abziehbild stammte aus einer nachgezeichneten Ansicht, die selbst von
+   A2 abwich, und das Gesicht hatte in der Textur nur gut 170 Bildpunkte Breite.
+6. Sechste Fassung (diese): **Kopf neu geformt und neu vernetzt, Gesicht gemalt statt abgezogen** (`gesicht.py`),
+   Gesichtsschale mit dreifacher Texturdichte, Hauttöne aus A2 gemessen. Alle anderen Teile haben dasselbe Netz wie
+   in Fassung 5 (Punkt für Punkt geprüft); nur ihre Lage auf dem Texturblatt ist neu gepackt. Wartet auf Rückmeldung.
 
 **Regel aus Fassung 4:** Vor jeder Abgabe die Prüfbilder aus acht Richtungen und die Nahaufnahmen (Kopf, Rumpf, Beine,
 Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren Fehler beheben, nicht nur erwähnen.
@@ -38,7 +44,7 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
 - **Ansehen:** https://claude.ai/artifact/GpvjXH7MP7RkNiXh8hzVdU (privat) und öffentlich
   https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, Look umschalten: Sprühdose (bemalt), Form (Ton),
   Netz (Drahtgitter mit Zahl der Vierecke und Dreiecke), **Textur** (das Texturblatt mit den Kanten der Abwicklung).
-- **Modell:** `docs/figur/mann.glb`: 16.041 Vierecke = 32.082 Dreiecke in neun benannten Teilen (Kopf, Haare,
+- **Modell:** `docs/figur/mann.glb`: 17.271 Vierecke = 34.542 Dreiecke in neun benannten Teilen (Kopf, Haare,
   Muetze, Shirt, Arm_L, Arm_R, Hose, Schuh_L, Schuh_R), 1,80 m, Y oben, Blick nach +Z, A-Pose. Material
   „Zeichnung“ (unbeleuchtet) mit eingebetteter Textur 2048 × 2048; dieselbe Textur liegt zum Ansehen als
   `docs/figur/mann_textur.jpg` daneben. **Ansicht:** `docs/figur/index.html` (three.js 0.170).
@@ -53,6 +59,12 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
   Das abgenommene Netz liegt in `tools/figur/stand/mann_netz.npz`. Neu erzeugen würde es
   `python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz` (Blender); das Ergebnis ist aber nicht
   garantiert Punkt für Punkt dasselbe, deshalb nur auf ausdrücklichen Wunsch.
+  **Nur ein Teil neu vernetzen** (so ist der Kopf der sechsten Fassung entstanden): `retopo.py` legt je Teil eine
+  Datei in `<Ordner von netz.npz>/teile/` ab und wickelt am Ende alle gemeinsam ab. Mit
+  `python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz Kopf` wird nur der Kopf neu vernetzt; die
+  anderen Teile kommen unverändert aus `teile/`. Liegen die dort nicht mehr, vorher aus dem Stand wiederherstellen
+  (je Teil `v` = `<Teil>_v` und `q` = `<Teil>_lv` in Viererreihen). Danach prüfen, dass `<Teil>_v` der übrigen
+  Teile mit dem Stand übereinstimmt, und erst dann `netz.npz` nach `stand/mann_netz.npz` kopieren.
 
 ### Der Weg von der Vorlage zum 3D-Objekt
 
@@ -67,7 +79,12 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
 4. **Formen:** `tools/figur/form.py` formt jedes Teil für sich als glatte, geschlossene Form (Abstandsfelder aus
    `sdf.py`), mit den Maßen aus Schritt 3 im Kopf jedes Abschnitts. Arm und Hand sind ein Stück. Säume sind flach
    geschlossen (Hose steckt im Shirt, Arm im Ärmel, Schuh im Hosenbein). Augen, Brauen, Mund, Schnürsenkel und Nähte
-   sind nur gemalt. Eine Sicherung bricht ab, wenn eine Form den Rand ihres Rechenfelds berührt (dort wäre das Netz
+   sind nur gemalt.
+   **Kopf (sechste Fassung), an A2 abgelesen:** langes Gesicht, an den Wangen 20 cm breit, kantiger Kiefer, der zum
+   Kinn (1,462 m) spitz zuläuft (`GESICHT_P`: Querschnitt je Höhe), kleine Nase mit runder Spitze und schmalem
+   Rücken, leicht gewölbte Mundpartie, glatte Augenpartie ohne Höhlen und ohne Brauenwulst (die Augen sind gemalt
+   und brauchen eine ruhige Fläche). Vorher: Schädel mit eingeschnürtem Kiefer, Nasenkegel 5 cm lang, Bartzapfen als
+   Geometrie. Eine Sicherung bricht ab, wenn eine Form den Rand ihres Rechenfelds berührt (dort wäre das Netz
    offen; genau das hatte anfangs Kopf und Schuh zerrissen).
    **Arm (vierte Fassung):** dünn wie gezeichnet (Oberarm gut 6 cm, Handgelenk 4,5 cm), Hand 22 cm lang. Der
    Unterarm läuft ohne Absatz in den Handballen aus. Vorher saß am Gelenk ein Ring, der dicker war als der Unterarm
@@ -79,16 +96,23 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
    Mittelebene offen, sie wird auf x = 0 gelegt und verschweißt. Jedes Teil läuft in einem eigenen Prozess mit
    Zeitgrenze und wird geprüft (geschlossen, nur Vierecke, Anzahl); klappt es nicht, folgt ein neuer Versuch.
    Fallen dabei: QuadriFlow lehnt Kanten unter 0,0001 Einheiten ab (darum wird in Zentimetern gerechnet) und kann
-   sich an zu dichten Vorlagen festfressen.
+   sich an zu dichten Vorlagen festfressen. Der Kopf hat seit der sechsten Fassung 4.182 statt 2.952 Vierecke
+   (Kanten 6 bis 10 mm), sonst wäre die kleine Nase eckig.
 6. **Abwicklung:** ebenfalls in `retopo.py`. Jedes Teil wird wie ein Schnittmuster in zwei Schalen geschnitten
    (vorn/hinten, bei Arm und Schuh außen/innen): Die Naht folgt dem Umriss aus einer Blickrichtung, ausgefranste
    Stellen werden per Mehrheit geglättet. Abgewickelt wird winkeltreu, alle Inseln kommen im gleichen Maßstab in
-   ein Quadrat. Ergebnis: 15 Inseln (vorher 237), 59 % der Textur belegt. Rechte und linke Arme und Schuhe teilen
+   ein Quadrat. Ergebnis: 15 Inseln (vorher 237), 61 % der Textur belegt. Rechte und linke Arme und Schuhe teilen
    sich dieselben Flächen.
+   **Der Kopf ist anders geschnitten (sechste Fassung):** nach Lage statt nach Blickrichtung in drei Schalen. Die
+   Gesichtsschale reicht bis hinter die Ohren, nimmt Kieferunterseite und vordere Halshälfte mit und endet unter der
+   Mütze; dazu Hinterkopf mit Scheitel (unter Mütze und Haaren) und der Nacken. Die Gesichtsschale wird vor dem
+   Packen dreifach vergrößert (`GESICHT_MASS`): Das Gesicht hat rund 1.900 bis 2.500 Bildpunkte je Meter, alles
+   andere 765 (vorher überall 833). Ein Auge ist damit gut 100 statt 30 Bildpunkte breit.
 7. **Textur malen:** `tools/figur/malen.py`, aufgerufen aus `figur.py`. Jeder Bildpunkt der Abwicklung kennt seinen
    Ort, seine Richtung und sein Teil auf der Figur; alles hängt nur davon ab und sieht deshalb aus jeder Richtung gleich
    aus und läuft über die Nähte der Abwicklung hinweg.
-   - **Farben** je Teil in vier Stufen (tief, Schatten, Grund, Licht), an der Zeichnung von vorne gemessen.
+   - **Farben** je Teil in vier Stufen (tief, Schatten, Grund, Licht), an der Zeichnung von vorne gemessen; die
+     Haut seit der sechsten Fassung direkt an A2 (Grund 221/156/80 statt 232/147/54, weniger orange).
    - **Helligkeit aus der Form:** Verdeckung (aus 96 Richtungen geprüft, wie viel Himmel eine Stelle sieht), Neigung
      nach oben, Wölbung, weiche Flecken, je Teil oben etwas heller. Die Stufen gehen gekörnt ineinander über.
    - **Linien aus den Maßen der Form:** Hose mit den Knicken des Faltenstapels (dieselbe Formel wie in `form.py`),
@@ -96,21 +120,31 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
      Kragenbund, Saumnähten und hellen Strichen auf den Faltenrücken; Mütze mit 22 Rippen und umgeschlagenem Rand;
      Schuh mit heller Sohle samt Streifen, heller Zehenkappe und gekreuzten Schnürsenkeln; Hände mit Tinte zwischen
      den Fingern (aus der Wölbung).
-   - **Gesicht:** Augen, Brauen, Nase und Mund als Abziehbild aus der Zeichnung von vorne, in einem ovalen Fenster,
-     nur wo die Fläche nach vorn zeigt und frei liegt, weich in die gemalte Haut überblendet, oben an den Brauen
-     abgeschnitten. Kinnbart und Stoppeln sind gemalt.
+   - **Gesicht (sechste Fassung):** ganz gemalt, in `tools/figur/gesicht.py`, ohne Zeichnung als Quelle. Alle Formen
+     sind Maße, die an A2 abgelesen sind, und stehen als benannte Zahlen oben in der Datei: große, halb geschlossene
+     Augen mit dickem Oberlid und Schwung nach außen, schwarze Pupillen mit Glanzpunkt, Blick zur Seite; kräftige
+     Brauen, die zur Nase abfallen (seine rechte tief auf dem Auge, die linke gehoben); breites schiefes Grinsen mit
+     Grübchen; Bart als ausgefranster schwarzer Rand am Kiefer, braune Stoppeln auf hellerem Grund am Kinn, Fleck
+     unter der Unterlippe; Strähnen unter dem Mützenrand, Haaransatz an Schläfen und Hinterkopf. Die Zeichnung von
+     vorne hängt an x und y und liegt nur auf der Vorderseite; Bart, Haaransatz und Licht hängen an der Form und
+     laufen um den Kopf herum. Licht: von oben und etwas von seiner Rechten, dazu Schlagschatten der Mütze.
+     **Schnell ansehen beim Entwerfen:** `python3 tools/figur/gesicht_probe.py tools/figur/stand/mann_netz.npz
+     /tmp/fig/hoch.npz /tmp/probe.jpg` (drei Sekunden, ohne Textur und Browser; wertet dieselbe Malfunktion je
+     Bildpunkt aus). Für den Builder: Augen, Brauen und Mund sind damit schon Parameter.
    - **Sprühkörnung:** feine dunkle Punkte auf hellen Flächen, helle auf dunklen; auf Haut sparsam.
    Die vierte Fassung hat stattdessen alle fünf Zeichnungen aus acht Blickrichtungen aufprojiziert und gemischt
    (in der Git-Geschichte: `figur.py` vor dem 25.12.2026 abends). Nicht wieder aufgreifen.
-8. **Kontur:** als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Fingern, Nase und Haarspitzen.
+8. **Kontur:** als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Fingern und Haarspitzen. Die Nase hat ein
+   festes Gewicht von 0,17 (knapp 2 mm), so dünn wie die gemalten Linien des Gesichts; mit dem Gewicht aus der Dicke
+   stand an der Nase ein schwarzer Keil.
 
 ### Geprüft (25.12.2026)
 
-`python3 tools/figur/pruef_guete.py /tmp/fig/netz.npz`:
+`python3 tools/figur/pruef_guete.py tools/figur/stand/mann_netz.npz`:
 
 | Teil | Vierecke | unregelmäßige Ecken | Kantenlänge (5 bis 95 %) | geschlossen |
 |---|---|---|---|---|
-| Kopf | 2.952 | 1,5 % | 7 bis 12 mm | ja |
+| Kopf (sechste Fassung) | 4.182 | 1,1 % | 6 bis 10 mm | ja |
 | Haare | 2.157 | 6,2 % | 9 bis 14 mm | ja |
 | Muetze | 910 | 0,9 % | 12 bis 18 mm | ja |
 | Shirt | 2.050 | 1,8 % | 16 bis 24 mm | ja |
@@ -121,8 +155,14 @@ Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren F
 - Der Umriss des Netzes deckt sich mit den fünf Zeichnungen zu 85 bis 92 % (Fläche gemeinsam / Fläche zusammen).
 - Textur (fünfte Fassung): Prüfbilder aus acht Richtungen, Nahaufnahmen von Kopf (acht Richtungen), Rumpf und Beinen
   (je sechs), Schuhen und Händen, dazu von oben, von unten und im Handyformat. Keine Schmierer, keine Doppelungen,
-  keine fremden Farben an Nachbarteilen. Prüfbilder: `tools/figur/pruefbilder.sh ganz|kopf|rumpf|beine|schuh|oben`
+  keine fremden Farben an Nachbarteilen. Prüfbilder: `tools/figur/pruefbilder.sh ganz|kopf|gesicht|rumpf|beine|schuh|oben`
   (Puppeteer auf `docs/figur/index.html?test`; Voraussetzungen im Kopf von `pruefbilder.mjs`).
+- Gesicht (sechste Fassung): neben dem Ausschnitt aus A2 geprüft, von vorne, im Halbprofil wie in A2 (Kamera 325°),
+  von der anderen Seite, von der Seite, von oben und von unten (`pruefbilder.sh gesicht`), der Kopf aus acht
+  Richtungen, die ganze Figur aus acht Richtungen, Handyformat (390 × 700, ganze Figur und herangezoomt). Dabei
+  behoben: graue Flecken neben der Nase (Tinte in Mulden gilt jetzt nur noch abseits des Gesichts), schwarzer Keil
+  an der Nase (Konturgewicht), zu kleine Augen und zu dünne Brauen, Vollbart statt Bartrand, zu runder Kiefer.
+  Übrige Teile: Netz Punkt für Punkt gleich dem der fünften Fassung, Bemalung unverändert bis auf die Hautfarbe der Arme.
 - glTF-Validator: 0 Fehler, 0 Warnungen.
 - Godot 4.8: Der normale Import (`godot --headless --import`) liefert alle neun Teile mit Material „Zeichnung“,
   unbeleuchtet, Textur 2048 × 2048. Die Figur ist damit in Godot ohne eigenen Shader bemalt; nur die Kontur braucht
@@ -158,14 +198,20 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 
 ### Offen bei Figur 01
 
-- Rückmeldung des Nutzers.
+- Rückmeldung des Nutzers zum neuen Gesicht.
+- **Kopf im Verhältnis:** In A2 ist der Kopf deutlich größer (gut ein Fünftel der Figur) als am Modell (ein Sechstel),
+  die Mütze sitzt tiefer und schmaler, ein Ohr ist zu sehen. Am Modell verdecken die Haarsträhnen Ohren und Wangenrand,
+  von der Seite fast das ganze Gesicht. Das wären Änderungen an Haaren, Mütze und Maßstab, also am abgenommenen Netz;
+  nur auf Wunsch.
 - **Das Netz ist automatisch erzeugt.** Es ist gleichmäßig und geschlossen, aber die Kantenringe sind nicht von
   Hand an Gelenke, Augen und Mund gelegt. Das ist beim Skelett fällig (Ellbogen, Knie, Schulter, Handgelenk).
 - **Nähte der Abwicklung** laufen im Zickzack, weil sie dem Umriss quer durch das Raster folgen. Sauberer wären
   Nähte entlang durchgehender Kantenringe. Seit die Textur im Raum gemalt ist, sieht man davon nichts.
 - **Textur:** sauber und stimmig, aber ruhiger als die gezeichnete Vorlage: weniger handgezogene Glanzlichter, das
-  Shirt ist fast einfarbig, die Haare sind schlichte schwarze Strähnen. Das Gesicht hat von der Seite keine
-  gezeichneten Einzelheiten (Ohr, Koteletten). Mehr Reichtum heißt: weitere gemalte Regeln je Teil in `malen.py`.
+  Shirt ist fast einfarbig, die Haare sind schlichte schwarze Strähnen. Mehr Reichtum heißt: weitere gemalte Regeln
+  je Teil in `malen.py`.
+- **Gesicht:** Der Ausdruck ist fest (Grinsen, Blick zur Seite). Für den Builder und fürs Spiel fehlen weitere
+  Ausdrücke und ein neutraler Blick; in `gesicht.py` sind das andere Zahlen, noch keine Auswahl.
 - Versteckte Flächen (Saumdeckel, Hals im Shirt, Arm im Ärmel, Schuh im Hosenbein) sind noch mit vernetzt und
   belegen Textur. Für das Spiel können sie weg.
 - Unter dem Shirt gibt es keinen Körper. Für den Builder braucht es einen Grundkörper und tauschbare Teile.

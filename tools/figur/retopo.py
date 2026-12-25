@@ -1,6 +1,8 @@
 """Schritt 2 von 3: aus den dichten Formen ein gleichmaessiges Viereck-Netz machen (Blender als Python-Modul).
 
 Aufruf:  python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz          (alles)
+         python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz Kopf     (nur diese Teile neu vernetzen; die
+                                                                                      uebrigen kommen aus <Ordner>/teile/)
          python3 tools/figur/retopo.py teil NAME quelle.npz ziel.npz saat            (ein Teil, intern)
          python3 tools/figur/retopo.py uv ordner ziel.npz                            (UVs, intern)
 Je Teil: dicht und geschlossen nachvernetzen, QuadriFlow auf die Zielzahl an Vierecken, zurueck auf die
@@ -17,7 +19,7 @@ import time
 import numpy as np
 
 #            Vierecke, Voxelgroesse, spiegelsymmetrisch
-PLAN = {"Kopf": (2500, 0.0030, True), "Haare": (2400, 0.0022, False), "Muetze": (1000, 0.0035, True), "Shirt": (1900, 0.0040, True),
+PLAN = {"Kopf": (4200, 0.0025, True), "Haare": (2400, 0.0022, False), "Muetze": (1000, 0.0035, True), "Shirt": (1900, 0.0040, True),
         "Arm_L": (1500, 0.0016, False), "Hose": (3800, 0.0045, True), "Schuh_L": (850, 0.0030, False)}
 MASS = 100.0     # in Zentimetern rechnen: QuadriFlow lehnt Netze mit Kanten unter 0,0001 Einheiten ab
 VORLAGE = 24000  # so viele Dreiecke bekommt QuadriFlow hoechstens zu sehen (mehr macht es nur langsam)
@@ -105,10 +107,20 @@ def teil(name, quelle, ziel, saat, sym, scharf):
     print(f"{name}: {len(q)} Vierecke, {'gespiegelt' if sym else 'frei'}{', Knicke gehalten' if scharf else ''}, {int((pole == 4).mean() * 100)} % regelmaessige Ecken", flush=True)
 
 
+# Der Kopf wird anders geschnitten, nach Lage statt nach Blickrichtung: die Gesichtsschale reicht bis hinter die Ohren,
+# nimmt Kieferunterseite und vordere Halshaelfte mit und endet unter der Muetze. Sie ist das, was man vom Kopf sieht,
+# und bekommt in der Textur GESICHT_MASS mal so viele Texel je Meter wie alles andere (sonst waere ein Auge nur gut
+# 30 Texel breit). Der Rest: Hinterkopf mit Scheitel (unter Muetze und Haaren) und der Nacken als eigene Schale.
+def kopf_vorn(c):
+    return c.y < 1.668 and c.z > float(np.interp(c.y, [1.36, 1.50, 1.56], [-0.036, -0.004, -0.050]))
+
+
+NAHT_KOPF = {"vorn": kopf_vorn, "quer": 1.50}
+GESICHT_MASS = 3.0
 NAHT_ACHSE = {"Kopf": (0, 0, 1), "Haare": (0, 0, 1), "Muetze": (0, 0, 1), "Shirt": (0, 0, 1), "Arm_L": (1, 0, 0.35), "Hose": (0, 0, 1), "Schuh_L": (1, 0, 0)}
 
 
-def naehte(bm, achse, klein=60):
+def naehte(bm, achse, klein=60, vorn=None, quer=None):
     """Jedes Teil in zwei Schalen schneiden (vorn/hinten, bei Arm und Schuh aussen/innen), wie ein Schnittmuster.
     Die Grenze folgt dem Umriss aus Blickrichtung `achse`; ausgefranste Stellen werden per Mehrheit geglaettet,
     kleine Flecken der Nachbarschale zugeschlagen."""
@@ -116,7 +128,7 @@ def naehte(bm, achse, klein=60):
     bm.normal_update()
     bm.faces.ensure_lookup_table()
     a = Vector(achse).normalized()
-    seite = [f.normal.dot(a) >= 0 for f in bm.faces]
+    seite = [vorn(f.calc_center_median()) if vorn else f.normal.dot(a) >= 0 for f in bm.faces]
     nachbarn = [[g.index for e in f.edges for g in e.link_faces if g is not f] for f in bm.faces]
     for _ in range(6):
         neu = seite[:]
@@ -153,7 +165,12 @@ def naehte(bm, achse, klein=60):
             break
     for e in bm.edges:
         e.seam = len(e.link_faces) == 2 and seite[e.link_faces[0].index] != seite[e.link_faces[1].index]
-    return len(gruppen)
+    if quer is not None:                                 # die hintere Schale auf Hoehe `quer` noch einmal teilen
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and not any(seite[f.index] for f in e.link_faces):
+                h = [f.calc_center_median().y < quer for f in e.link_faces]
+                e.seam = e.seam or h[0] != h[1]
+    return len(gruppen) + (quer is not None), seite
 
 
 def uv(ordner, ziel):
@@ -168,7 +185,9 @@ def uv(ordner, ziel):
         me.update()
         bm = bmesh.new()
         bm.from_mesh(me)
-        schalen = naehte(bm, NAHT_ACHSE[name])
+        schalen, seite = naehte(bm, NAHT_ACHSE[name], **(NAHT_KOPF if name == "Kopf" else {}))
+        if name == "Kopf":
+            gesicht = seite
         bm.to_mesh(me)
         bm.free()
         ob = bpy.data.objects.new(name, me)
@@ -187,6 +206,16 @@ def uv(ordner, ziel):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")               # die Gesichtsschale vergroessern, dann erst packen
+    me = bpy.data.objects["Kopf"].data
+    lagen = me.uv_layers.active.data
+    ecken = [i for f in me.polygons if gesicht[f.index] for i in f.loop_indices]
+    t = np.array([lagen[i].uv[:] for i in ecken])
+    t = t.mean(0) + (t - t.mean(0)) * GESICHT_MASS
+    for i, w in zip(ecken, t):
+        lagen[i].uv = w
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
     aus = {}

@@ -42,6 +42,9 @@ def lade_teile(netz, hoch):
         for t in (0.006, 0.012, 0.020):
             kontur = np.minimum(kontur, baum.query(v - n * t)[0] / t)
         kontur = np.clip(kontur, 0.4, 1.0)
+        if name == "Kopf":                                          # die Nase bekommt nur eine feine Kontur, so duenn wie die gemalten Linien
+            nase = (v[:, 2] > 0.1075) & (np.abs(v[:, 0]) < 0.024) & (v[:, 1] > 1.549) & (v[:, 1] < 1.612)
+            kontur[nase] = 0.17
         for _ in range(2):                                          # leicht glaetten, damit die Kontur nicht springt
             summe, zahl = kontur.copy(), np.ones(len(v))
             for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):

@@ -100,9 +100,12 @@ def skaliert(f, s):
 
 
 # ====================================================================== Kopf
-# Aus den Zeichnungen (Meter): Scheitel 1,78 unter der Muetze, Augen 1,605, Nasenspitze 1,57 und 16 cm vor der Mitte,
-# Mund 1,545, spitzes Kinn 1,50 (11 cm vor der Mitte), Kinnbart bis 1,45, Gesicht auf Wangenhoehe 19 cm breit,
-# Hals 8 cm breit, Hinterkopf 13 cm hinter der Mitte. Gesichtszuege bleiben weich: Augen, Brauen und Mund sind gemalt.
+# Vorbild ist der Kopf des Mannes in Bild A2 (Concept Art): langes Gesicht, breite Wangen, kantiger Kiefer, der zum
+# kraeftigen Kinn zulaeuft, kleine Nase mit runder Spitze, grosse Augen dicht unter dem Muetzenrand. Die erste Kopfform
+# folgte der Gliederpuppe (eingeschnuerter Kiefer, langer Nasenkegel, Bartzapfen am Kinn) und sah dem Concept Art
+# nicht aehnlich. Gemessen an A2, umgerechnet auf den Abstand Muetzenrand (1,645) bis Kinn (1,462): Brauen 1,63,
+# Augen 1,60 und je 4,8 cm neben der Mitte, Nasenspitze 1,564, Mund 1,54, Bart ab 1,51. Das Gesicht ist 20 cm breit
+# an den Wangen, 16 cm auf Mundhoehe und laeuft zum Kinn (1,462) spitz zu. Augen, Brauen, Mund und Bart sind gemalt (gesicht.py).
 KOPF_S = np.array([1.20, 1.07, 1.18], F)      # Haare und Muetze werden im Einheitsmass geformt und dann so gestreckt
 KOPF_T = np.array([0.0, 1.64, 0.005], F)
 
@@ -111,23 +114,25 @@ def kopf_welt(m):
     return Netz(m.v * KOPF_S + KOPF_T, m.f)
 
 
-GESICHT_P = [  # y, cx, cz, halbe Breite, halbe Tiefe: das Gesicht unterhalb der Augen, von vorne und von der Seite abgelesen
-    (1.493, 0, 0.082, 0.020, 0.024), (1.515, 0, 0.082, 0.044, 0.028), (1.545, 0, 0.068, 0.072, 0.047), (1.575, 0, 0.040, 0.093, 0.062),
-    (1.605, 0, 0.010, 0.103, 0.088), (1.640, 0, -0.010, 0.105, 0.108)]
+GESICHT_P = [  # y, cx, cz, halbe Breite, halbe Tiefe: das Gesicht vom Kinn bis unter die Muetze (oben im Schaedel versenkt)
+    (1.462, 0, 0.078, 0.019, 0.020), (1.476, 0, 0.068, 0.033, 0.034), (1.496, 0, 0.055, 0.049, 0.048), (1.520, 0, 0.042, 0.066, 0.060),
+    (1.546, 0, 0.032, 0.083, 0.070), (1.575, 0, 0.022, 0.096, 0.078), (1.610, 0, 0.008, 0.102, 0.092), (1.645, 0, -0.008, 0.100, 0.104),
+    (1.690, 0, -0.012, 0.086, 0.094)]
 
 
 def baue_kopf():
     fe = Feld((-0.15, 1.30, -0.16), (0.15, 1.80, 0.19), 0.0018)
     fe.dazu(ei((0, 1.655, -0.012), (0.108, 0.125, 0.118)))                              # Schaedel
-    fe.dazu(profil(GESICHT_P, 0.022, p=2.3), k=0.022)                                   # Wangen und Kiefer bis zum spitzen Kinn
+    fe.dazu(profil(GESICHT_P, 0.016, p=2.6), k=0.020)                                   # Wangen und kantiger Kiefer bis zum Kinn
     for s in (-1, 1):
-        fe.dazu(gedreht(ei((0, 0, 0), (0.014, 0.030, 0.021)), rz(s * 0.2) @ ry(s * 0.45), (s * 0.108, 1.592, -0.035)), k=0.008)  # Ohr
-    fe.dazu(ei((0, 1.626, 0.084), (0.070, 0.012, 0.014)), k=0.02)                       # Brauenwulst
-    fe.dazu(kegel((0, 1.602, 0.084), (0, 1.573, 0.141), 0.023, 0.018), k=0.010)         # Nase: breiter Ansatz, runde Spitze
-    fe.dazu(kegel((0, 1.508, 0.088), (0, 1.462, 0.106), 0.026, 0.011), k=0.010)         # Kinnbart
-    fe.dazu(kegel((0, 1.36, -0.036), (0, 1.53, 0.000), 0.040, 0.040), k=0.02)           # Hals, leicht nach vorn geneigt
+        fe.dazu(gedreht(ei((0, 0, 0), (0.013, 0.032, 0.022)), rz(s * 0.2) @ ry(s * 0.45), (s * 0.107, 1.580, -0.026)), k=0.008)  # Ohr
+    fe.dazu(ei((0, 1.485, 0.085), (0.024, 0.020, 0.018)), k=0.016)                      # Kinn
+    fe.dazu(ei((0, 1.538, 0.092), (0.036, 0.015, 0.015)), k=0.022)                      # Mundpartie, nur leicht gewoelbt
+    fe.dazu(kegel((0, 1.610, 0.088), (0, 1.572, 0.114), 0.0100, 0.0120), k=0.018)       # Nasenruecken, laeuft weich in die Stirn
+    fe.dazu(ei((0, 1.566, 0.118), (0.0145, 0.0120, 0.0150)), k=0.007)                   # Nasenspitze, rund und leicht nach oben
     for s in (-1, 1):
-        fe.weg(kugel((s * 0.046, 1.603, 0.112), 0.032), k=0.02)                         # flache Augenhoehlen
+        fe.dazu(kugel((s * 0.0115, 1.5610, 0.108), 0.0070), k=0.008)                    # Nasenfluegel
+    fe.dazu(kegel((0, 1.36, -0.036), (0, 1.52, 0.000), 0.041, 0.041), k=0.02)           # Hals, leicht nach vorn geneigt
     return fe
 
 

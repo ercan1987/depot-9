@@ -7,8 +7,7 @@ der Figur ab und sieht deshalb aus jeder Richtung gleich aus und laeuft ueber di
 - Helligkeit aus der Form: Verdeckung (wie viel Himmel eine Stelle sieht), Neigung nach oben, Woelbung, dazu weiche Flecken.
   Die Stufen gehen gekoernt ineinander ueber, wie gesprueht.
 - Linien aus Massen der Form: Faltenknicke der Hose, Naehte, Taschen, Saeume, Rippen der Muetze, Sohle, Kappe, Schnuersenkel.
-- Das Gesicht (Augen, Brauen, Nase, Mund) ist das einzige Stueck aus einer Zeichnung: die von vorne, als Abziehbild,
-  das weich in die gemalte Haut uebergeht. Bart und Stoppeln sind gemalt.
+- Das Gesicht (Augen, Brauen, Mund, Bart, Haaransatz) ist ebenfalls gemalt, nach dem Concept Art: gesicht.py.
 """
 import os
 
@@ -16,14 +15,13 @@ import cv2
 import numpy as np
 
 import form
-from lesen import lese
 from raster import zeichne
 from zeichnung import log
 
 F = np.float32
 #            tief            Schatten        Grund           Licht
 FARBEN = {
-    "haut":   [(112, 50, 12), (176, 94, 28), (232, 147, 54), (247, 188, 118)],
+    "haut":   [(108, 56, 20), (176, 106, 46), (221, 156, 80), (240, 190, 126)],     # aus dem Concept Art (A2) gemessen
     "muetze": [(92, 28, 4), (186, 64, 8), (238, 95, 12), (251, 146, 66)],
     "jeans":  [(2, 30, 70), (4, 66, 122), (8, 106, 182), (64, 154, 226)],
     "shirt":  [(5, 5, 6), (13, 13, 14), (25, 25, 27), (74, 76, 82)],
@@ -74,13 +72,9 @@ def mische(farbe, ziel, anteil):
     return farbe + (np.asarray(ziel, F) - farbe) * np.clip(anteil, 0, 1)[:, None]
 
 
-def verdeckung(T, richtungen=96, pixel_je_m=380):
-    """Anteil des Himmels, den jede Stelle sieht (0 = ganz verdeckt, 1 = frei). Aus vielen Richtungen mit Tiefenbild geprueft."""
-    import hashlib
-    pfad = f"/tmp/figur_verdeckung_{hashlib.md5(T['P'].tobytes()).hexdigest()[:12]}_{richtungen}.npy"   # Zwischenspeicher je Netz
-    if os.path.exists(pfad):
-        return np.load(pfad)
-    V, Fl, P, N = T["alle_v"], T["alle_f"], T["P"].astype(np.float64), T["N"].astype(np.float64)
+def himmel(V, Fl, P, N, richtungen=96, pixel_je_m=380):
+    """Anteil des Himmels, den die Punkte P (Normalen N) sehen; V, Fl: alles, was verdecken kann."""
+    P, N = P.astype(np.float64), N.astype(np.float64)
     mitte = np.array([0, 0.9, 0.0])
     G = int(2.3 * pixel_je_m)
     summe, gewicht = np.zeros(len(P), F), np.zeros(len(P), F)
@@ -100,25 +94,22 @@ def verdeckung(T, richtungen=96, pixel_je_m=380):
         frei = L[:, 2] >= zb[ri, ci] - (0.005 * pixel_je_m + 1.5 * schraeg)
         summe += c * frei
         gewicht += c
-    ao = summe / np.maximum(gewicht, 1e-6)
+    return summe / np.maximum(gewicht, 1e-6)
+
+
+def verdeckung(T, richtungen=96, pixel_je_m=380):
+    """Anteil des Himmels, den jede Stelle sieht (0 = ganz verdeckt, 1 = frei). Aus vielen Richtungen mit Tiefenbild geprueft."""
+    import hashlib
+    pfad = f"/tmp/figur_verdeckung_{hashlib.md5(T['P'].tobytes()).hexdigest()[:12]}_{richtungen}.npy"   # Zwischenspeicher je Netz
+    if os.path.exists(pfad):
+        return np.load(pfad)
+    ao = himmel(T["alle_v"], T["alle_f"], T["P"], T["N"], richtungen, pixel_je_m)
     # leicht glaetten (im Bild der Abwicklung, nur ueber belegte Punkte)
     bild, belegt = np.zeros((T["gross"], T["gross"]), F), np.zeros((T["gross"], T["gross"]), F)
     bild[T["ys"], T["xs"]], belegt[T["ys"], T["xs"]] = ao, 1
     ao = (cv2.GaussianBlur(bild, (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(belegt, (0, 0), 2.5), 1e-6))[T["ys"], T["xs"]]
     np.save(pfad, ao.astype(F))
     return ao.astype(F)
-
-
-def sicht_von_vorn(T, pixel_je_m=900, rand=8):
-    """True, wo eine Stelle von vorne zu sehen ist (mit Sicherheitsrand an Kanten davor liegender Teile)."""
-    V, Fl, P, N = T["alle_v"], T["alle_f"], T["P"], T["N"]
-    lage = lambda X: np.stack([600 + X[:, 0] * pixel_je_m, 1750 - X[:, 1] * pixel_je_m, X[:, 2] * pixel_je_m], 1)
-    zb, _ = zeichne(lage(V), Fl, 1200, 1800)
-    weit = cv2.dilate(zb, np.ones((2 * rand + 1, 2 * rand + 1), np.uint8))
-    L = lage(P.astype(np.float64))
-    ci, ri = np.clip(L[:, 0].astype(int), 0, 1199), np.clip(L[:, 1].astype(int), 0, 1799)
-    c = np.clip(N[:, 2], 0.08, 1)
-    return L[:, 2] >= weit[ri, ci] - (0.006 * pixel_je_m + rand * np.sqrt(1 - c * c) / c * 1.3)
 
 
 # ---------------------------------------------------------------------------------------------- einzelne Teile
@@ -275,37 +266,8 @@ def male_schuh(P, N, hell, z, mittel):
     return mische(c, WEISS, 0.96 * senkel)
 
 
-def male_kopf(P, N, hell, z, woelb, fein, D, sichtbar):
-    X, Y, Z = P.T
-    c = male_haut(P, N, hell, z, woelb)
-    # ---- Abziehbild: das Gesicht aus der Zeichnung von vorne, in einem Fenster um Augen, Nase und Mund
-    s, xc, unten = D["s"], D["xc"], D["unten"]
-    bild = D["bild"]["vorne"]
-    spalte, zeile = (xc + (X + GESICHT_SCHUB) * s - 0.5).astype(F), (unten - Y * s - 0.5).astype(F)
-    n = len(X)
-    breit = 2048
-    kx, ky = np.zeros((-(-n // breit), breit), F), np.zeros((-(-n // breit), breit), F)
-    kx.reshape(-1)[:n], ky.reshape(-1)[:n] = spalte, zeile
-    gezeichnet = cv2.remap(bild, kx, ky, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).reshape(-1, 3)[:n].astype(F)
-    oval = (np.abs(X) / 0.088) ** 2.6 + (np.abs(Y - 1.588) / 0.060) ** 2.6
-    anteil = (1 - stufe(oval, 0.72, 0.26)) * stufe(N[:, 2], 0.30, 0.14) * sichtbar
-    anteil *= 1 - stufe(Y, STIRN, 0.005)                      # darueber zeigt die Zeichnung schon den Muetzenrand
-    c = c + (gezeichnet - c) * anteil[:, None]
-    # ---- Kinnbart und Stoppeln, gemalt
-    bart = stufe(Z, 0.070, 0.008) * (1 - stufe(Y, 1.512, 0.006)) * (1 - stufe(np.abs(X), 0.026, 0.006))
-    stoppel_zone = (1 - stufe(Y, 1.548, 0.012)) * stufe(Z, 0.02, 0.02) * stufe(Y, 1.488, 0.004)
-    stoppel = stufe(rauschen(P, 0.0032, 61), 0.66, 0.05) * stoppel_zone * (0.45 + 0.55 * (1 - stufe(Y, 1.528, 0.012)))
-    haar = np.array(FARBEN["haar"][2], F)
-    c = mische(c, haar, np.maximum(0.96 * bart, 0.85 * stoppel))
-    return c
-
-
-STIRN = 1.634            # Oberkante des Abziehbilds (Meter): bis hier reichen die Brauen
-GESICHT_SCHUB = 0.0      # so weit sitzt das gezeichnete Gesicht seitlich neben der Mitte der Form (Meter)
-
-
 def male(T, name):
-    D = lese(name)
+    from gesicht import male_kopf                             # das Gesicht hat seine eigene Datei
     P, N, kl, klassen = T["P"], T["N"], T["kl"], T["klassen"]
     n = len(P)
     rng = np.random.default_rng(5)
@@ -327,7 +289,7 @@ def male(T, name):
     i = w("Haare");  farbe[i] = male_haare(P[i], N[i], hell[i], z[i], woelb[i])
     i = w("Muetze"); farbe[i] = male_muetze(P[i], N[i], hell[i], z[i], mittel[i])
     i = w("Schuh");  farbe[i] = male_schuh(P[i], N[i], hell[i], z[i], mittel[i])
-    i = w("Kopf");   farbe[i] = male_kopf(P[i], N[i], hell[i], z[i], woelb[i], fein[i], D, sicht_von_vorn(T)[i])
+    i = w("Kopf");   farbe[i] = male_kopf(P[i], N[i], ao[i], woelb[i], z[i])
     # ---- Spruehkoernung: feine dunkle und helle Punkte ueber allem
     licht = (farbe @ np.array([0.299, 0.587, 0.114], F)) / 255.0
     sparsam = np.where(np.isin(kl, [klassen.index("Kopf"), klassen.index("Arm")]), 0.45, 1.0).astype(F)
