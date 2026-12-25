@@ -20,7 +20,6 @@ import numpy as np
 PLAN = {"Kopf": (2500, 0.0030, True), "Haare": (2400, 0.0022, False), "Muetze": (1000, 0.0035, True), "Shirt": (1900, 0.0040, True),
         "Arm_L": (1500, 0.0016, False), "Hose": (3800, 0.0045, True), "Schuh_L": (850, 0.0030, False)}
 MASS = 100.0     # in Zentimetern rechnen: QuadriFlow lehnt Netze mit Kanten unter 0,0001 Einheiten ab
-UV_WINKEL = float(os.environ.get("UV_WINKEL", 66))   # Abwicklung: ab diesem Knick beginnt eine neue Insel
 VORLAGE = 24000  # so viele Dreiecke bekommt QuadriFlow hoechstens zu sehen (mehr macht es nur langsam)
 
 
@@ -106,8 +105,60 @@ def teil(name, quelle, ziel, saat, sym, scharf):
     print(f"{name}: {len(q)} Vierecke, {'gespiegelt' if sym else 'frei'}{', Knicke gehalten' if scharf else ''}, {int((pole == 4).mean() * 100)} % regelmaessige Ecken", flush=True)
 
 
+NAHT_ACHSE = {"Kopf": (0, 0, 1), "Haare": (0, 0, 1), "Muetze": (0, 0, 1), "Shirt": (0, 0, 1), "Arm_L": (1, 0, 0.35), "Hose": (0, 0, 1), "Schuh_L": (1, 0, 0)}
+
+
+def naehte(bm, achse, klein=60):
+    """Jedes Teil in zwei Schalen schneiden (vorn/hinten, bei Arm und Schuh aussen/innen), wie ein Schnittmuster.
+    Die Grenze folgt dem Umriss aus Blickrichtung `achse`; ausgefranste Stellen werden per Mehrheit geglaettet,
+    kleine Flecken der Nachbarschale zugeschlagen."""
+    from mathutils import Vector
+    bm.normal_update()
+    bm.faces.ensure_lookup_table()
+    a = Vector(achse).normalized()
+    seite = [f.normal.dot(a) >= 0 for f in bm.faces]
+    nachbarn = [[g.index for e in f.edges for g in e.link_faces if g is not f] for f in bm.faces]
+    for _ in range(6):
+        neu = seite[:]
+        for i, nb in enumerate(nachbarn):
+            k = sum(seite[j] for j in nb)
+            if k * 2 > len(nb) + 1:
+                neu[i] = True
+            elif k * 2 < len(nb) - 1:
+                neu[i] = False
+        seite = neu
+    for _ in range(3):                                   # kleine Flecken umfaerben
+        marke, gruppen = [-1] * len(seite), []
+        for i in range(len(seite)):
+            if marke[i] >= 0:
+                continue
+            stapel, gruppe = [i], [i]
+            marke[i] = len(gruppen)
+            while stapel:
+                x = stapel.pop()
+                for j in nachbarn[x]:
+                    if marke[j] < 0 and seite[j] == seite[i]:
+                        marke[j] = len(gruppen)
+                        stapel.append(j)
+                        gruppe.append(j)
+            gruppen.append(gruppe)
+        gross = max(len(g) for g in gruppen)
+        geaendert = False
+        for g in gruppen:
+            if len(g) < min(klein, gross):
+                for i in g:
+                    seite[i] = not seite[i]
+                geaendert = True
+        if not geaendert:
+            break
+    for e in bm.edges:
+        e.seam = len(e.link_faces) == 2 and seite[e.link_faces[0].index] != seite[e.link_faces[1].index]
+    return len(gruppen)
+
+
 def uv(ordner, ziel):
     import bpy
+    import bmesh  # noqa: E402
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objekte = []
     for name in PLAN:
@@ -115,21 +166,28 @@ def uv(ordner, ziel):
         me = bpy.data.meshes.new(name)
         me.from_pydata(d["v"].tolist(), [], d["q"].tolist())
         me.update()
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        schalen = naehte(bm, NAHT_ACHSE[name])
+        bm.to_mesh(me)
+        bm.free()
         ob = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(ob)
         aktiv(bpy, ob)
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(UV_WINKEL), island_margin=0.01)
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.002)
         bpy.ops.object.mode_set(mode="OBJECT")
+        print(f"{name}: {schalen} Schalen", flush=True)
         objekte.append(ob)
-    for o in bpy.context.view_layer.objects:      # alle UV-Inseln gemeinsam in ein Quadrat packen
+    for o in bpy.context.view_layer.objects:      # alle Inseln im gleichen Massstab gemeinsam in ein Quadrat packen
         o.select_set(True)
     bpy.context.view_layer.objects.active = objekte[0]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(margin=0.004, rotate=True)
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
     aus = {}
     for ob in objekte:

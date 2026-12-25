@@ -180,8 +180,8 @@ def baue_muetze():
 # Aus den Zeichnungen: Schulter 1,375 m bei x = 19,5 cm, Arm 29,7 Grad abgespreizt, Aermelsaum 1,235 m,
 # Handgelenk 0,95 m bei x = 42,8 cm, Fingerspitzen 0,714 m, Shirtsaum 0,908 m.
 SCHULTER = np.array([0.190, 1.375, -0.012], F)
-GELENK = np.array([0.445, 0.950, 0.042], F)
-ELLE = SCHULTER + (GELENK - SCHULTER) * 0.48 + np.array([0, 0, -0.012], F)
+ELLE = np.array([0.312, 1.170, 0.015], F)         # Ellbogen
+GELENK = np.array([0.424, 0.957, 0.082], F)       # Handgelenk: die schmalste Stelle des Arms
 ARM_R = norm(ELLE - SCHULTER)
 SHIRT_P = [  # y, cx, cz, rx, rz  (Breite und Tiefe aus den Zeichnungen)
     (0.895, 0, 0.012, 0.198, 0.130), (0.95, 0, 0.009, 0.188, 0.130), (1.03, 0, 0.008, 0.172, 0.123), (1.11, 0, 0.008, 0.163, 0.113),
@@ -214,21 +214,26 @@ def baue_shirt():
 
 
 def hand_rahmen():
-    u = norm((0.10, -0.98, 0.14))                       # Finger zeigen nach unten
-    w = np.array([-0.90, -0.10, -0.30], F)             # Handflaeche zum Oberschenkel
+    u = norm((0.12, -0.99, -0.05))                      # die Hand haengt fast senkrecht, der Unterarm kommt schraeg an
+    w = np.array([-0.90, -0.10, -0.30], F)             # Handflaeche zum Oberschenkel, Daumen nach vorn
     w = norm(w - u * (w @ u))
     return np.column_stack([u, np.cross(w, u), w]).astype(F)
 
 
 def baue_arm():
-    """Linker Arm (x > 0) mit Hand, in einem Stueck."""
-    M, c, HG, r = hand_rahmen(), GELENK, 1.24, 0.0122
+    """Linker Arm (x > 0) mit Hand, in einem Stueck. Aus den Zeichnungen: Der Arm ist duenn (Oberarm gut 6 cm,
+    Handgelenk 4,5 cm), die Hand gross (22 cm lang, 13 cm breit). Am Handgelenk laeuft der Unterarm ohne Absatz
+    in den Handballen aus; frueher sass dort ein dickerer Ring, das sah wie eine Manschette aus."""
+    M, c, HG, r = hand_rahmen(), GELENK, 1.12, 0.0128
     ecken = np.array([[a, b, cc] for a in (-0.08, 0.23) for b in (-0.08, 0.13) for cc in (-0.05, 0.11)], F) * HG @ M.T + c
     hlo, hhi = ecken.min(0), ecken.max(0)
     fe = Feld(np.minimum(np.minimum(SCHULTER, GELENK) - 0.07, hlo), np.maximum(np.maximum(SCHULTER, GELENK) + 0.07, hhi), 0.0016)
-    fe.dazu(kegel(SCHULTER + ARM_R * 0.03, ELLE, 0.040, 0.034))
-    fe.dazu(kegel(ELLE, GELENK, 0.0355, 0.029), k=0.018)
-    fe.dazu(kugel(ELLE + np.array([0.004, 0, -0.012], F), 0.029), k=0.02)
+    bauch = ELLE + (GELENK - ELLE) * 0.30
+    # Die Abschnitte teilen sich an jedem Gelenk dieselbe Kugel und werden fast hart vereint: staerkeres
+    # Verschmelzen wuerde dort Wuelste aufwerfen.
+    fe.dazu(kegel(SCHULTER + ARM_R * 0.03, ELLE, 0.033, 0.029))                 # Oberarm
+    fe.dazu(kegel(ELLE, bauch, 0.0290, 0.0285), k=0.004)                         # Unterarm: Muskelbauch ...
+    fe.dazu(kegel(bauch, GELENK, 0.0285, 0.0215), k=0.004)                       # ... und Verjuengung zum Handgelenk
     finger = []
     for b0, L, spreiz, kruemm in [(0.0375, 0.090, 8, 0), (0.0125, 0.100, 2.5, 3), (-0.0125, 0.092, -3, 7), (-0.0375, 0.074, -10, 12)]:
         p = np.array([0.104, b0, 0.0], F)
@@ -242,13 +247,17 @@ def baue_arm():
             p = q
         finger.append(vereint(*glieder, k=0.003))
     d1, d2 = norm((0.74, 0.60, 0.30)), norm((0.92, 0.26, 0.30))
-    p0 = np.array([0.030, 0.046, 0.006], F)
+    p0 = np.array([0.034, 0.040, 0.006], F)
     p1 = p0 + d1 * 0.052
-    daumen = vereint(kegel(p0, p1, 0.0165, 0.0148), kegel(p1, p1 + d2 * 0.044, 0.0148, 0.0125), k=0.004)
-    f = vereint(vereint(kasten((0.060, 0.0, 0.0), (0.050, 0.051, 0.021), 0.019), kegel((-0.040, 0, 0), (0.025, 0, 0), 0.0255, 0.031), k=0.014),
-                vereint(*finger, k=0.0), k=0.009)
+    daumen = vereint(kegel(p0, p1, 0.0170, 0.0150), kegel(p1, p1 + d2 * 0.044, 0.0150, 0.0128), k=0.004)
+    gelenk = kegel((0.0, 0, 0), (0.016, 0, 0), 0.0192, 0.0200)                  # Kugel im Gelenk, so dick wie das Ende des Unterarms
+    ballen = ei((0.038, 0.0, 0.0), (0.046, 0.041, 0.0200))                      # Handballen: wird zum Gelenk hin schmal
+    teller = kasten((0.072, 0.0, 0.0), (0.036, 0.049, 0.0185), 0.0185)          # Handflaeche bis zu den Knoecheln
+    woelbung = ei((0.064, 0.0, -0.001), (0.052, 0.050, 0.0235))                 # Handruecken und Handflaeche leicht gewoelbt
+    f = vereint(vereint(vereint(gelenk, ballen, k=0.016), teller, k=0.014), woelbung, k=0.012)
+    f = vereint(f, vereint(*finger, k=0.0), k=0.009)
     f = vereint(f, daumen, k=0.012)
-    fe.dazu(gedreht(skaliert(f, HG), M, c), hlo, hhi, k=0.010)
+    fe.dazu(gedreht(skaliert(f, HG), M, c), hlo, hhi, k=0.006)
     return fe
 
 

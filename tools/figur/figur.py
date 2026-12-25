@@ -1,12 +1,15 @@
-"""Schritt 3 von 3: das Viereck-Netz mit Normalen, UVs und Konturgewicht als GLB schreiben, dazu die Bemalung.
+"""Schritt 3 von 3: das Viereck-Netz als GLB schreiben und die Zeichnungen als eine feste Textur darauf backen.
 
 Aufruf:  python3 tools/figur/figur.py mann /tmp/fig/netz.npz /tmp/fig/hoch.npz docs/figur
-Ergebnis: docs/figur/mann.glb (reines Netz in benannten Teilen, Material "Ton") und docs/figur/mann_bemalung.jpg
-(fuenf Zeichnungen in acht Kacheln). Wo welche Zeichnung liegt, steht im GLB am Wurzelknoten unter extras.abb.
+Ergebnis: docs/figur/mann.glb (neun benannte Teile, Material "Zeichnung" mit eingebetteter Textur, unbeleuchtet)
+und zur Ansicht dieselbe Textur als docs/figur/mann_textur.jpg.
 
-Im GLB je Teil: POSITION, NORMAL, TEXCOORD_0 (abgewickelt, fuer eine spaetere feste Textur) und _MERKMAL
-(x = 0 fuer Armhaut, sonst 1; y = Konturgewicht 0,4 bis 1; z = 1 fuer Schuhe). Die Kanten der Vierecke stehen als
-Indexpaare in einem eigenen Accessor, dessen Nummer in mesh.extras.kanten steht (fuer die Drahtgitter-Ansicht).
+Die Textur ist fuer jeden Blickwinkel dieselbe. Sie entsteht so: Jeder Bildpunkt der Abwicklung kennt seinen Ort und
+seine Richtung auf der Figur. Aus acht Blickrichtungen (fuenf Zeichnungen, drei davon auch gespiegelt) zaehlt jede
+Zeichnung umso mehr, je gerader sie auf die Stelle schaut, und nur, wenn die Stelle von dort nicht verdeckt ist.
+
+Im GLB je Teil: POSITION, NORMAL, TEXCOORD_0 und _MERKMAL (y = Konturgewicht 0,4 bis 1; x, z = Kennungen fuer Arm
+und Schuh). Die Kanten der Vierecke stehen als Indexpaare in einem eigenen Accessor (mesh.extras.kanten).
 """
 import json
 import os
@@ -19,9 +22,16 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
 from lesen import lese
-from zeichnung import ANSICHTEN, GRAD, VERKLEINERT, fuellen, log, maske, zeilenweise
+from raster import zeichne
+from zeichnung import ANSICHTEN, GRAD, fuellen, log, maske, zeilenweise
 
 REIHENFOLGE = ["Kopf", "Haare", "Muetze", "Shirt", "Arm_L", "Hose", "Schuh_L"]
+GROSS = 2048                                  # Kantenlaenge der Textur
+WAS = [0, 3, 2, 4, 1, 4, 2, 3]                # Blick alle 45 Grad -> Nummer der Zeichnung in ANSICHTEN
+SPIEGEL = [1, 1, 1, 1, 1, -1, -1, -1]         # ... und ob sie gespiegelt gilt
+VORRANG = {"Kopf": 0}                         # das Gesicht kommt ganz aus der Zeichnung von vorne, so weit sie es sieht
+SCHAERFE = 10                                 # je hoeher, desto haerter der Wechsel zwischen zwei Zeichnungen
+RAND_PX = 10                                  # so nah an einer verdeckenden Kante gilt eine Stelle noch als verdeckt
 
 
 def lade_teile(netz, hoch):
@@ -55,9 +65,8 @@ def lade_teile(netz, hoch):
         vi = einzig[:, 0]
         Q = neu.reshape(-1, 4)
         UV = uv[loop].reshape(-1, 2)[erste]
-        erst_von = np.full(len(v), -1, np.int64)
-        erst_von[vi[::-1]] = np.arange(len(vi))[::-1]
-        kanten = erst_von[d[name + "_e"]]
+        UV = np.column_stack([UV[:, 0], 1 - UV[:, 1]])              # glTF zaehlt v von oben, wie die Zeilen der Textur
+        kanten = np.unique(np.sort(np.concatenate([Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]]), 1), axis=0)   # je Insel der Abwicklung
         art = [0.0 if name.startswith("Arm") else 1.0, 1.0 if name.startswith("Schuh") else 0.0]
         seiten = (("_L", 1), ("_R", -1)) if name.endswith("_L") else (("", 1),)
         for endung, sp in seiten:
@@ -67,101 +76,151 @@ def lade_teile(netz, hoch):
             kurz = (np.linalg.norm(a - c, axis=1) <= np.linalg.norm(b - e, axis=1))[:, None]
             f = np.where(np.repeat(kurz, 6, 1), QQ[:, [0, 1, 2, 0, 2, 3]], QQ[:, [0, 1, 3, 1, 2, 3]]).reshape(-1, 3)
             merkmal = np.column_stack([np.full(len(V), art[0]), kontur[vi], np.full(len(V), art[1])])
-            teile.append(dict(name=name[:-2] + endung if endung else name, v=V, n=N, uv=UV, f=f, q=QQ, kanten=kanten, merkmal=merkmal))
+            teile.append(dict(name=name[:-2] + endung if endung else name, klasse=name.split("_")[0], gespiegelt=sp < 0,
+                              v=V, n=N, uv=UV, f=f, q=QQ, kanten=kanten, merkmal=merkmal))
     return teile
 
 
-def bemalung(name, teile, ziel):
-    """Die fuenf Zeichnungen in ein Bild legen und fuer jede merken, wie ein Punkt der Figur darauf faellt."""
+def backe(name, teile, ziel):
+    """Eine Textur fuer alle Blickwinkel aus den fuenf Zeichnungen."""
     D = lese(name)
-    bild, M, FA, eng, mk = D["bild"], D["M"], D["FA"], D["eng"], D["mk"]
-    s, xc, zc, oben, unten, hoehe, breite, kragen = D["s"], D["xc"], D["zc"], D["oben"], D["unten"], D["hoehe"], D["breite"], D["kragen"]
+    bild, M, eng, FA, mk, kragen = D["bild"], D["M"], D["eng"], D["FA"], D["mk"], D["kragen"]
+    s, xc, zc, unten, hoehe, breite = D["s"], D["xc"], D["zc"], D["unten"], D["hoehe"], D["breite"]
     bild["hinten"] = zeilenweise(bild["hinten"], M["hinten"], M["vorne"])     # Rueckansicht je Zeile auf den Umriss von vorne strecken
     M["hinten"] = maske(bild["hinten"])
-    alle_v = np.concatenate([t["v"] for t in teile])
-    alle_f = np.concatenate([t["f"] + o for t, o in zip(teile, np.cumsum([0] + [len(t["v"]) for t in teile[:-1]]))])
-    richtung = {a: (np.cos(np.radians(GRAD[a])), -np.sin(np.radians(GRAD[a]))) for a in ANSICHTEN}   # Bild-rechts in (x, z)
-    richtung["hinten"] = (1.0, 0.0)                                                                    # ist gespiegelt gespeichert
-    mitte = {"vorne": xc, "hinten": xc, "seite": zc}
-    deckung = {}
-    for a in ANSICHTEN:                       # Umriss des Netzes unter die Zeichnung schieben: so findet sich die Mitte der schraegen Blicke
-        u = alle_v[:, 0] * richtung[a][0] + alle_v[:, 2] * richtung[a][1]
-        if a == "hinten":
-            u = alle_v[:, 0]
-        pts = np.stack([breite / 2 + u * s, unten - alle_v[:, 1] * s], 1)
-        leinwand = np.zeros((hoehe, breite), np.uint8)
-        for dreieck in np.round(pts[alle_f]).astype(np.int32):          # einzeln fuellen: fillPoly wuerde Vorder- gegen Rueckseite aufrechnen
-            cv2.fillConvexPoly(leinwand, dreieck, 255)
-        pa, pm = eng[a].sum(0).astype(float), (leinwand > 0).sum(0).astype(float)
-        beste = max(range(-80, 81), key=lambda dd: float((np.roll(pm, dd) * pa).sum()))
-        if a.startswith("schraeg"):
-            mitte[a] = breite / 2 + beste
-        lw = np.roll(leinwand > 0, int(round(mitte[a] - breite / 2)), 1)
-        deckung[a] = round(float((lw & M[a]).sum() / (lw | M[a]).sum()), 3)
-    log("Deckung Netz/Zeichnung", deckung, "Mitte", {a: round(float(m), 1) for a, m in mitte.items()})
+    eng["hinten"] = ndi.binary_erosion(M["hinten"], iterations=7)
+    voll = {a: fuellen(bild[a], eng[a]) for a in ANSICHTEN}                   # Farben ueber den Rand hinaus fortsetzen
 
-    def armmaske(a):
+    def nur_arm(a):
+        """Zeichnung, in der ueberall Armfarbe steht: Die Arme sind duenn, ihre gezeichnete schwarze Aussenkontur wuerde
+        sonst einen grossen Teil der Flaeche schwarz faerben. Linien zwischen den Fingern bleiben."""
         m = FA[a]["haut"] & M[a]
         m[:kragen] = False
         m[int(mk["vorne"][3]):] = False
         m = ndi.binary_opening(m, iterations=3)
         lab, n = ndi.label(m)
         gross = ndi.sum(m, lab, np.arange(1, n + 1))
-        return np.isin(lab, 1 + np.flatnonzero(gross > 1500))
+        return fuellen(bild[a], ndi.binary_closing(np.isin(lab, 1 + np.flatnonzero(gross > 1500)), iterations=5))
 
-    def kasten(m, rand=28):
-        c = np.flatnonzero(m.any(0))
-        return max(c[0] - rand, 0), min(c[-1] + rand, m.shape[1])
+    arm = {a: nur_arm(a) for a in ANSICHTEN}
+    klassen = sorted({t["klasse"] for t in teile})
+    off = np.cumsum([0] + [len(t["v"]) for t in teile])
+    alle_v = np.concatenate([t["v"] for t in teile])
+    alle_n = np.concatenate([t["n"] for t in teile])
+    alle_f = np.concatenate([t["f"] + o for t, o in zip(teile, off)])
+    f_klasse = np.concatenate([np.full(len(t["f"]), klassen.index(t["klasse"])) for t in teile])
+    richtung = {a: (np.cos(np.radians(GRAD[a])), -np.sin(np.radians(GRAD[a]))) for a in ANSICHTEN}   # Bild-rechts in (x, z)
+    richtung["hinten"] = (1.0, 0.0)                                                                    # ist gespiegelt gespeichert
+    mitte = {"vorne": xc, "hinten": xc, "seite": zc}
 
-    r0, r1 = max(int(oben) - 28, 0), min(int(unten) + 28, hoehe)
-    kacheln = {}
-    for a in ANSICHTEN:
-        k0, k1 = kasten(M[a])
-        voll = fuellen(bild[a], M[a])
-        if a in ("vorne", "hinten"):
-            kacheln[a] = (a, k0, voll[r0:r1, k0:k1], voll[r0:r1, k0:k1])
-            continue
-        arm = armmaske(a)                                               # Haut der Arme
-        weit = ndi.binary_dilation(arm, iterations=8)
-        ohne = cv2.inpaint(cv2.cvtColor(bild[a], cv2.COLOR_RGB2BGR), weit.astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA)
-        ohne = fuellen(cv2.cvtColor(ohne, cv2.COLOR_BGR2RGB), M[a] & ~weit)     # Kachel fuer den Koerper: Arme uebermalt
-        nur_arm = fuellen(bild[a], ndi.binary_closing(arm, iterations=5))            # Kachel fuer die Arme: ueberall Armfarbe
-        kacheln[a] = (a, k0, ohne[r0:r1, k0:k1], nur_arm[r0:r1, k0:k1])
-    reihen = [[("vorne", 2), ("hinten", 2), ("seite", 2), ("seite", 3)],
-              [("schraeg_vorne", 2), ("schraeg_vorne", 3), ("schraeg_hinten", 2), ("schraeg_hinten", 3)]]
-    platz, zeilenbilder = {}, []
-    for ri, reihe in enumerate(reihen):
-        x, stuecke = 0, []
-        for a, welche in reihe:
-            b = kacheln[a][welche]
-            platz[(a, welche)] = (x, ri * (r1 - r0))
-            stuecke.append(b)
-            x += b.shape[1]
-        zeilenbilder.append(np.concatenate(stuecke, 1))
-    Wv = max(z.shape[1] for z in zeilenbilder)
-    atlas = np.concatenate([np.pad(z, ((0, 0), (0, Wv - z.shape[1]), (0, 0)), mode="edge") for z in zeilenbilder], 0)
-    atlas = cv2.resize(atlas, None, fx=VERKLEINERT, fy=VERKLEINERT, interpolation=cv2.INTER_AREA)
-    Hh, W = atlas.shape[:2]
-    sk = VERKLEINERT
-    abb = {"bild": f"{name}_bemalung.jpg", "kv": -s * sk / Hh, "ansichten": []}
-    for a in ANSICHTEN:
-        k0 = kacheln[a][1]
-        px, py = platz[(a, 2)]
-        pxa = platz.get((a, 3), platz[(a, 2)])[0]
-        abb["ansichten"].append({"name": a, "grad": GRAD[a], "a": richtung[a][0] * s * sk / W, "b": richtung[a][1] * s * sk / W,
-                                 "m": (px + mitte[a] - k0) * sk / W, "m_arm": (pxa + mitte[a] - k0) * sk / W, "mv": (py + unten - r0) * sk / Hh})
-    cv2.imwrite(os.path.join(ziel, abb["bild"]), cv2.cvtColor(atlas, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 88])
-    log("Bemalung", atlas.shape)
-    return abb
+    def blick(i, P):
+        """Punkte der Figur -> Spalte, Zeile und Tiefe im Bild der Blickrichtung i (0 = vorne, weiter alle 45 Grad)."""
+        a = ANSICHTEN[WAS[i]]
+        w = np.radians(i * 45)
+        d = np.array([np.sin(w), 0, np.cos(w)])
+        spalte = mitte[a] + (P[:, 0] * richtung[a][0] * SPIEGEL[i] + P[:, 2] * richtung[a][1]) * s
+        return a, d, spalte, unten - P[:, 1] * s, (P @ d) * s
+
+    deckung = {}
+    for i in (0, 1, 2, 3, 4):                 # Umriss des Netzes unter die Zeichnung schieben: Mitte der schraegen Blicke
+        a = ANSICHTEN[WAS[i]]
+        mitte.setdefault(a, breite / 2)
+        _, _, spalte, zeile, tiefe = blick(i, alle_v)
+        zb, _ = zeichne(np.stack([spalte, zeile, tiefe], 1), alle_f, breite, hoehe)
+        lw = zb > -1e8
+        if a.startswith("schraeg"):
+            pa, pm = eng[a].sum(0).astype(float), lw.sum(0).astype(float)
+            beste = max(range(-80, 81), key=lambda dd: float((np.roll(pm, dd) * pa).sum()))
+            mitte[a] += beste
+            lw = np.roll(lw, beste, 1)
+        deckung[a] = round(float((lw & M[a]).sum() / (lw | M[a]).sum()), 3)
+    log("Deckung Netz/Zeichnung", deckung)
+
+    # ---- jeder Bildpunkt der Abwicklung: Ort und Richtung auf der Figur (rechte Teile teilen sich die Flaeche der linken)
+    eigen = [k for k, t in enumerate(teile) if not t["gespiegelt"]]
+    uv_alle = np.concatenate([t["uv"] for t in teile]) * GROSS
+    f_eigen = np.concatenate([teile[k]["f"] + off[k] for k in eigen])
+    k_eigen = np.concatenate([np.full(len(teile[k]["f"]), klassen.index(teile[k]["klasse"])) for k in eigen])
+    _, idb = zeichne(np.column_stack([uv_alle, np.zeros(len(uv_alle))]), f_eigen, GROSS, GROSS)
+    ys, xs = np.nonzero(idb >= 0)
+    tri = f_eigen[idb[ys, xs]]
+    A, B, C = uv_alle[tri[:, 0]], uv_alle[tri[:, 1]], uv_alle[tri[:, 2]]
+    px, py = xs + 0.5, ys + 0.5
+    fl = (B[:, 0] - A[:, 0]) * (C[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C[:, 0] - A[:, 0])
+    w0 = ((B[:, 0] - px) * (C[:, 1] - py) - (B[:, 1] - py) * (C[:, 0] - px)) / fl
+    w1 = ((C[:, 0] - px) * (A[:, 1] - py) - (C[:, 1] - py) * (A[:, 0] - px)) / fl
+    w2 = 1 - w0 - w1
+    P = w0[:, None] * alle_v[tri[:, 0]] + w1[:, None] * alle_v[tri[:, 1]] + w2[:, None] * alle_v[tri[:, 2]]
+    N = w0[:, None] * alle_n[tri[:, 0]] + w1[:, None] * alle_n[tri[:, 1]] + w2[:, None] * alle_n[tri[:, 2]]
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    kl = k_eigen[idb[ys, xs]]
+    log("Abwicklung", len(ys), "Bildpunkte belegt,", round(100 * len(ys) / GROSS ** 2), "% der Textur")
+
+    # ---- acht Blicke: sichtbar (1), vom selben Teil verdeckt (2), sonst (3)
+    stufen = [[np.zeros((len(ys), 3), np.float32), np.zeros(len(ys), np.float32)] for _ in range(3)]
+    kx, ky = np.zeros((GROSS, GROSS), np.float32), np.zeros((GROSS, GROSS), np.float32)
+    kern = np.ones((2 * RAND_PX + 1, 2 * RAND_PX + 1), np.uint8)
+    for i in range(8):
+        a, d, spalte, zeile, tiefe = blick(i, alle_v)
+        zb, vorn = zeichne(np.stack([spalte, zeile, tiefe], 1), alle_f, breite, hoehe)
+        zweit = cv2.dilate(zb, kern)                                  # vorderste Tiefe in der Umgebung
+        vorn_klasse = np.where(vorn >= 0, f_klasse[np.maximum(vorn, 0)], -1)
+        _, _, spalte, zeile, tiefe = blick(i, P)
+        kx[ys, xs], ky[ys, xs] = spalte - 0.5, zeile - 0.5
+        farbe = cv2.remap(voll[a], kx, ky, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[ys, xs].astype(np.float32)
+        ist_arm = kl == klassen.index("Arm")
+        farbe[ist_arm] = cv2.remap(arm[a], kx, ky, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[ys, xs][ist_arm]
+        c = np.clip(N @ d, 0, 1)
+        ci, ri = np.clip(spalte.astype(int), 0, breite - 1), np.clip(zeile.astype(int), 0, hoehe - 1)
+        schraeg = np.sqrt(1 - c * c) / np.maximum(c, 0.08)
+        sichtbar = tiefe >= zweit[ri, ci] - (0.008 * s + RAND_PX * schraeg * 1.3)
+        selbst = vorn_klasse[ri, ci] == kl
+        sichtbar |= selbst & (tiefe >= zb[ri, ci] - 0.05 * s)        # dicht hinter dem eigenen Teil (Nase vor Wange, Finger vor Finger): gilt als gesehen
+        g = (c ** SCHAERFE).astype(np.float32)
+        for name_k, vor in VORRANG.items():
+            if i == vor:                                              # weicher Uebergang erst dort, wo die Flaeche fast von der Seite gesehen wird
+                t = np.clip((c - 0.15) / 0.20, 0, 1)
+                g = np.where(kl == klassen.index(name_k), g * (1 + 1e5 * t * t * (3 - 2 * t)), g).astype(np.float32)
+            elif i % 2:                                               # schraege Zeichnungen zeigen dieselben Zuege verschoben: fast ausblenden
+                g = np.where(kl == klassen.index(name_k), g * 0.02, g).astype(np.float32)
+        for stufe, wahl in zip(stufen, (sichtbar, ~sichtbar & selbst, np.ones(len(g), bool))):
+            gw = g * wahl
+            stufe[0] += farbe * gw[:, None]
+            stufe[1] += gw
+    farbe = np.zeros((len(ys), 3), np.float32)
+    offen = np.ones(len(ys), bool)
+    anteil = []
+    for (summe, gewicht), schwelle in ((stufen[0], 1e-4), (stufen[1], 1e-4), (stufen[0], 1e-12), (stufen[2], 1e-12)):
+        nimm = offen & (gewicht > schwelle)
+        farbe[nimm] = summe[nimm] / gewicht[nimm, None]
+        offen &= ~nimm
+        anteil.append(round(100 * float(nimm.mean()), 1))
+    log("Herkunft in %: sichtbar", anteil[0], "| vom selben Teil verdeckt", anteil[1], "| streifend", anteil[2], "| verdeckt", anteil[3], "| ohne", round(100 * float(offen.mean()), 2))
+
+    # ---- Textur: belegte Punkte setzen, den Rest mit der naechsten Farbe fuellen (kein Durchbluten an den Naehten)
+    textur = np.zeros((GROSS, GROSS, 3), np.uint8)
+    belegt = np.zeros((GROSS, GROSS), bool)
+    gut = ~offen
+    textur[ys[gut], xs[gut]] = np.clip(np.round(farbe[gut]), 0, 255).astype(np.uint8)
+    belegt[ys[gut], xs[gut]] = True
+    _, (iy, ix) = ndi.distance_transform_edt(~belegt, return_indices=True)
+    textur = textur[iy, ix]
+    pfad = os.path.join(ziel, f"{name}_textur.jpg")
+    cv2.imwrite(pfad, cv2.cvtColor(textur, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    log("Textur", textur.shape, round(os.path.getsize(pfad) / 1e6, 2), "MB")
+    return pfad
 
 
-def schreibe(pfad, wurzel, teile, abb):
+def schreibe(pfad, wurzel, teile, bildpfad):
     zahl = {"vierecke": int(sum(len(t["q"]) for t in teile)), "dreiecke": int(sum(len(t["f"]) for t in teile)),
             "ecken": int(sum(len(t["v"]) for t in teile)), "teile": len(teile)}
-    g = {"asset": {"version": "2.0", "generator": "depot-9 tools/figur/figur.py"}, "scene": 0, "scenes": [{"nodes": [0]}],
-         "nodes": [{"name": wurzel, "children": [], "extras": {"abb": abb, "netz": zahl}}], "meshes": [], "accessors": [], "bufferViews": [], "buffers": [{}],
-         "materials": [{"name": "Ton", "pbrMetallicRoughness": {"baseColorFactor": [0.72, 0.70, 0.66, 1.0], "metallicFactor": 0, "roughnessFactor": 0.9}}]}
-    blob = bytearray()
+    bilddaten = open(bildpfad, "rb").read()
+    g = {"asset": {"version": "2.0", "generator": "depot-9 tools/figur/figur.py"}, "extensionsUsed": ["KHR_materials_unlit"], "scene": 0, "scenes": [{"nodes": [0]}],
+         "nodes": [{"name": wurzel, "children": [], "extras": {"netz": zahl}}], "meshes": [], "accessors": [], "buffers": [{}],
+         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(bilddaten)}], "images": [{"bufferView": 0, "mimeType": "image/jpeg", "name": "Zeichnung"}],
+         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}], "textures": [{"source": 0, "sampler": 0}],
+         "materials": [{"name": "Zeichnung", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1}, "extensions": {"KHR_materials_unlit": {}}}]}
+    blob = bytearray(bilddaten)
 
     def acc(arr, typ, comp, ziel=None, mm=False):
         while len(blob) % 4:
@@ -178,9 +237,8 @@ def schreibe(pfad, wurzel, teile, abb):
         return len(g["accessors"]) - 1
 
     for t in teile:
-        uv = np.column_stack([t["uv"][:, 0], 1 - t["uv"][:, 1]])       # glTF zaehlt v von oben
         prim = {"attributes": {"POSITION": acc(t["v"].astype(np.float32), "VEC3", 5126, 34962, mm=True), "NORMAL": acc(t["n"].astype(np.float32), "VEC3", 5126, 34962),
-                               "TEXCOORD_0": acc(uv.astype(np.float32), "VEC2", 5126, 34962), "_MERKMAL": acc(t["merkmal"].astype(np.float32), "VEC3", 5126, 34962)},
+                               "TEXCOORD_0": acc(t["uv"].astype(np.float32), "VEC2", 5126, 34962), "_MERKMAL": acc(t["merkmal"].astype(np.float32), "VEC3", 5126, 34962)},
                 "indices": acc(t["f"].reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963), "material": 0}
         g["meshes"].append({"name": t["name"], "primitives": [prim], "extras": {"kanten": acc(t["kanten"].reshape(-1).astype(np.uint32), "SCALAR", 5125), "vierecke": int(len(t["q"]))}})
         g["nodes"].append({"name": t["name"], "mesh": len(g["meshes"]) - 1})
@@ -200,5 +258,4 @@ def schreibe(pfad, wurzel, teile, abb):
 if __name__ == "__main__":
     name, netz, hoch, ziel = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
     teile = lade_teile(netz, hoch)
-    abb = bemalung(name, teile, ziel)
-    schreibe(os.path.join(ziel, f"{name}.glb"), name.capitalize(), teile, abb)
+    schreibe(os.path.join(ziel, f"{name}.glb"), name.capitalize(), teile, backe(name, teile, ziel))

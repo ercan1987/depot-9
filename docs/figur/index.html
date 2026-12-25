@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Depot 9 Figur 01</title>
-<meta name="claude:search" content="Drehbare 3D-Ansicht der ersten Spielfigur für das Skatespiel Depot 9: ein Skater mit oranger Mütze, schwarzem T-Shirt und weiter Jeans im Sprühdosen-Graffiti-Look. Das Modell ist ein sauberes Viereck-Netz in neun benannten Teilen (Kopf, Haare, Mütze, Shirt, Arme, Hose, Schuhe). Man dreht und zoomt die Figur und schaltet zwischen der bemalten Figur, der reinen Form und dem Drahtgitter um. Charakter-Modell, Character Viewer, Turntable, Topologie, Wireframe.">
+<meta name="claude:search" content="Drehbare 3D-Ansicht der ersten Spielfigur für das Skatespiel Depot 9: ein Skater mit oranger Mütze, schwarzem T-Shirt und weiter Jeans im Sprühdosen-Graffiti-Look. Das Modell ist ein Viereck-Netz in neun benannten Teilen (Kopf, Haare, Mütze, Shirt, Arme, Hose, Schuhe) mit einer festen Textur. Man dreht und zoomt die Figur und schaltet zwischen der bemalten Figur, der reinen Form, dem Drahtgitter und dem Texturblatt mit der Abwicklung um. Charakter-Modell, Character Viewer, Turntable, Topologie, Wireframe, UV-Layout.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +68,7 @@ button{font:inherit;color:inherit}
       <button type="button" data-w="0" aria-pressed="true">Sprühdose</button>
       <button type="button" data-w="2" aria-pressed="false">Form</button>
       <button type="button" data-w="3" aria-pressed="false">Netz</button>
+      <button type="button" data-w="4" aria-pressed="false">Textur</button>
     </div>
   </div>
   <div class="reihe"><span>Blick</span>
@@ -80,6 +81,12 @@ button{font:inherit;color:inherit}
     <button type="button" class="schalter" id="dreh" aria-pressed="true">Drehen</button>
   </div>
 </nav>
+<style>
+#blatt{display:none;position:fixed;z-index:1;left:0;right:0;top:0;bottom:0;background:rgba(14,13,12,.9);align-items:center;justify-content:center;padding:118px 12px 128px}
+.kopf,.leiste{z-index:2}   /* Kopfzeile und Knöpfe bleiben über dem Texturblatt bedienbar */
+#blatt canvas{max-width:100%;max-height:100%;aspect-ratio:1;border:2px solid var(--papier);background:#000}
+</style>
+<div id="blatt"><canvas id="bogen" width="1536" height="1536" role="img" aria-label="Texturblatt der Figur mit den Kanten der Abwicklung"></canvas></div>
 <div id="fehler" role="alert"></div>
 
 <script type="importmap">
@@ -129,44 +136,30 @@ const griff = new OrbitControls(kamera, gl);
 griff.target.set(0, 0.93, 0); griff.enableDamping = true; griff.dampingFactor = 0.08;
 griff.minDistance = 0.9; griff.maxDistance = 9; griff.minPolarAngle = 0.5; griff.maxPolarAngle = 1.85; griff.zoomSpeed = 0.8;
 
-const U = { uArt: { value: 0 }, uAz: { value: 0 } };
+const U = { uArt: { value: 0 } };
 const VS = `
 attribute vec3 farbe;
 uniform float uDick, uPlus;
-varying vec3 vN, vP, vV, vC, vO;
+varying vec3 vN, vV;
+varying vec2 vUv;
 void main(){
-  vC = farbe; vP = position; vO = normal;
+  vUv = uv;
   vec4 mv = modelViewMatrix * vec4(position + normalize(normal) * (uDick * farbe.g + uPlus), 1.0);
   vN = normalMatrix * normal; vV = -mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`;
-/* Fünf Zeichnungen (vorne, hinten, Seite, schräg vorne, schräg hinten) liegen in einem Bild; gespiegelt ergeben sie acht
-   Blickrichtungen. Gezeigt wird die Zeichnung, die zur Kamera passt, an der Grenze zur nächsten wird kurz überblendet. */
+/* Sprühdose: die feste Textur, unbeleuchtet (Licht und Glanz sind gemalt). Form und Netz: Ton mit einfachem Licht. */
 const FS = `
 precision highp float;
-uniform int uArt; uniform sampler2D uBild; uniform vec4 uA[5]; uniform float uMv[5]; uniform float uKv, uAz;
-varying vec3 vN, vP, vV, vC, vO;
-const float ACHTEL = 0.7853981634;
-const int WAS[8] = int[8](0, 3, 2, 4, 1, 4, 2, 3);
-const float SPIEGEL[8] = float[8](1., 1., 1., 1., 1., -1., -1., -1.);
-vec3 hole(int s, float arm){
-  int k = WAS[s]; vec4 a = uA[k];
-  return texture2D(uBild, vec2(a.x * vP.x * SPIEGEL[s] + a.y * vP.z + mix(a.z, a.w, arm), uKv * vP.y + uMv[k])).rgb;
-}
+uniform int uArt; uniform sampler2D uBild;
+varying vec3 vN, vV;
+varying vec2 vUv;
 void main(){
   if (uArt >= 2){ vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-.5, .78, .55)); float s = .5 + .5 * dot(n, l);
     vec3 c = vec3(.26, .25, .27) + vec3(.62, .60, .56) * s * s + pow(max(dot(n, normalize(l + v)), 0.), 30.) * .12;
     if (uArt == 3) c = mix(c, vec3(.90, .88, .83), .5);
     gl_FragColor = vec4(c, 1.); return; }
-  float f = uAz / ACHTEL, f0 = floor(f + .5), ab = f - f0;
-  int s0 = int(mod(f0 + 16., 8.)), s1 = int(mod(f0 + sign(ab) + 16., 8.));
-  float t = smoothstep(.465, .5, abs(ab)) * .5;
-  vec2 q = normalize(vO.xz + 1e-5);
-  float w0 = float(s0) * ACHTEL, w1 = float(s1) * ACHTEL;
-  float g0 = (1. - t) * smoothstep(-.1, .25, dot(q, vec2(sin(w0), cos(w0)))) + .002;
-  float g1 = t * smoothstep(-.1, .25, dot(q, vec2(sin(w1), cos(w1))));
-  float arm = 1. - step(.5, vC.r);
-  gl_FragColor = vec4((hole(s0, arm) * g0 + hole(s1, arm) * g1) / (g0 + g1), 1.);
+  gl_FragColor = vec4(texture2D(uBild, vUv).rgb, 1.);
 }`;
 const FS_EIN = `precision highp float; uniform vec3 uTon; void main(){ gl_FragColor = vec4(uTon, 1.); }`;
 
@@ -176,30 +169,40 @@ const figur = new THREE.Group(); szene.add(figur);
 const huellen = [], draehte = [];
 const drahtStoff = new THREE.LineBasicMaterial({ color: 0x17130f });
 
-/* Das GLB ist das reine Netz in benannten Teilen. Die Bemalung liegt als Bild daneben; wie die Zeichnungen darauf liegen,
-   steht am Wurzelknoten (extras.abb). Die Kanten der Vierecke stehen je Teil in einem eigenen Accessor (extras.kanten). */
-async function baue(gltf, bild){
-  const wurzel = gltf.scene, stamm = wurzel.children[0], abb = stamm.userData.abb, netz = stamm.userData.netz;
+/* Das GLB bringt neun benannte Teile und eine Textur mit. Die Kanten der Vierecke stehen je Teil in einem eigenen
+   Accessor (extras.kanten), daraus entstehen das Drahtgitter und die Linien auf dem Texturblatt. */
+async function baue(gltf){
+  const wurzel = gltf.scene, stamm = wurzel.children[0], netz = stamm.userData.netz;
   wurzel.updateMatrixWorld(true);
   const netze = [];
   wurzel.traverse(o => { if (o.isMesh) netze.push(o); });
-  bild.flipY = false; bild.colorSpace = THREE.NoColorSpace; bild.anisotropy = renderer.capabilities.getMaxAnisotropy(); bild.needsUpdate = true;
+  const bild = netze[0].material.map;
+  bild.colorSpace = THREE.NoColorSpace; bild.anisotropy = renderer.capabilities.getMaxAnisotropy(); bild.needsUpdate = true;
   const zahl = n => n.toLocaleString('de-DE');
   document.getElementById('zahlen').textContent = `${zahl(netz.vierecke)} Vierecke · ${zahl(netz.dreiecke)} Dreiecke · ${netz.teile} Teile`;
+  const bogen = document.getElementById('bogen'), bc = bogen.getContext('2d'), B = bogen.width;
+  /* Texturblatt: das Bild, außerhalb der Inseln abgedunkelt (dort steht nur fortgesetzte Randfarbe), darüber die Kanten */
+  const schleier = document.createElement('canvas'); schleier.width = schleier.height = B; const sc = schleier.getContext('2d');
+  sc.fillStyle = 'rgba(14,13,12,.82)'; sc.fillRect(0, 0, B, B); sc.globalCompositeOperation = 'destination-out'; sc.lineWidth = 1.5; sc.beginPath();
+  bc.drawImage(bild.image, 0, 0, B, B); bc.strokeStyle = 'rgba(255,255,255,.55)'; bc.lineWidth = 1; bc.beginPath();
   for (const o of netze){
     const g = o.geometry; g.setAttribute('farbe', g.attributes._merkmal); g.deleteAttribute('_merkmal');
-    const f = stoff(FS, { uBild: { value: bild }, uAz: U.uAz, uKv: { value: abb.kv }, uMv: { value: abb.ansichten.map(a => a.mv) },
-      uA: { value: abb.ansichten.map(a => new THREE.Vector4(a.a, a.b, a.m, a.m_arm)) } }, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const f = stoff(FS, { uBild: { value: bild } }, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     const fl = new THREE.Mesh(g, f); fl.renderOrder = 2; fl.name = o.name; figur.add(fl);
     const kanten = await gltf.parser.getDependency('accessor', o.userData.kanten);
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', g.attributes.position); dg.setIndex(kanten);
     const dr = new THREE.LineSegments(dg, drahtStoff); dr.renderOrder = 3; dr.visible = false; figur.add(dr); draehte.push(dr);
+    if (!o.name.endsWith('_R')){ const t = g.attributes.uv, k = kanten.array;      /* rechte Teile liegen auf denselben Flächen wie die linken */
+      for (let i = 0; i < k.length; i += 2){ bc.moveTo(t.getX(k[i]) * B, t.getY(k[i]) * B); bc.lineTo(t.getX(k[i + 1]) * B, t.getY(k[i + 1]) * B); }
+      const d = g.index.array;
+      for (let i = 0; i < d.length; i += 3){ sc.moveTo(t.getX(d[i]) * B, t.getY(d[i]) * B); sc.lineTo(t.getX(d[i + 1]) * B, t.getY(d[i + 1]) * B); sc.lineTo(t.getX(d[i + 2]) * B, t.getY(d[i + 2]) * B); sc.closePath(); } }
     const s = stoff(FS_EIN, { uTon: { value: new THREE.Color(0x0b0a0a) } }, { side: THREE.BackSide }); s.uniforms.uDick.value = KONTUR;
     const sw = new THREE.Mesh(g, s); sw.renderOrder = 2; figur.add(sw);
     const w = stoff(FS_EIN, { uTon: { value: new THREE.Color(0xffffff) } }, { side: THREE.BackSide, depthWrite: false }); w.uniforms.uDick.value = KONTUR; w.uniforms.uPlus.value = WEISS;
     const ws = new THREE.Mesh(g, w); ws.renderOrder = 1; figur.add(ws);
     huellen.push([sw, ws]);
   }
+  sc.fill(); sc.stroke(); bc.drawImage(schleier, 0, 0); bc.stroke();
   /* Farbpfütze unter den Schuhen */
   const pf = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -213,7 +216,8 @@ function setzeLook(a){
   U.uArt.value = a;
   for (const [s, w] of huellen){ s.visible = a === 0; w.visible = a === 0; }
   for (const d of draehte) d.visible = a === 3;
-  document.getElementById('zahlen').style.display = a === 3 ? 'block' : 'none';
+  document.getElementById('zahlen').style.display = a >= 3 ? 'block' : 'none';
+  document.getElementById('blatt').style.display = a === 4 ? 'flex' : 'none';
   wand.style.opacity = a === 0 ? 1 : 0.25;
   document.querySelectorAll('#look button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === a));
 }
@@ -250,17 +254,14 @@ function bild(){
   const jetzt = performance.now(), dt = Math.min(0.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
   if (dreht){ const p = kamera.position, w = Math.atan2(p.x, p.z) + dt * 0.4, r = Math.hypot(p.x, p.z); p.set(Math.sin(w) * r, p.y, Math.cos(w) * r); }
   griff.update();
-  U.uAz.value = Math.atan2(kamera.position.x, kamera.position.z);
   renderer.render(szene, kamera);
 }
 passeAn(); setzeDreh(dreht); blick(45, true);
-/* Modell und Bemalung immer beim Server gegenprüfen: sonst zeigt der Browser nach einem Update noch die alte Datei. */
+/* Das Modell immer beim Server gegenprüfen: sonst zeigt der Browser nach einem Update noch die alte Datei. */
 const hole = datei => fetch(datei, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(datei + ' ' + r.status); return r; });
 hole('mann.glb').then(r => r.arrayBuffer()).then(p => new Promise((ja, nein) => new GLTFLoader().parse(p, '', ja, nein))).then(async g => {
-  const klecks = await hole(g.scene.children[0].userData.abb.bild).then(r => r.blob());
-  const pixel = await createImageBitmap(klecks, { colorSpaceConversion: 'none' }).catch(() => createImageBitmap(klecks));
-  await baue(g, new THREE.Texture(pixel));
-  if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); U.uAz.value = Math.atan2(kamera.position.x, kamera.position.z); renderer.render(szene, kamera); };  window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
+  await baue(g);
+  if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); renderer.render(szene, kamera); };  window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
   else renderer.setAnimationLoop(bild);
 }).catch(e => { console.error(e); melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'); });
 </script>

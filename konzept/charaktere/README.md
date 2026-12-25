@@ -15,27 +15,31 @@ Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschn
 
 ## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
 
-Stand 25.12.2026, **dritte Fassung: sauberes Viereck-Netz**. Verlauf der Rückmeldungen:
+Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verlauf der Rückmeldungen:
 1. Erste Fassung (von Hand aus Grundkörpern, per Shader eingefärbt): „Sieht sehr schlecht aus. Orientiere dich an
    der 2D-Vorlage!“
 2. Zweite Fassung (Form direkt aus den Umrissen der Zeichnungen gestapelt): Die Bemalung passte, aber das Netz „würde
    in der Spielindustrie als absoluter Müll bezeichnet werden“ (Ringe und Stufen, ein einziges Stück).
-3. Dritte Fassung (diese): saubere Formen je Teil, daraus in Blender ein gleichmäßiges Viereck-Netz. Wartet auf
-   Rückmeldung.
+3. Dritte Fassung (saubere Formen je Teil, in Blender als Viereck-Netz): „Die Handgelenke sehen merkwürdig aus,
+   ansonsten sieht das Netz ganz ok aus, könnte aber professioneller.“ Außerdem störte, dass je Blickrichtung eine
+   andere Zeichnung auf der Figur lag („mehrere unterschiedliche Texturen in jede Richtung anders ausgelegt“).
+4. Vierte Fassung (diese): Handgelenke neu geformt, Abwicklung in 15 große Inseln statt 237 kleiner, **eine feste
+   Textur** für alle Blickwinkel. Wartet auf Rückmeldung.
 
 - **Ansehen:** https://claude.ai/artifact/GpvjXH7MP7RkNiXh8hzVdU (privat) und öffentlich
   https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, Look umschalten: Sprühdose (bemalt), Form (Ton),
-  **Netz** (Drahtgitter mit Zahl der Vierecke und Dreiecke).
-- **Modell:** `docs/figur/mann.glb`: 15.969 Vierecke = 31.938 Dreiecke in neun benannten Teilen (Kopf, Haare,
-  Muetze, Shirt, Arm_L, Arm_R, Hose, Schuh_L, Schuh_R), 1,80 m, Y oben, Blick nach +Z, A-Pose, Material „Ton“.
-  Die Bemalung liegt daneben als `docs/figur/mann_bemalung.jpg`. **Ansicht:** `docs/figur/index.html` (three.js 0.170).
-- **Bauen** (zusammen rund eine Minute; braucht numpy, scipy, scikit-image, opencv, pyfqmr und `pip install bpy`,
-  also Blender als Python-Modul, hier 5.3.1):
+  Netz (Drahtgitter mit Zahl der Vierecke und Dreiecke), **Textur** (das Texturblatt mit den Kanten der Abwicklung).
+- **Modell:** `docs/figur/mann.glb`: 16.041 Vierecke = 32.082 Dreiecke in neun benannten Teilen (Kopf, Haare,
+  Muetze, Shirt, Arm_L, Arm_R, Hose, Schuh_L, Schuh_R), 1,80 m, Y oben, Blick nach +Z, A-Pose. Material
+  „Zeichnung“ (unbeleuchtet) mit eingebetteter Textur 2048 × 2048; dieselbe Textur liegt zum Ansehen als
+  `docs/figur/mann_textur.jpg` daneben. **Ansicht:** `docs/figur/index.html` (three.js 0.170).
+- **Bauen** (zusammen gut eine Minute; braucht numpy, scipy, scikit-image, opencv, pyfqmr, gcc und
+  `pip install bpy`, also Blender als Python-Modul, hier 5.3.1):
 
   ```
   python3 tools/figur/form.py   /tmp/fig/hoch.npz                                  # saubere Formen, dicht
-  python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz                # Viereck-Netz und UVs (Blender)
-  python3 tools/figur/figur.py  mann /tmp/fig/netz.npz /tmp/fig/hoch.npz docs/figur   # GLB und Bemalung
+  python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz                # Viereck-Netz und Abwicklung (Blender)
+  python3 tools/figur/figur.py  mann /tmp/fig/netz.npz /tmp/fig/hoch.npz docs/figur   # Textur backen, GLB schreiben
   ```
 
 ### Der Weg von der Vorlage zum 3D-Objekt
@@ -47,12 +51,16 @@ Stand 25.12.2026, **dritte Fassung: sauberes Viereck-Netz**. Verlauf der Rückme
    Sie liegen in `tools/figur/vorlagen/mann_*.jpg`.
 3. **Messen:** `tools/figur/lesen.py` richtet die Zeichnungen aneinander aus und misst die Figur in Metern
    (`messe`): Schritt, Säume, Breite und Tiefe von Rumpf und Beinen je Höhe, Armwinkel, Schulter, Handgelenk.
-   Kopf und Füße wurden zusätzlich an Ausschnitten mit Messgitter abgelesen.
+   Kopf, Füße und Arm wurden zusätzlich an Ausschnitten mit Messgitter abgelesen.
 4. **Formen:** `tools/figur/form.py` formt jedes Teil für sich als glatte, geschlossene Form (Abstandsfelder aus
    `sdf.py`), mit den Maßen aus Schritt 3 im Kopf jedes Abschnitts. Arm und Hand sind ein Stück. Säume sind flach
    geschlossen (Hose steckt im Shirt, Arm im Ärmel, Schuh im Hosenbein). Augen, Brauen, Mund, Schnürsenkel und Nähte
    sind nur gemalt. Eine Sicherung bricht ab, wenn eine Form den Rand ihres Rechenfelds berührt (dort wäre das Netz
    offen; genau das hatte anfangs Kopf und Schuh zerrissen).
+   **Arm (vierte Fassung):** dünn wie gezeichnet (Oberarm gut 6 cm, Handgelenk 4,5 cm), Hand 22 cm lang. Der
+   Unterarm läuft ohne Absatz in den Handballen aus. Vorher saß am Gelenk ein Ring, der dicker war als der Unterarm
+   (wirkte wie eine Manschette), und weiches Verschmelzen warf an Ellbogen und Gelenk Wülste auf. Jetzt teilen sich
+   die Abschnitte an jedem Gelenk dieselbe Kugel und werden fast hart vereint.
 5. **Viereck-Netz:** `tools/figur/retopo.py` (Blender): je Teil dicht und geschlossen nachvernetzen, auf höchstens
    24.000 Dreiecke ausdünnen, QuadriFlow auf die Zielzahl an Vierecken (Knicke werden gehalten), zurück auf die
    Ausgangsform legen. Kopf, Mütze, Shirt und Hose sind spiegelbildlich vernetzt; Blender lässt dabei die Naht an der
@@ -60,12 +68,22 @@ Stand 25.12.2026, **dritte Fassung: sauberes Viereck-Netz**. Verlauf der Rückme
    Zeitgrenze und wird geprüft (geschlossen, nur Vierecke, Anzahl); klappt es nicht, folgt ein neuer Versuch.
    Fallen dabei: QuadriFlow lehnt Kanten unter 0,0001 Einheiten ab (darum wird in Zentimetern gerechnet) und kann
    sich an zu dichten Vorlagen festfressen.
-6. **Datei und Bemalung:** `tools/figur/figur.py` schreibt das GLB (Normalen, UVs, Konturgewicht aus der Dicke,
-   linke Teile gespiegelt als rechte) und legt die fünf Zeichnungen in ein Bild. Gespiegelt ergeben sie acht
-   Blickrichtungen (alle 45°). Die Ansicht zeigt immer die Zeichnung, die zur Kamera passt, und blendet an der Grenze
-   kurz zur nächsten über. Für den Rumpf sind die Arme aus Seiten- und Schrägansichten herausgemalt; die Armteile
-   nehmen eine Kachel, die überall Armfarbe hat.
-7. **Kontur:** als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Fingern, Nase und Haarspitzen.
+6. **Abwicklung:** ebenfalls in `retopo.py`. Jedes Teil wird wie ein Schnittmuster in zwei Schalen geschnitten
+   (vorn/hinten, bei Arm und Schuh außen/innen): Die Naht folgt dem Umriss aus einer Blickrichtung, ausgefranste
+   Stellen werden per Mehrheit geglättet. Abgewickelt wird winkeltreu, alle Inseln kommen im gleichen Maßstab in
+   ein Quadrat. Ergebnis: 15 Inseln (vorher 237), 59 % der Textur belegt. Rechte und linke Arme und Schuhe teilen
+   sich dieselben Flächen.
+7. **Textur backen:** `tools/figur/figur.py`. Jeder Bildpunkt der Abwicklung kennt seinen Ort und seine Richtung auf
+   der Figur. Aus acht Blickrichtungen (fünf Zeichnungen, drei davon auch gespiegelt) zählt jede Zeichnung umso
+   mehr, je gerader sie auf die Stelle schaut (Gewicht cos hoch 10), und nur, wenn die Stelle von dort nicht verdeckt
+   ist (Tiefenbild je Blick, 10 Pixel Sicherheitsrand an verdeckenden Kanten). Reihenfolge je Bildpunkt: sichtbar →
+   vom selben Teil verdeckt (z. B. Innenseite des Arms: bekommt die Außenseite des anderen) → streifend sichtbar →
+   verdeckt → nächste belegte Farbe. Sonderregeln: Das Gesicht kommt ganz aus der Zeichnung von vorne, soweit sie
+   es sieht (sonst landen die Augen der schrägen Zeichnungen auf den Wangen); die Arme nehmen eine Fassung der
+   Zeichnungen ohne die gezeichnete schwarze Außenkontur (sonst wären die dünnen Arme halb schwarz). Außerhalb der
+   Inseln wird die Randfarbe fortgesetzt, damit an Nähten nichts durchblutet. Herkunft: 74 % sichtbar, 2 % vom
+   selben Teil verdeckt, 9 % streifend, 11 % verdeckt (vor allem versteckte Flächen im Inneren), 4 % ohne.
+8. **Kontur:** als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Fingern, Nase und Haarspitzen.
 
 ### Geprüft (25.12.2026)
 
@@ -76,15 +94,19 @@ Stand 25.12.2026, **dritte Fassung: sauberes Viereck-Netz**. Verlauf der Rückme
 | Kopf | 2.952 | 1,5 % | 7 bis 12 mm | ja |
 | Haare | 2.157 | 6,2 % | 9 bis 14 mm | ja |
 | Muetze | 910 | 0,9 % | 12 bis 18 mm | ja |
-| Shirt | 1.760 | 1,8 % | 17 bis 26 mm | ja |
-| Arm (je Seite) | 1.665 | 2,8 % | 8 bis 14 mm | ja |
+| Shirt | 2.050 | 1,8 % | 16 bis 24 mm | ja |
+| Arm (je Seite) | 1.556 | 4,1 % | 7 bis 14 mm | ja |
 | Hose | 3.290 | 1,3 % | 16 bis 27 mm | ja |
 | Schuh (je Seite) | 785 | 1,5 % | 17 bis 26 mm | ja |
 
-- Der Umriss des Netzes deckt sich mit den fünf Zeichnungen zu 87 bis 93 % (Fläche gemeinsam / Fläche zusammen).
-- glTF-Validator: 0 Fehler, 0 Warnungen. Godot 4.8 (kopflos) lädt alle neun Teile mit UVs und Normalen.
-- Weitere Kontrollen: `pruef_netz.py` (Tonfigur mit Drahtgitter ohne Browser), `pruef_umriss.py` (Form über den
-  Zeichnungen).
+- Der Umriss des Netzes deckt sich mit den fünf Zeichnungen zu 85 bis 92 % (Fläche gemeinsam / Fläche zusammen).
+- glTF-Validator: 0 Fehler, 0 Warnungen.
+- Godot 4.8: Der normale Import (`godot --headless --import`) liefert alle neun Teile mit Material „Zeichnung“,
+  unbeleuchtet, Textur 2048 × 2048. Die Figur ist damit in Godot ohne eigenen Shader bemalt; nur die Kontur braucht
+  dort noch eine Hülle. Achtung: `GLTFDocument.append_from_file` zur Laufzeit stürzt im Kopflos-Betrieb mit
+  eingebettetem Bild ab (Signal 11); das betrifft nur diesen Prüfweg.
+- Weitere Kontrollen: `pruef_netz.py` (Tonfigur mit Drahtgitter ohne Browser, zeichnet mit `raster.py`/`raster.c`),
+  `pruef_umriss.py` (Form über den Zeichnungen).
 
 ### Die Zeichnungen (Canva-Medien-IDs)
 
@@ -102,30 +124,29 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 
 ### Aufbau des GLB
 
-- Wurzelknoten `Mann`, darunter neun Knoten mit je einem Netz. Material `Ton` (ohne Textur), damit die Datei in
-  Blender, Godot und anderen Programmen als reine Form erscheint.
-- `TEXCOORD_0`: automatische Abwicklung (Blender „Smart UV Project“), alle Teile gemeinsam in ein Quadrat gepackt,
-  rechte und linke Teile teilen sich die Fläche. Noch von nichts benutzt.
-- `_MERKMAL` (eigenes Attribut, drei Zahlen je Ecke): x = 0 für Armhaut (nimmt die Armkachel), y = Konturgewicht,
-  z = 1 für Schuhe.
-- `mesh.extras.kanten`: Nummer eines Accessors mit den Kanten der Vierecke als Indexpaare (für das Drahtgitter).
-- `extras.abb` am Wurzelknoten: Name des Bildes und je Zeichnung `a`, `b`, `m`, `m_arm`, `mv`, gemeinsam `kv`
-  (u = a·x + b·z + m, v = kv·y + mv). `extras.netz`: Zahl der Vierecke, Dreiecke, Ecken, Teile.
+- Wurzelknoten `Mann`, darunter neun Knoten mit je einem Netz. Material `Zeichnung` (KHR_materials_unlit) mit der
+  eingebetteten Textur.
+- `TEXCOORD_0`: die Abwicklung aus Schritt 6. `NORMAL`: weiche Normalen.
+- `_MERKMAL` (eigenes Attribut, drei Zahlen je Ecke): y = Konturgewicht; x = 0 für Armhaut, z = 1 für Schuhe.
+- `mesh.extras.kanten`: Nummer eines Accessors mit den Kanten der Vierecke als Indexpaare (für das Drahtgitter und
+  die Linien auf dem Texturblatt). `extras.netz` am Wurzelknoten: Zahl der Vierecke, Dreiecke, Ecken, Teile.
+- Die Ansicht holt das Modell mit `cache: 'no-cache'`, weil der Browser nach einem Update sonst die alte Datei zeigt.
 
 ### Offen bei Figur 01
 
-- Rückmeldung des Nutzers zum Netz.
+- Rückmeldung des Nutzers.
 - **Das Netz ist automatisch erzeugt.** Es ist gleichmäßig und geschlossen, aber die Kantenringe sind nicht von
   Hand an Gelenke, Augen und Mund gelegt. Das ist beim Skelett fällig (Ellbogen, Knie, Schulter, Handgelenk).
-- **Die UV-Abwicklung ist vorläufig:** viele kleine Inseln (237). Vor einer festen Textur braucht jedes Teil
-  bewusst gesetzte Nähte.
-- Die Bemalung ist weiter blickabhängig (acht Richtungen); zwischen den Richtungen wird verzogen, vor allem an Armen
-  und Händen. Abhilfe: Zwischenansichten alle 22,5° oder eine feste Textur über die UVs.
-- Unter dem Shirt gibt es keinen Körper (Hals, Arme und Hose stecken darin). Für den Builder braucht es einen
-  Grundkörper und tauschbare Teile.
-- Haare: Die Strähnen sind weich und rund; die Spitzen der Zeichnung trägt die Bemalung.
-- Godot: Die Form lädt. Der Blickwinkel-Shader ist noch nicht nach Godot übertragen, die Bemalung dort also ungeprüft.
-- Noch nicht gebaut: Skelett, die Frau aus A2, das Brett.
+- **Nähte der Abwicklung** laufen im Zickzack, weil sie dem Umriss quer durch das Raster folgen. Sauberer wären
+  Nähte entlang durchgehender Kantenringe.
+- **Textur:** An den Übergängen zwischen zwei Zeichnungen passen Details nicht genau (Falten, Glanzlichter). Die
+  Seiten des Gesichts sind verschmiert: Dort liegen von vorne gezeichnete Haare auf der Wange. Abhilfe: gezielt
+  nachmalen oder eine Zeichnung des Kopfes ohne Haare und Mütze.
+- Versteckte Flächen (Saumdeckel, Hals im Shirt, Arm im Ärmel, Schuh im Hosenbein) sind noch mit vernetzt und
+  belegen Textur. Für das Spiel können sie weg.
+- Unter dem Shirt gibt es keinen Körper. Für den Builder braucht es einen Grundkörper und tauschbare Teile.
+- Haare: Die Strähnen sind weich und rund; die Spitzen der Zeichnung trägt die Textur.
+- Noch nicht gebaut: Skelett, die Frau aus A2, das Brett, Kontur-Hülle in Godot.
 - Schuhe: schwarze Stoffschuhe mit heller Gummikappe und dicker heller Sohle wie in der Vorlage, ohne Logo, Stern
   oder Markenstreifen. Vor einer Veröffentlichung des Spiels noch einmal auf Nähe zu bekannten Modellen prüfen.
 

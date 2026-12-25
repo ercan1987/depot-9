@@ -1,18 +1,12 @@
 """Kontrolle ohne Browser: das Viereck-Netz als Tonfigur mit Drahtgitter, mit Tiefenpuffer gezeichnet.
 Aufruf: pruef_netz.py netz.npz bild.jpg [grad,grad,...] [ymin,ymax] [teil,teil|-] [draht 0/1] [hoehe px]
-Der Zeichner raster.c (30 Zeilen C) liegt daneben und wird beim ersten Lauf mit gcc uebersetzt."""
-import ctypes
-import os
-import subprocess
+Gezeichnet wird mit raster.py / raster.c."""
 import sys
 import cv2
 import numpy as np
 
-HIER = os.path.dirname(os.path.abspath(__file__))
-SO = "/tmp/figur_raster.so"
-if not os.path.exists(SO) or os.path.getmtime(SO) < os.path.getmtime(HIER + "/raster.c"):
-    subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", SO, HIER + "/raster.c", "-lm"], check=True)
-lib = ctypes.CDLL(SO)
+from raster import zeichne
+
 d = np.load(sys.argv[1])
 grade = [float(g) for g in sys.argv[3].split(",")] if len(sys.argv) > 3 else [0, 45, 90, 180]
 y0, y1 = (float(a) for a in sys.argv[4].split(",")) if len(sys.argv) > 4 else (-0.03, 1.85)
@@ -43,11 +37,8 @@ bilder = []
 for g in grade:
     a = np.radians(g)
     rechts, vor = np.array([np.cos(a), 0, -np.sin(a)]), np.array([np.sin(a), 0, np.cos(a)])
-    P = np.ascontiguousarray(np.stack([W / 2 + (V @ rechts) * s, (y1 - V[:, 1]) * s, (V @ vor) * s], 1), np.float32)
-    zb = np.full((H, W), -1e9, np.float32)
-    idb = np.full((H, W), -1, np.int32)
-    lib.raster(len(T), P.ctypes.data_as(ctypes.c_void_p), np.ascontiguousarray(T).ctypes.data_as(ctypes.c_void_p), W, H,
-               zb.ctypes.data_as(ctypes.c_void_p), idb.ctypes.data_as(ctypes.c_void_p))
+    P = np.stack([W / 2 + (V @ rechts) * s, (y1 - V[:, 1]) * s, (V @ vor) * s], 1)
+    zb, idb = zeichne(P, T, W, H)
     p = V[Q]
     nrm = np.cross(p[:, 2] - p[:, 0], p[:, 3] - p[:, 1])
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
