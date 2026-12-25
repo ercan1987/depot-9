@@ -15,36 +15,76 @@ Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschn
 
 ## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
 
-Stand 25.12.2026, zweite Fassung. Die erste Fassung (alles von Hand aus Grundkörpern geformt und per Shader
-eingefärbt) hat der Nutzer abgelehnt: „Sieht sehr schlecht aus. Orientiere dich an der 2D-Vorlage!“ Seitdem entsteht
-die Figur **direkt aus Zeichnungen im Stil der Vorlage**. Diese Fassung wartet auf seine Rückmeldung.
+Stand 25.12.2026, **dritte Fassung: sauberes Viereck-Netz**. Verlauf der Rückmeldungen:
+1. Erste Fassung (von Hand aus Grundkörpern, per Shader eingefärbt): „Sieht sehr schlecht aus. Orientiere dich an
+   der 2D-Vorlage!“
+2. Zweite Fassung (Form direkt aus den Umrissen der Zeichnungen gestapelt): Die Bemalung passte, aber das Netz „würde
+   in der Spielindustrie als absoluter Müll bezeichnet werden“ (Ringe und Stufen, ein einziges Stück).
+3. Dritte Fassung (diese): saubere Formen je Teil, daraus in Blender ein gleichmäßiges Viereck-Netz. Wartet auf
+   Rückmeldung.
 
 - **Ansehen:** https://claude.ai/artifact/GpvjXH7MP7RkNiXh8hzVdU (privat) und öffentlich
-  https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, zwischen bemalter Figur und reiner Form umschalten.
-- **Modell:** `docs/figur/mann.glb` (rund 89.000 Dreiecke, 1,80 m, Y oben, Blick nach +Z, A-Pose; die Bemalung
-  steckt als ein Bild im GLB). **Ansicht:** `docs/figur/index.html` (three.js 0.170).
-- **Bauen:** `python3 tools/figur/zeichnung.py mann docs/figur` (rund 13 Sekunden; braucht numpy, scipy,
-  scikit-image, opencv, pyfqmr).
+  https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, Look umschalten: Sprühdose (bemalt), Form (Ton),
+  **Netz** (Drahtgitter mit Zahl der Vierecke und Dreiecke).
+- **Modell:** `docs/figur/mann.glb`: 15.969 Vierecke = 31.938 Dreiecke in neun benannten Teilen (Kopf, Haare,
+  Muetze, Shirt, Arm_L, Arm_R, Hose, Schuh_L, Schuh_R), 1,80 m, Y oben, Blick nach +Z, A-Pose, Material „Ton“.
+  Die Bemalung liegt daneben als `docs/figur/mann_bemalung.jpg`. **Ansicht:** `docs/figur/index.html` (three.js 0.170).
+- **Bauen** (zusammen rund eine Minute; braucht numpy, scipy, scikit-image, opencv, pyfqmr und `pip install bpy`,
+  also Blender als Python-Modul, hier 5.3.1):
+
+  ```
+  python3 tools/figur/form.py   /tmp/fig/hoch.npz                                  # saubere Formen, dicht
+  python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz                # Viereck-Netz und UVs (Blender)
+  python3 tools/figur/figur.py  mann /tmp/fig/netz.npz /tmp/fig/hoch.npz docs/figur   # GLB und Bemalung
+  ```
 
 ### Der Weg von der Vorlage zum 3D-Objekt
 
-1. **Gliederpuppe:** `tools/figur/mann.py` baut einen groben Körper in A-Pose (Proportionen wie in der Vorlage, Kopf
-   gut ein Fünftel der Figur). `tools/figur/puppe_ansicht.html` und `puppe.mjs` rendern ihn ohne Perspektive aus
-   0°, 45°, 90°, 135° und 180° (`docs/figur/puppe/*.jpg`). Die Puppe gibt nur Haltung und Blickwinkel vor.
-2. **Zeichnungen:** Der Canva-Bildgenerator zeichnet jede Puppenansicht im Stil der Vorlage neu (zwei
-   Referenzbilder: Puppe + Vorlage A2 bzw. für die schrägen Ansichten Puppe + fertige Zeichnung von vorne/hinten).
-   Weil alle Ansichten derselben Puppe folgen, passen Höhen und Proportionen zueinander (Abweichung rund 2 %).
-   Die Zeichnungen liegen in `tools/figur/vorlagen/mann_*.jpg`.
-3. **Form:** `zeichnung.py` liest die Umrisse. In jeder Höhe wird aus der Breite (Zeichnung von vorne) und der
-   Tiefe (Zeichnung von der Seite) ein runder Querschnitt; Arme bekommen ihre Tiefe aus dem Arm in der
-   Seitenansicht, Schuhe werden getrennt geformt (Breite von vorne, Länge und Höhe von der Seite). Haarspitzen, Nase
-   und Kinn kommen als flache Aufsätze dazu. Die gezeichnete Außenkontur wird vorher 7 Pixel abgetragen.
-4. **Bemalung:** Die fünf Zeichnungen liegen in einem Bild. Gespiegelt ergeben sie acht Blickrichtungen (alle 45°).
-   Die Ansicht zeigt immer die Zeichnung, die zur Kamera passt, und blendet an der Grenze kurz zur nächsten über.
-   Aus den acht Richtungen sieht die Figur deshalb aus wie die Zeichnung; dazwischen wird die nächste Zeichnung
-   leicht verzogen. Für den Rumpf sind die Arme aus Seiten- und Schrägansichten herausgemalt, die Arme selbst
-   bekommen eine Kachel, die überall Armfarbe hat.
-5. **Kontur:** wie gehabt als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Händen und Haarspitzen.
+1. **Gliederpuppe:** `tools/figur/mann.py` baut einen groben Körper in A-Pose. `tools/figur/puppe_ansicht.html` und
+   `puppe.mjs` rendern ihn ohne Perspektive aus 0°, 45°, 90°, 135° und 180° (`docs/figur/puppe/*.jpg`). Die Puppe gibt
+   nur Haltung und Blickwinkel für die Zeichnungen vor.
+2. **Zeichnungen:** Der Canva-Bildgenerator zeichnet jede Puppenansicht im Stil der Vorlage neu (zwei Referenzbilder).
+   Sie liegen in `tools/figur/vorlagen/mann_*.jpg`.
+3. **Messen:** `tools/figur/lesen.py` richtet die Zeichnungen aneinander aus und misst die Figur in Metern
+   (`messe`): Schritt, Säume, Breite und Tiefe von Rumpf und Beinen je Höhe, Armwinkel, Schulter, Handgelenk.
+   Kopf und Füße wurden zusätzlich an Ausschnitten mit Messgitter abgelesen.
+4. **Formen:** `tools/figur/form.py` formt jedes Teil für sich als glatte, geschlossene Form (Abstandsfelder aus
+   `sdf.py`), mit den Maßen aus Schritt 3 im Kopf jedes Abschnitts. Arm und Hand sind ein Stück. Säume sind flach
+   geschlossen (Hose steckt im Shirt, Arm im Ärmel, Schuh im Hosenbein). Augen, Brauen, Mund, Schnürsenkel und Nähte
+   sind nur gemalt. Eine Sicherung bricht ab, wenn eine Form den Rand ihres Rechenfelds berührt (dort wäre das Netz
+   offen; genau das hatte anfangs Kopf und Schuh zerrissen).
+5. **Viereck-Netz:** `tools/figur/retopo.py` (Blender): je Teil dicht und geschlossen nachvernetzen, auf höchstens
+   24.000 Dreiecke ausdünnen, QuadriFlow auf die Zielzahl an Vierecken (Knicke werden gehalten), zurück auf die
+   Ausgangsform legen. Kopf, Mütze, Shirt und Hose sind spiegelbildlich vernetzt; Blender lässt dabei die Naht an der
+   Mittelebene offen, sie wird auf x = 0 gelegt und verschweißt. Jedes Teil läuft in einem eigenen Prozess mit
+   Zeitgrenze und wird geprüft (geschlossen, nur Vierecke, Anzahl); klappt es nicht, folgt ein neuer Versuch.
+   Fallen dabei: QuadriFlow lehnt Kanten unter 0,0001 Einheiten ab (darum wird in Zentimetern gerechnet) und kann
+   sich an zu dichten Vorlagen festfressen.
+6. **Datei und Bemalung:** `tools/figur/figur.py` schreibt das GLB (Normalen, UVs, Konturgewicht aus der Dicke,
+   linke Teile gespiegelt als rechte) und legt die fünf Zeichnungen in ein Bild. Gespiegelt ergeben sie acht
+   Blickrichtungen (alle 45°). Die Ansicht zeigt immer die Zeichnung, die zur Kamera passt, und blendet an der Grenze
+   kurz zur nächsten über. Für den Rumpf sind die Arme aus Seiten- und Schrägansichten herausgemalt; die Armteile
+   nehmen eine Kachel, die überall Armfarbe hat.
+7. **Kontur:** als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Fingern, Nase und Haarspitzen.
+
+### Geprüft (25.12.2026)
+
+`python3 tools/figur/pruef_guete.py /tmp/fig/netz.npz`:
+
+| Teil | Vierecke | unregelmäßige Ecken | Kantenlänge (5 bis 95 %) | geschlossen |
+|---|---|---|---|---|
+| Kopf | 2.952 | 1,5 % | 7 bis 12 mm | ja |
+| Haare | 2.157 | 6,2 % | 9 bis 14 mm | ja |
+| Muetze | 910 | 0,9 % | 12 bis 18 mm | ja |
+| Shirt | 1.760 | 1,8 % | 17 bis 26 mm | ja |
+| Arm (je Seite) | 1.665 | 2,8 % | 8 bis 14 mm | ja |
+| Hose | 3.290 | 1,3 % | 16 bis 27 mm | ja |
+| Schuh (je Seite) | 785 | 1,5 % | 17 bis 26 mm | ja |
+
+- Der Umriss des Netzes deckt sich mit den fünf Zeichnungen zu 87 bis 93 % (Fläche gemeinsam / Fläche zusammen).
+- glTF-Validator: 0 Fehler, 0 Warnungen. Godot 4.8 (kopflos) lädt alle neun Teile mit UVs und Normalen.
+- Weitere Kontrollen: `pruef_netz.py` (Tonfigur mit Drahtgitter ohne Browser), `pruef_umriss.py` (Form über den
+  Zeichnungen).
 
 ### Die Zeichnungen (Canva-Medien-IDs)
 
@@ -62,23 +102,29 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 
 ### Aufbau des GLB
 
-- Knoten `Koerper` (Kopf, Rumpf, Arme, Hose in einem Stück) und `Schuhe`, Material `Zeichnung` (unbeleuchtet).
-- `TEXCOORD_0`: feste Zuordnung aus vorne, hinten und Seite, damit das Modell auch in anderen Programmen bemalt
-  erscheint. Die Ansicht rechnet die Bemalung stattdessen selbst aus Lage und Kamerawinkel.
-- `COLOR_0`: r = 0 für Armhaut (nimmt die Armkachel), g = Konturgewicht, b = Schuh.
-- `extras.abb` am Wurzelknoten: je Zeichnung `a`, `b`, `m`, `m_arm`, `mv` und gemeinsam `kv`
-  (u = a·x + b·z + m, v = kv·y + mv).
+- Wurzelknoten `Mann`, darunter neun Knoten mit je einem Netz. Material `Ton` (ohne Textur), damit die Datei in
+  Blender, Godot und anderen Programmen als reine Form erscheint.
+- `TEXCOORD_0`: automatische Abwicklung (Blender „Smart UV Project“), alle Teile gemeinsam in ein Quadrat gepackt,
+  rechte und linke Teile teilen sich die Fläche. Noch von nichts benutzt.
+- `_MERKMAL` (eigenes Attribut, drei Zahlen je Ecke): x = 0 für Armhaut (nimmt die Armkachel), y = Konturgewicht,
+  z = 1 für Schuhe.
+- `mesh.extras.kanten`: Nummer eines Accessors mit den Kanten der Vierecke als Indexpaare (für das Drahtgitter).
+- `extras.abb` am Wurzelknoten: Name des Bildes und je Zeichnung `a`, `b`, `m`, `m_arm`, `mv`, gemeinsam `kv`
+  (u = a·x + b·z + m, v = kv·y + mv). `extras.netz`: Zahl der Vierecke, Dreiecke, Ecken, Teile.
 
 ### Offen bei Figur 01
 
-- Rückmeldung des Nutzers.
-- **Ein Stück statt Bausteine:** Für den Builder müssen Kopf, Haare, Mütze, Oberteil, Hose und Schuhe getrennt
-  gezeichnet und geformt werden (derselbe Weg je Teil).
-- Zwischen den acht Richtungen wird verzogen, vor allem an Armen und Händen. Mehr Zwischenansichten (alle 22,5°)
-  würden das glätten.
-- Die Form ist grob (reine Form zeigt Ringe und Stufen); Feinheiten trägt die Bemalung.
-- Godot 4.8 lädt die Form ohne Fehler; mit eingebettetem Bild stürzt das Laden im Kopflos-Betrieb ab, die Bemalung
-  ist in Godot also noch nicht geprüft. Für das Spiel muss der Blickwinkel-Shader nach Godot übertragen werden.
+- Rückmeldung des Nutzers zum Netz.
+- **Das Netz ist automatisch erzeugt.** Es ist gleichmäßig und geschlossen, aber die Kantenringe sind nicht von
+  Hand an Gelenke, Augen und Mund gelegt. Das ist beim Skelett fällig (Ellbogen, Knie, Schulter, Handgelenk).
+- **Die UV-Abwicklung ist vorläufig:** viele kleine Inseln (237). Vor einer festen Textur braucht jedes Teil
+  bewusst gesetzte Nähte.
+- Die Bemalung ist weiter blickabhängig (acht Richtungen); zwischen den Richtungen wird verzogen, vor allem an Armen
+  und Händen. Abhilfe: Zwischenansichten alle 22,5° oder eine feste Textur über die UVs.
+- Unter dem Shirt gibt es keinen Körper (Hals, Arme und Hose stecken darin). Für den Builder braucht es einen
+  Grundkörper und tauschbare Teile.
+- Haare: Die Strähnen sind weich und rund; die Spitzen der Zeichnung trägt die Bemalung.
+- Godot: Die Form lädt. Der Blickwinkel-Shader ist noch nicht nach Godot übertragen, die Bemalung dort also ungeprüft.
 - Noch nicht gebaut: Skelett, die Frau aus A2, das Brett.
 - Schuhe: schwarze Stoffschuhe mit heller Gummikappe und dicker heller Sohle wie in der Vorlage, ohne Logo, Stern
   oder Markenstreifen. Vor einer Veröffentlichung des Spiels noch einmal auf Nähe zu bekannten Modellen prüfen.

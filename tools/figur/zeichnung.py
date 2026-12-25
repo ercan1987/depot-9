@@ -1,6 +1,8 @@
-"""Figur aus drei Zeichnungen (vorne, Seite, hinten) als 3D-Objekt ohne Skelett.
+"""ZWEITE FASSUNG (abgeloest): Figur aus Zeichnungen als ein gestapeltes Stueck. Das Netz daraus war unbrauchbar.
+Die aktuelle Figur entsteht mit form.py, retopo.py und figur.py. Diese Datei bleibt, weil lesen.py und figur.py ihre
+Bausteine zum Lesen der Zeichnungen benutzen (lade, maske, farben, marken, fuellen, zeilenweise ...).
 
-Aufruf:  python3 tools/figur/zeichnung.py mann [Zielordner]
+Alter Aufruf:  python3 tools/figur/zeichnung.py mann [Zielordner]
 
 Die Form entsteht aus den Umrissen: In jeder Hoehe wird aus der Breite (Zeichnung von vorne) und der Tiefe
 (Zeichnung von der Seite) ein runder Querschnitt. Die Zeichnungen selbst werden danach als Bemalung von vorne,

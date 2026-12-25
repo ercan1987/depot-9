@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Depot 9 Figur 01</title>
-<meta name="claude:search" content="Drehbare 3D-Ansicht der ersten Spielfigur für das Skatespiel Depot 9: ein Skater mit oranger Mütze, schwarzem T-Shirt und weiter Jeans im Sprühdosen-Graffiti-Look, geformt aus drei Zeichnungen (vorne, Seite, hinten). Man dreht und zoomt die Figur und schaltet zwischen der bemalten Figur und der reinen Form um. Charakter-Modell, Character Viewer, Turntable.">
+<meta name="claude:search" content="Drehbare 3D-Ansicht der ersten Spielfigur für das Skatespiel Depot 9: ein Skater mit oranger Mütze, schwarzem T-Shirt und weiter Jeans im Sprühdosen-Graffiti-Look. Das Modell ist ein sauberes Viereck-Netz in neun benannten Teilen (Kopf, Haare, Mütze, Shirt, Arme, Hose, Schuhe). Man dreht und zoomt die Figur und schaltet zwischen der bemalten Figur, der reinen Form und dem Drahtgitter um. Charakter-Modell, Character Viewer, Turntable, Topologie, Wireframe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -40,11 +40,13 @@ button{font:inherit;color:inherit}
 .kopf small{font:600 12px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--tinte);background:var(--dose);align-self:flex-start;padding:5px 8px 4px}
 .kopf h1{margin:0;font:400 34px/1 var(--gross);letter-spacing:.01em;color:var(--papier);align-self:flex-start;background:var(--tinte);padding:6px 10px 5px;text-wrap:balance}
 .kopf p{margin:6px 0 0;font-size:13px;color:var(--tinte);align-self:flex-start;background:rgba(245,237,214,.82);padding:3px 8px}
+.kopf #zahlen{display:none;font-variant-numeric:tabular-nums;font-weight:600}
 </style>
 <header class="kopf">
   <small>Depot 9 · Charakterdesign</small>
   <h1>Figur 01</h1>
   <p id="hinweis">Ziehen dreht, zwei Finger oder Mausrad zoomen</p>
+  <p id="zahlen"></p>
 </header>
 
 <style>
@@ -64,7 +66,8 @@ button{font:inherit;color:inherit}
   <div class="reihe"><span>Look</span>
     <div class="gruppe" id="look">
       <button type="button" data-w="0" aria-pressed="true">Sprühdose</button>
-      <button type="button" data-w="2" aria-pressed="false">Nur Form</button>
+      <button type="button" data-w="2" aria-pressed="false">Form</button>
+      <button type="button" data-w="3" aria-pressed="false">Netz</button>
     </div>
   </div>
   <div class="reihe"><span>Blick</span>
@@ -128,11 +131,11 @@ griff.minDistance = 0.9; griff.maxDistance = 9; griff.minPolarAngle = 0.5; griff
 
 const U = { uArt: { value: 0 }, uAz: { value: 0 } };
 const VS = `
-attribute vec4 farbe;
+attribute vec3 farbe;
 uniform float uDick, uPlus;
 varying vec3 vN, vP, vV, vC, vO;
 void main(){
-  vC = farbe.rgb; vP = position; vO = normal;
+  vC = farbe; vP = position; vO = normal;
   vec4 mv = modelViewMatrix * vec4(position + normalize(normal) * (uDick * farbe.g + uPlus), 1.0);
   vN = normalMatrix * normal; vV = -mv.xyz;
   gl_Position = projectionMatrix * mv;
@@ -151,8 +154,10 @@ vec3 hole(int s, float arm){
   return texture2D(uBild, vec2(a.x * vP.x * SPIEGEL[s] + a.y * vP.z + mix(a.z, a.w, arm), uKv * vP.y + uMv[k])).rgb;
 }
 void main(){
-  if (uArt == 2){ vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-.5, .78, .55)); float s = .5 + .5 * dot(n, l);
-    gl_FragColor = vec4(vec3(.26, .25, .27) + vec3(.62, .60, .56) * s * s + pow(max(dot(n, normalize(l + v)), 0.), 30.) * .12, 1.); return; }
+  if (uArt >= 2){ vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-.5, .78, .55)); float s = .5 + .5 * dot(n, l);
+    vec3 c = vec3(.26, .25, .27) + vec3(.62, .60, .56) * s * s + pow(max(dot(n, normalize(l + v)), 0.), 30.) * .12;
+    if (uArt == 3) c = mix(c, vec3(.90, .88, .83), .5);
+    gl_FragColor = vec4(c, 1.); return; }
   float f = uAz / ACHTEL, f0 = floor(f + .5), ab = f - f0;
   int s0 = int(mod(f0 + 16., 8.)), s1 = int(mod(f0 + sign(ab) + 16., 8.));
   float t = smoothstep(.465, .5, abs(ab)) * .5;
@@ -168,19 +173,27 @@ const FS_EIN = `precision highp float; uniform vec3 uTon; void main(){ gl_FragCo
 const stoff = (fs, extra = {}, opt = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: { uArt: U.uArt, uDick: { value: 0 }, uPlus: { value: 0 }, ...extra }, ...opt });
 const KONTUR = 0.0105, WEISS = 0.008;
 const figur = new THREE.Group(); szene.add(figur);
-const huellen = [];
+const huellen = [], draehte = [];
+const drahtStoff = new THREE.LineBasicMaterial({ color: 0x17130f });
 
-function baue(gltf){
-  const wurzel = gltf.scene, stamm = wurzel.children[0], abb = stamm.userData.abb;
+/* Das GLB ist das reine Netz in benannten Teilen. Die Bemalung liegt als Bild daneben; wie die Zeichnungen darauf liegen,
+   steht am Wurzelknoten (extras.abb). Die Kanten der Vierecke stehen je Teil in einem eigenen Accessor (extras.kanten). */
+async function baue(gltf, bild){
+  const wurzel = gltf.scene, stamm = wurzel.children[0], abb = stamm.userData.abb, netz = stamm.userData.netz;
   wurzel.updateMatrixWorld(true);
   const netze = [];
   wurzel.traverse(o => { if (o.isMesh) netze.push(o); });
+  bild.flipY = false; bild.colorSpace = THREE.NoColorSpace; bild.anisotropy = renderer.capabilities.getMaxAnisotropy(); bild.needsUpdate = true;
+  const zahl = n => n.toLocaleString('de-DE');
+  document.getElementById('zahlen').textContent = `${zahl(netz.vierecke)} Vierecke · ${zahl(netz.dreiecke)} Dreiecke · ${netz.teile} Teile`;
   for (const o of netze){
-    const g = o.geometry; g.setAttribute('farbe', g.attributes.color); g.deleteAttribute('color');
-    const bild = o.material.map; bild.colorSpace = THREE.NoColorSpace; bild.anisotropy = renderer.capabilities.getMaxAnisotropy(); bild.needsUpdate = true;
+    const g = o.geometry; g.setAttribute('farbe', g.attributes._merkmal); g.deleteAttribute('_merkmal');
     const f = stoff(FS, { uBild: { value: bild }, uAz: U.uAz, uKv: { value: abb.kv }, uMv: { value: abb.ansichten.map(a => a.mv) },
-      uA: { value: abb.ansichten.map(a => new THREE.Vector4(a.a, a.b, a.m, a.m_arm)) } });
-    const fl = new THREE.Mesh(g, f); fl.renderOrder = 2; figur.add(fl);
+      uA: { value: abb.ansichten.map(a => new THREE.Vector4(a.a, a.b, a.m, a.m_arm)) } }, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const fl = new THREE.Mesh(g, f); fl.renderOrder = 2; fl.name = o.name; figur.add(fl);
+    const kanten = await gltf.parser.getDependency('accessor', o.userData.kanten);
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', g.attributes.position); dg.setIndex(kanten);
+    const dr = new THREE.LineSegments(dg, drahtStoff); dr.renderOrder = 3; dr.visible = false; figur.add(dr); draehte.push(dr);
     const s = stoff(FS_EIN, { uTon: { value: new THREE.Color(0x0b0a0a) } }, { side: THREE.BackSide }); s.uniforms.uDick.value = KONTUR;
     const sw = new THREE.Mesh(g, s); sw.renderOrder = 2; figur.add(sw);
     const w = stoff(FS_EIN, { uTon: { value: new THREE.Color(0xffffff) } }, { side: THREE.BackSide, depthWrite: false }); w.uniforms.uDick.value = KONTUR; w.uniforms.uPlus.value = WEISS;
@@ -198,8 +211,10 @@ function baue(gltf){
 /* ---------- Bedienung ---------- */
 function setzeLook(a){
   U.uArt.value = a;
-  for (const [s, w] of huellen){ s.visible = a !== 2; w.visible = a === 0; }
-  wand.style.opacity = a === 2 ? 0.25 : 1;
+  for (const [s, w] of huellen){ s.visible = a === 0; w.visible = a === 0; }
+  for (const d of draehte) d.visible = a === 3;
+  document.getElementById('zahlen').style.display = a === 3 ? 'block' : 'none';
+  wand.style.opacity = a === 0 ? 1 : 0.25;
   document.querySelectorAll('#look button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === a));
 }
 let dreht = !RUHE && !TEST, abstand = 5;
@@ -239,11 +254,12 @@ function bild(){
   renderer.render(szene, kamera);
 }
 passeAn(); setzeDreh(dreht); blick(45, true);
-new GLTFLoader().load('mann.glb', g => {
-  baue(g);
+const lade = (klasse, datei) => new Promise((ja, nein) => new klasse().load(datei, ja, undefined, nein));
+lade(GLTFLoader, 'mann.glb').then(async g => {
+  await baue(g, await lade(THREE.TextureLoader, g.scene.children[0].userData.abb.bild));
   if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); U.uAz.value = Math.atan2(kamera.position.x, kamera.position.z); renderer.render(szene, kamera); };  window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
   else renderer.setAnimationLoop(bild);
-}, undefined, () => melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'));
+}).catch(() => melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'));
 </script>
 </body>
 </html>

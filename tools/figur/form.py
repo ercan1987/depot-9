@@ -1,0 +1,353 @@
+"""Figur 01: saubere Formen aller Teile, an den Zeichnungen ausgemessen (Schritt 1 von 3).
+
+Aufruf:  python3 tools/figur/form.py [/tmp/fig/hoch.npz]
+Ergebnis: je Teil ein dichtes, glattes Dreiecksnetz. Daraus macht retopo.py (Blender) das Viereck-Netz,
+figur.py legt die Bemalung darauf und schreibt das GLB.
+
+Die Masse stehen als Zahlen hier im Kopf der Abschnitte. Sie stammen aus lesen.py (messe) und aus den
+Zeichnungen mit Messgitter. Y nach oben, Blick nach +Z, Meter. Linke Koerperseite = x > 0.
+"""
+import sys
+import time
+
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+
+from sdf import F, Feld, Netz, ebene, ei, gedreht, geschnitten, kasten, kegel, kugel, rx, ry, rz, smax, smin, vereint
+
+ZEIT = time.time()
+
+
+def log(*a):
+    print(f"[{time.time() - ZEIT:5.1f}s]", *a, flush=True)
+
+
+def norm(v):
+    v = np.asarray(v, F)
+    return v / np.linalg.norm(v)
+
+
+def profil(zeilen, kappe_k=0.02, p=2.0):
+    """Schlauch entlang y mit rundem bis kastigem Querschnitt. zeilen: (y, cx, cz, rx, rz)."""
+    K = np.array(zeilen, np.float64)
+    ys = np.linspace(K[0, 0], K[-1, 0], 240)
+    tab = [PchipInterpolator(K[:, 0], K[:, i])(ys).astype(F) for i in range(1, 5)]
+
+    def f(X, Y, Z):
+        y = np.clip(Y, ys[0], ys[-1])
+        cx, cz, a, b = (np.interp(y, ys, t).astype(F) for t in tab)
+        q = (np.abs((X - cx) / a) ** p + np.abs((Z - cz) / b) ** p) ** (1.0 / p)
+        d = (q - 1.0) * np.minimum(a, b)
+        return smax(d, np.maximum(ys[0] - Y, Y - ys[-1]), kappe_k)
+
+    f.mitte = lambda y: (np.interp(y, ys, tab[0]), np.interp(y, ys, tab[1]))
+    return f
+
+
+def ring(c, R, r, M=None):
+    c = np.asarray(c, F)
+    M = np.eye(3, dtype=F) if M is None else np.asarray(M, F)
+
+    def f(X, Y, Z):
+        x, y, z = X - c[0], Y - c[1], Z - c[2]
+        u = x * M[0, 0] + y * M[1, 0] + z * M[2, 0]
+        v = x * M[0, 1] + y * M[1, 1] + z * M[2, 1]
+        w = x * M[0, 2] + y * M[1, 2] + z * M[2, 2]
+        return np.sqrt((np.sqrt(u * u + w * w) - R) ** 2 + v * v) - r
+
+    return f
+
+
+def locke(punkte, r0, r1, quer, flach=0.55, n=6):
+    """Haarstraehne: Bezier durch drei Punkte, laeuft spitz aus, in Richtung `quer` platt gedrueckt."""
+    a, b, c = (np.asarray(p, F) for p in punkte)
+    t = np.linspace(0, 1, n + 1)[:, None]
+    p = (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t ** 2 * c
+    r = r0 + (r1 - r0) * np.linspace(0, 1, n + 1) ** 1.6
+    lo, hi = (p - r[:, None]).min(0), (p + r[:, None]).max(0)
+    d = norm(quer)
+    A = np.eye(3, dtype=F) + (1 / flach - 1) * np.outer(d, d)
+    q = p @ A.T
+    kette = vereint(*[kegel(q[i], q[i + 1], r[i], r[i + 1]) for i in range(n)], k=0.0)
+
+    def f(X, Y, Z):
+        s = (X * d[0] + Y * d[1] + Z * d[2]) * (1 / flach - 1)
+        return kette(X + s * d[0], Y + s * d[1], Z + s * d[2]) * flach
+
+    return f, lo, hi
+
+
+def sauber(fe, glatt=1):
+    """Netz in voller Aufloesung, ohne Ausduennen: bleibt geschlossen und ohne Selbstdurchdringung. Nur die groesste Schale."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    rand = min(fe.d[0].min(), fe.d[-1].min(), fe.d[:, 0].min(), fe.d[:, -1].min(), fe.d[:, :, 0].min(), fe.d[:, :, -1].min())
+    if rand <= 0:
+        raise ValueError("Form stoesst an den Rand ihres Feldes: das Netz waere dort offen")
+    m = fe.netz(None, glatt=glatt)
+    f, n = m.f, len(m.v)
+    g = coo_matrix((np.ones(len(f) * 3, np.int8), (np.r_[f[:, 0], f[:, 1], f[:, 2]], np.r_[f[:, 1], f[:, 2], f[:, 0]])), shape=(n, n))
+    k, marke = connected_components(g, directed=False)
+    if k > 1:
+        drin = marke == np.bincount(marke).argmax()
+        neu = np.cumsum(drin) - 1
+        return Netz(m.v[drin], neu[f[drin[f[:, 0]]]])
+    return m
+
+
+def skaliert(f, s):
+    return lambda X, Y, Z: f(X / s, Y / s, Z / s) * s
+
+
+# ====================================================================== Kopf
+# Aus den Zeichnungen (Meter): Scheitel 1,78 unter der Muetze, Augen 1,605, Nasenspitze 1,57 und 16 cm vor der Mitte,
+# Mund 1,545, spitzes Kinn 1,50 (11 cm vor der Mitte), Kinnbart bis 1,45, Gesicht auf Wangenhoehe 19 cm breit,
+# Hals 8 cm breit, Hinterkopf 13 cm hinter der Mitte. Gesichtszuege bleiben weich: Augen, Brauen und Mund sind gemalt.
+KOPF_S = np.array([1.20, 1.07, 1.18], F)      # Haare und Muetze werden im Einheitsmass geformt und dann so gestreckt
+KOPF_T = np.array([0.0, 1.64, 0.005], F)
+
+
+def kopf_welt(m):
+    return Netz(m.v * KOPF_S + KOPF_T, m.f)
+
+
+GESICHT_P = [  # y, cx, cz, halbe Breite, halbe Tiefe: das Gesicht unterhalb der Augen, von vorne und von der Seite abgelesen
+    (1.493, 0, 0.082, 0.020, 0.024), (1.515, 0, 0.082, 0.044, 0.028), (1.545, 0, 0.068, 0.072, 0.047), (1.575, 0, 0.040, 0.093, 0.062),
+    (1.605, 0, 0.010, 0.103, 0.088), (1.640, 0, -0.010, 0.105, 0.108)]
+
+
+def baue_kopf():
+    fe = Feld((-0.15, 1.30, -0.16), (0.15, 1.80, 0.19), 0.0018)
+    fe.dazu(ei((0, 1.655, -0.012), (0.108, 0.125, 0.118)))                              # Schaedel
+    fe.dazu(profil(GESICHT_P, 0.022, p=2.3), k=0.022)                                   # Wangen und Kiefer bis zum spitzen Kinn
+    for s in (-1, 1):
+        fe.dazu(gedreht(ei((0, 0, 0), (0.014, 0.030, 0.021)), rz(s * 0.2) @ ry(s * 0.45), (s * 0.108, 1.592, -0.035)), k=0.008)  # Ohr
+    fe.dazu(ei((0, 1.626, 0.084), (0.070, 0.012, 0.014)), k=0.02)                       # Brauenwulst
+    fe.dazu(kegel((0, 1.602, 0.084), (0, 1.573, 0.141), 0.023, 0.018), k=0.010)         # Nase: breiter Ansatz, runde Spitze
+    fe.dazu(kegel((0, 1.508, 0.088), (0, 1.462, 0.106), 0.026, 0.011), k=0.010)         # Kinnbart
+    fe.dazu(kegel((0, 1.36, -0.036), (0, 1.53, 0.000), 0.040, 0.040), k=0.02)           # Hals, leicht nach vorn geneigt
+    for s in (-1, 1):
+        fe.weg(kugel((s * 0.046, 1.603, 0.112), 0.032), k=0.02)                         # flache Augenhoehlen
+    return fe
+
+
+MUETZE_M = rx(-0.24)        # die Muetze sitzt schraeg: vorn hoeher als im Nacken
+
+
+def rad(grad):
+    return np.array([np.sin(np.radians(grad)), 0, np.cos(np.radians(grad))], F)
+
+
+def baue_haare():
+    rng = np.random.default_rng(11)
+    hoch = lambda y, z=0.0: np.array([0, y, z], F)
+    fe = Feld((-0.21, -0.20, -0.215), (0.21, 0.14, 0.12), 0.0020)
+    masse = geschnitten(ei((0, 0.015, -0.012), (0.102, 0.118, 0.112)), ebene((0, 0.040, 0.080), (0, -0.6, 1)), ebene((0, -0.105, 0), (0, -1, 0.25)), k=0.012)
+    fe.dazu(masse)
+    straehnen = []
+    for seite in (1, -1):
+        for az in (58, 84, 110, 136, 160, 178):
+            az += rng.uniform(-6, 6)
+            l = rng.uniform(0.8, 1.2)
+            r = rad(az * seite)
+            # obere Lage: steht unter dem Muetzenrand ab, Spitze schwingt nach oben
+            straehnen.append(((r * 0.088 + hoch(-0.008, -0.010), r * 0.120 + hoch(-0.052 * l, -0.010), r * (0.120 + 0.046 * l) + hoch(-0.040 + 0.010 * l, -0.012)), 0.027, 0.003, r))
+            # untere Lage: bis unter das Kinn, schlaegt nach aussen
+            l = rng.uniform(0.8, 1.25)
+            r = rad((az + rng.uniform(8, 18)) * seite)
+            straehnen.append(((r * 0.084 + hoch(-0.035, -0.010), r * 0.112 + hoch(-0.118 * l, -0.012), r * (0.112 + 0.050 * l) + hoch(-0.128 * l + 0.022, -0.016)), 0.032, 0.003, r))
+    vorn = np.array([0, 0, 1], F)
+    straehnen += [  # Straehnen unter dem Muetzenrand in die Stirn
+        (((0.046, 0.012, 0.092), (0.060, -0.010, 0.094), (0.076, -0.030, 0.086)), 0.013, 0.002, vorn),
+        (((-0.036, 0.014, 0.096), (-0.056, -0.008, 0.094), (-0.070, -0.026, 0.088)), 0.013, 0.002, vorn),
+    ]
+    for pkt, r0, r1, quer in straehnen:
+        f, lo, hi = locke(pkt, r0, r1, quer)
+        fe.dazu(f, lo, hi, k=0.007)
+    fe.nur(gedreht(lambda X, Y, Z: Y + 0.002 + 0 * X + 0 * Z, MUETZE_M), k=0.004)   # oben endet das Haar knapp im Muetzenrand
+    return fe
+
+
+def baue_muetze():
+    fe = Feld((-0.135, -0.07, -0.16), (0.135, 0.19, 0.15), 0.0020)
+    kuppel = geschnitten(ei((0, 0.045, 0.006), (0.103, 0.105, 0.117)), ebene((0, 0.035, 0), (0, -1, 0)), k=0.004)
+    rand = geschnitten(ei((0, 0.045, 0.006), (0.117, 0.119, 0.131)), ebene((0, 0.052, 0), (0, 1, 0)), ebene((0, -0.012, 0), (0, -1, 0)), k=0.014)
+    fe.dazu(gedreht(vereint(kuppel, rand, k=0.006), MUETZE_M))
+    return fe
+
+
+# ====================================================================== Rumpf und Arme
+# Aus den Zeichnungen: Schulter 1,375 m bei x = 19,5 cm, Arm 29,7 Grad abgespreizt, Aermelsaum 1,235 m,
+# Handgelenk 0,95 m bei x = 42,8 cm, Fingerspitzen 0,714 m, Shirtsaum 0,908 m.
+SCHULTER = np.array([0.190, 1.375, -0.012], F)
+GELENK = np.array([0.445, 0.950, 0.042], F)
+ELLE = SCHULTER + (GELENK - SCHULTER) * 0.48 + np.array([0, 0, -0.012], F)
+ARM_R = norm(ELLE - SCHULTER)
+SHIRT_P = [  # y, cx, cz, rx, rz  (Breite und Tiefe aus den Zeichnungen)
+    (0.895, 0, 0.012, 0.198, 0.130), (0.95, 0, 0.009, 0.188, 0.130), (1.03, 0, 0.008, 0.172, 0.123), (1.11, 0, 0.008, 0.163, 0.113),
+    (1.19, 0, 0.002, 0.160, 0.108), (1.27, 0, -0.006, 0.168, 0.102), (1.34, 0, -0.010, 0.176, 0.094), (1.395, 0, -0.013, 0.150, 0.078),
+    (1.435, 0, -0.014, 0.085, 0.056)]
+
+
+def baue_shirt():
+    fe = Feld((-0.40, 0.87, -0.19), (0.40, 1.48, 0.19), 0.0025)
+    fe.dazu(profil(SHIRT_P, 0.025, p=2.4))
+    for s in (-1, 1):
+        sp = np.array([s, 1, 1], F)
+        fe.dazu(kegel((s * 0.07, 1.405, -0.012), SCHULTER * sp, 0.046, 0.058), k=0.05)
+        fe.dazu(kegel(SCHULTER * sp, (SCHULTER + ARM_R * 0.22) * sp, 0.062, 0.071), k=0.03)
+
+    def falten(X, Y, Z):                       # wenige weiche Falten zum Saum hin
+        th = np.arctan2(Z, X)
+        unten = np.clip((1.16 - Y) / 0.26, 0, 1) ** 1.5
+        return 0.005 * unten * np.sin(5 * th + 6 * Y + 0.6)
+
+    fe.schieb(falten)
+    for s in (-1, 1):
+        sp = np.array([s, 1, 1], F)
+        kante = (SCHULTER + ARM_R * 0.185) * sp
+        fe.weg(geschnitten(ebene(kante, -ARM_R * sp), kugel(kante, 0.12)), k=0.003)                           # Aermelsaum, flach geschlossen
+    fe.nur(lambda X, Y, Z: 0.905 - Y, k=0.003)                                                                  # Saum, flach geschlossen
+    fe.weg(kegel((0, 1.42, -0.012), (0, 1.50, 0.004), 0.048, 0.056), k=0.008)                                   # Halsloch
+    fe.dazu(ring((0, 1.432, -0.010), 0.056, 0.011, rx(0.22)), k=0.008)                                          # Kragenbund
+    return fe
+
+
+def hand_rahmen():
+    u = norm((0.10, -0.98, 0.14))                       # Finger zeigen nach unten
+    w = np.array([-0.90, -0.10, -0.30], F)             # Handflaeche zum Oberschenkel
+    w = norm(w - u * (w @ u))
+    return np.column_stack([u, np.cross(w, u), w]).astype(F)
+
+
+def baue_arm():
+    """Linker Arm (x > 0) mit Hand, in einem Stueck."""
+    M, c, HG, r = hand_rahmen(), GELENK, 1.24, 0.0122
+    ecken = np.array([[a, b, cc] for a in (-0.08, 0.23) for b in (-0.08, 0.13) for cc in (-0.05, 0.11)], F) * HG @ M.T + c
+    hlo, hhi = ecken.min(0), ecken.max(0)
+    fe = Feld(np.minimum(np.minimum(SCHULTER, GELENK) - 0.07, hlo), np.maximum(np.maximum(SCHULTER, GELENK) + 0.07, hhi), 0.0016)
+    fe.dazu(kegel(SCHULTER + ARM_R * 0.03, ELLE, 0.040, 0.034))
+    fe.dazu(kegel(ELLE, GELENK, 0.0355, 0.029), k=0.018)
+    fe.dazu(kugel(ELLE + np.array([0.004, 0, -0.012], F), 0.029), k=0.02)
+    finger = []
+    for b0, L, spreiz, kruemm in [(0.0375, 0.090, 8, 0), (0.0125, 0.100, 2.5, 3), (-0.0125, 0.092, -3, 7), (-0.0375, 0.074, -10, 12)]:
+        p = np.array([0.104, b0, 0.0], F)
+        glieder = []
+        sa = np.radians(spreiz)
+        for anteil, grad, r0, r1 in [(0.44, 10 + kruemm, r, r * 0.97), (0.31, 28 + kruemm * 1.5, r * 0.97, r * 0.93), (0.25, 48 + kruemm * 2, r * 0.93, r * 0.86)]:
+            ka = np.radians(grad)
+            d = np.array([np.cos(ka) * np.cos(sa), np.cos(ka) * np.sin(sa), np.sin(ka)], F)
+            q = p + d * L * anteil
+            glieder.append(kegel(p, q, r0, r1))
+            p = q
+        finger.append(vereint(*glieder, k=0.003))
+    d1, d2 = norm((0.74, 0.60, 0.30)), norm((0.92, 0.26, 0.30))
+    p0 = np.array([0.030, 0.046, 0.006], F)
+    p1 = p0 + d1 * 0.052
+    daumen = vereint(kegel(p0, p1, 0.0165, 0.0148), kegel(p1, p1 + d2 * 0.044, 0.0148, 0.0125), k=0.004)
+    f = vereint(vereint(kasten((0.060, 0.0, 0.0), (0.050, 0.051, 0.021), 0.019), kegel((-0.040, 0, 0), (0.025, 0, 0), 0.0255, 0.031), k=0.014),
+                vereint(*finger, k=0.0), k=0.009)
+    f = vereint(f, daumen, k=0.012)
+    fe.dazu(gedreht(skaliert(f, HG), M, c), hlo, hhi, k=0.010)
+    return fe
+
+
+# ====================================================================== Hose
+# Aus den Zeichnungen: Schritt 0,715 m. Beine je Hoehe: Mitte, halbe Breite (vorne) und halbe Tiefe (Seite).
+BEIN_P = [  # y, cx (|x|), cz, rx, rz
+    (0.02, 0.200, -0.016, 0.140, 0.150), (0.15, 0.199, -0.016, 0.139, 0.148), (0.27, 0.187, -0.016, 0.143, 0.139), (0.35, 0.173, -0.018, 0.139, 0.130),
+    (0.43, 0.165, -0.010, 0.124, 0.132), (0.52, 0.150, -0.005, 0.110, 0.123), (0.60, 0.135, -0.004, 0.108, 0.122), (0.685, 0.121, 0.002, 0.107, 0.118),
+    (0.78, 0.108, 0.002, 0.108, 0.120)]
+HUEFTE_P = [(0.68, 0, 0.0, 0.216, 0.118), (0.75, 0, 0.0, 0.214, 0.121), (0.83, 0, 0.006, 0.199, 0.127), (0.895, 0, 0.008, 0.184, 0.117), (0.965, 0, 0.007, 0.160, 0.100)]   # oben steckt sie im Shirt
+
+
+def baue_hose():
+    fe = Feld((-0.40, 0.0, -0.24), (0.40, 1.02, 0.24), 0.0028)
+    bein = profil(BEIN_P, 0.02, p=2.15)
+    fe.dazu(lambda X, Y, Z: bein(np.abs(X), Y, Z))
+    fe.dazu(profil(HUEFTE_P, 0.03, p=2.5), k=0.045)
+
+    def falten(X, Y, Z):                       # Faltenstapel ueber den Schuhen, eine schraege Falte am Knie
+        sx = np.where(X >= 0, 1.0, -1.0).astype(F)
+        cx, cz = bein.mitte(np.clip(Y, 0.02, 0.78))
+        th = np.arctan2(Z - cz, np.abs(X) - cx)
+        stapel = 0.013 * np.clip((0.50 - Y) / 0.34, 0, 1) ** 1.2
+        ph1 = 2 * np.pi * Y / 0.095 + 1.2 * np.sin(th + 0.6 + 1.3 * sx) + 0.7 * np.sin(2 * th + 1.0 - 0.8 * sx)
+        knie = 0.006 * np.exp(-((Y - 0.56) / 0.15) ** 2)
+        ph2 = 2 * np.pi * Y / 0.20 + 2.0 * th + 0.8 + 2.1 * sx
+        return stapel * (np.abs(np.sin(ph1 / 2)) - 0.55) + knie * (np.abs(np.sin(ph2 / 2)) - 0.5)
+
+    fe.schieb(falten)
+    def saum(X, Y, Z):                         # vorn liegt der Saum auf dem Schuh, hinten haengt er fast bis zum Boden
+        t = np.clip((Z + 0.10) / 0.23, 0, 1)
+        return 0.035 + 0.165 * t * t * (3 - 2 * t) - Y
+
+    fe.nur(saum, k=0.006)
+    return fe
+
+
+# ====================================================================== Schuhe
+# Aus den Zeichnungen: Sohle 8 cm hoch und 25,5 cm breit, Spitze 31 cm vor der Koerpermitte, Rist bei 22 cm Hoehe.
+SCHUH_X = 0.197
+FERSE, BALLEN = np.array([0.0, -0.005], F), np.array([0.004, 0.186], F)
+FERSE_R, BALLEN_R = 0.104, 0.124
+SOHLE_H = 0.078
+
+
+def baue_schuh():
+    """Linker Schuh, Ursprung unter dem Knoechel bei (SCHUH_X, 0, 0), Spitze nach +z. Schnuersenkel und Naehte sind gemalt."""
+    fe = Feld((-0.15, -0.012, -0.14), (0.15, 0.30, 0.34), 0.0022)
+
+    def umriss(X, Z, weit=0.0):
+        ba = BALLEN - FERSE
+        t = np.clip(((X - FERSE[0]) * ba[0] + (Z - FERSE[1]) * ba[1]) / (ba @ ba), 0, 1)
+        return np.sqrt((X - FERSE[0] - t * ba[0]) ** 2 + (Z - FERSE[1] - t * ba[1]) ** 2) - (FERSE_R + (BALLEN_R - FERSE_R) * t) - weit
+
+    def sohle(X, Y, Z):
+        t = np.clip((Z - 0.20) / 0.09, 0, 1)
+        h = SOHLE_H + 0.012 * t * t * (3 - 2 * t)                                 # zur Spitze hin etwas hoeher
+        return smax(umriss(X, Z), np.abs(Y - h / 2) - h / 2, 0.010)
+
+    ober = vereint(
+        ei((0.004, 0.105, 0.195), (0.108, 0.056, 0.105)),                         # Zehenkappe
+        kegel((0.002, 0.112, 0.165), (0.0, 0.142, 0.000), 0.098, 0.092),          # Rist
+        ei((0.0, 0.150, -0.030), (0.092, 0.110, 0.080)),                          # Ferse und Schaft (steckt im Hosenbein)
+        k=0.03)
+
+    def schaft(X, Y, Z):
+        return smax(smax(ober(X, Y, Z), umriss(X, Z, -0.012), 0.014), SOHLE_H - 0.012 - Y, 0.004)
+
+    fe.dazu(sohle)
+    fe.dazu(schaft, k=0.0)
+    return fe
+
+
+# ====================================================================== Zusammenbau
+def baue():
+    teile = {}
+    teile["Kopf"] = sauber(baue_kopf())
+    log("Kopf")
+    teile["Haare"] = kopf_welt(sauber(baue_haare(), 0))
+    log("Haare")
+    teile["Muetze"] = kopf_welt(sauber(baue_muetze()))
+    teile["Shirt"] = sauber(baue_shirt())
+    log("Shirt")
+    teile["Arm_L"] = sauber(baue_arm())
+    log("Arm mit Hand")
+    teile["Hose"] = sauber(baue_hose())
+    log("Hose")
+    teile["Schuh_L"] = sauber(baue_schuh()).bewegt(ry(np.radians(7)), (SCHUH_X, 0.0, 0.0))
+    log("Schuh")
+    return teile
+
+
+if __name__ == "__main__":
+    ziel = sys.argv[1] if len(sys.argv) > 1 else "/tmp/fig/hoch.npz"
+    teile = baue()
+    aus = {}
+    for name, m in teile.items():
+        aus[name + "_v"], aus[name + "_f"] = m.v.astype(np.float32), m.f.astype(np.int32)
+    np.savez(ziel, **aus)
+    lo = np.min([m.v.min(0) for m in teile.values()], 0)
+    hi = np.max([m.v.max(0) for m in teile.values()], 0)
+    log(ziel, {n: len(m.f) for n, m in teile.items()}, "von", np.round(lo, 3), "bis", np.round(hi, 3))
