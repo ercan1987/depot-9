@@ -104,7 +104,8 @@ Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verl
 - Godot 4.8: Der normale Import (`godot --headless --import`) liefert alle neun Teile mit Material „Zeichnung“,
   unbeleuchtet, Textur 2048 × 2048. Die Figur ist damit in Godot ohne eigenen Shader bemalt; nur die Kontur braucht
   dort noch eine Hülle. Achtung: `GLTFDocument.append_from_file` zur Laufzeit stürzt im Kopflos-Betrieb mit
-  eingebettetem Bild ab (Signal 11); das betrifft nur diesen Prüfweg.
+  eingebettetem Bild ab (Signal 11) und schreibt vorher das Bild neben das GLB (`mann_Zeichnung.jpg`, früher
+  `mann_0.jpg`); das betrifft nur diesen Prüfweg, die Datei danach wieder löschen.
 - Weitere Kontrollen: `pruef_netz.py` (Tonfigur mit Drahtgitter ohne Browser, zeichnet mit `raster.py`/`raster.c`),
   `pruef_umriss.py` (Form über den Zeichnungen).
 
