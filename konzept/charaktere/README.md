@@ -15,7 +15,7 @@ Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschn
 
 ## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
 
-Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verlauf der Rückmeldungen:
+Stand 25.12.2026, **fünfte Fassung: abgenommenes Netz, Textur direkt auf dem Modell gemalt**. Verlauf der Rückmeldungen:
 1. Erste Fassung (von Hand aus Grundkörpern, per Shader eingefärbt): „Sieht sehr schlecht aus. Orientiere dich an
    der 2D-Vorlage!“
 2. Zweite Fassung (Form direkt aus den Umrissen der Zeichnungen gestapelt): Die Bemalung passte, aber das Netz „würde
@@ -23,8 +23,17 @@ Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verl
 3. Dritte Fassung (saubere Formen je Teil, in Blender als Viereck-Netz): „Die Handgelenke sehen merkwürdig aus,
    ansonsten sieht das Netz ganz ok aus, könnte aber professioneller.“ Außerdem störte, dass je Blickrichtung eine
    andere Zeichnung auf der Figur lag („mehrere unterschiedliche Texturen in jede Richtung anders ausgelegt“).
-4. Vierte Fassung (diese): Handgelenke neu geformt, Abwicklung in 15 große Inseln statt 237 kleiner, **eine feste
-   Textur** für alle Blickwinkel. Wartet auf Rückmeldung.
+4. Vierte Fassung (Handgelenke neu, Abwicklung in 15 Inseln, eine feste Textur, aus den fünf Zeichnungen
+   zusammengerechnet): „Mesh können wir soweit nehmen, aber Texturen sind eine Katastrophe.“ Zu Recht: verschmiertes
+   Gesicht mit doppelter Nase, ein hautfarbener Streifen an der Shirtseite, Flecken auf Armen und Hose, wirre Schuhe.
+   Ursache ist der Ansatz, nicht eine Einstellung: Fünf einzeln gezeichnete Bilder passen nie genau aufeinander.
+5. Fünfte Fassung (diese): **Das Netz ist abgenommen und eingefroren** (`tools/figur/stand/mann_netz.npz`). Die
+   Textur wird nicht mehr aus Zeichnungen zusammengesetzt, sondern direkt auf dem Modell gemalt
+   (`tools/figur/malen.py`); nur das Gesicht kommt als Abziehbild aus der einen Zeichnung von vorne. Wartet auf
+   Rückmeldung.
+
+**Regel aus Fassung 4:** Vor jeder Abgabe die Prüfbilder aus acht Richtungen und die Nahaufnahmen (Kopf, Rumpf, Beine,
+Schuhe, Hände, von oben, von unten, Handyformat) ansehen und jeden sichtbaren Fehler beheben, nicht nur erwähnen.
 
 - **Ansehen:** https://claude.ai/artifact/GpvjXH7MP7RkNiXh8hzVdU (privat) und öffentlich
   https://ercan1987.github.io/depot-9/figur/ . Drehen, zoomen, Look umschalten: Sprühdose (bemalt), Form (Ton),
@@ -38,9 +47,12 @@ Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verl
 
   ```
   python3 tools/figur/form.py   /tmp/fig/hoch.npz                                  # saubere Formen, dicht
-  python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz                # Viereck-Netz und Abwicklung (Blender)
-  python3 tools/figur/figur.py  mann /tmp/fig/netz.npz /tmp/fig/hoch.npz docs/figur   # Textur backen, GLB schreiben
+  python3 tools/figur/figur.py  mann tools/figur/stand/mann_netz.npz /tmp/fig/hoch.npz docs/figur   # Textur malen, GLB schreiben
   ```
+
+  Das abgenommene Netz liegt in `tools/figur/stand/mann_netz.npz`. Neu erzeugen würde es
+  `python3 tools/figur/retopo.py /tmp/fig/hoch.npz /tmp/fig/netz.npz` (Blender); das Ergebnis ist aber nicht
+  garantiert Punkt für Punkt dasselbe, deshalb nur auf ausdrücklichen Wunsch.
 
 ### Der Weg von der Vorlage zum 3D-Objekt
 
@@ -73,16 +85,23 @@ Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verl
    Stellen werden per Mehrheit geglättet. Abgewickelt wird winkeltreu, alle Inseln kommen im gleichen Maßstab in
    ein Quadrat. Ergebnis: 15 Inseln (vorher 237), 59 % der Textur belegt. Rechte und linke Arme und Schuhe teilen
    sich dieselben Flächen.
-7. **Textur backen:** `tools/figur/figur.py`. Jeder Bildpunkt der Abwicklung kennt seinen Ort und seine Richtung auf
-   der Figur. Aus acht Blickrichtungen (fünf Zeichnungen, drei davon auch gespiegelt) zählt jede Zeichnung umso
-   mehr, je gerader sie auf die Stelle schaut (Gewicht cos hoch 10), und nur, wenn die Stelle von dort nicht verdeckt
-   ist (Tiefenbild je Blick, 10 Pixel Sicherheitsrand an verdeckenden Kanten). Reihenfolge je Bildpunkt: sichtbar →
-   vom selben Teil verdeckt (z. B. Innenseite des Arms: bekommt die Außenseite des anderen) → streifend sichtbar →
-   verdeckt → nächste belegte Farbe. Sonderregeln: Das Gesicht kommt ganz aus der Zeichnung von vorne, soweit sie
-   es sieht (sonst landen die Augen der schrägen Zeichnungen auf den Wangen); die Arme nehmen eine Fassung der
-   Zeichnungen ohne die gezeichnete schwarze Außenkontur (sonst wären die dünnen Arme halb schwarz). Außerhalb der
-   Inseln wird die Randfarbe fortgesetzt, damit an Nähten nichts durchblutet. Herkunft: 74 % sichtbar, 2 % vom
-   selben Teil verdeckt, 9 % streifend, 11 % verdeckt (vor allem versteckte Flächen im Inneren), 4 % ohne.
+7. **Textur malen:** `tools/figur/malen.py`, aufgerufen aus `figur.py`. Jeder Bildpunkt der Abwicklung kennt seinen
+   Ort, seine Richtung und sein Teil auf der Figur; alles hängt nur davon ab und sieht deshalb aus jeder Richtung gleich
+   aus und läuft über die Nähte der Abwicklung hinweg.
+   - **Farben** je Teil in vier Stufen (tief, Schatten, Grund, Licht), an der Zeichnung von vorne gemessen.
+   - **Helligkeit aus der Form:** Verdeckung (aus 96 Richtungen geprüft, wie viel Himmel eine Stelle sieht), Neigung
+     nach oben, Wölbung, weiche Flecken, je Teil oben etwas heller. Die Stufen gehen gekörnt ineinander über.
+   - **Linien aus den Maßen der Form:** Hose mit den Knicken des Faltenstapels (dieselbe Formel wie in `form.py`),
+     Außen-, Innen- und Mittelnaht, Steppnähten, Saum, Hosenschlitz, Eingriff- und Gesäßtaschen; Shirt mit geripptem
+     Kragenbund, Saumnähten und hellen Strichen auf den Faltenrücken; Mütze mit 22 Rippen und umgeschlagenem Rand;
+     Schuh mit heller Sohle samt Streifen, heller Zehenkappe und gekreuzten Schnürsenkeln; Hände mit Tinte zwischen
+     den Fingern (aus der Wölbung).
+   - **Gesicht:** Augen, Brauen, Nase und Mund als Abziehbild aus der Zeichnung von vorne, in einem ovalen Fenster,
+     nur wo die Fläche nach vorn zeigt und frei liegt, weich in die gemalte Haut überblendet, oben an den Brauen
+     abgeschnitten. Kinnbart und Stoppeln sind gemalt.
+   - **Sprühkörnung:** feine dunkle Punkte auf hellen Flächen, helle auf dunklen; auf Haut sparsam.
+   Die vierte Fassung hat stattdessen alle fünf Zeichnungen aus acht Blickrichtungen aufprojiziert und gemischt
+   (in der Git-Geschichte: `figur.py` vor dem 25.12.2026 abends). Nicht wieder aufgreifen.
 8. **Kontur:** als Hülle (schwarz 10,5 mm, weiß 8 mm darüber), dünner an Fingern, Nase und Haarspitzen.
 
 ### Geprüft (25.12.2026)
@@ -100,6 +119,10 @@ Stand 25.12.2026, **vierte Fassung: Viereck-Netz mit einer festen Textur**. Verl
 | Schuh (je Seite) | 785 | 1,5 % | 17 bis 26 mm | ja |
 
 - Der Umriss des Netzes deckt sich mit den fünf Zeichnungen zu 85 bis 92 % (Fläche gemeinsam / Fläche zusammen).
+- Textur (fünfte Fassung): Prüfbilder aus acht Richtungen, Nahaufnahmen von Kopf (acht Richtungen), Rumpf und Beinen
+  (je sechs), Schuhen und Händen, dazu von oben, von unten und im Handyformat. Keine Schmierer, keine Doppelungen,
+  keine fremden Farben an Nachbarteilen. Prüfbilder entstehen mit den Hilfsskripten aus der Arbeitsumgebung
+  (Puppeteer auf `docs/figur/index.html?test`, Aufruf `window.__bild(grad, look, nah, hoch, ziel)`).
 - glTF-Validator: 0 Fehler, 0 Warnungen.
 - Godot 4.8: Der normale Import (`godot --headless --import`) liefert alle neun Teile mit Material „Zeichnung“,
   unbeleuchtet, Textur 2048 × 2048. Die Figur ist damit in Godot ohne eigenen Shader bemalt; nur die Kontur braucht
@@ -139,10 +162,10 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 - **Das Netz ist automatisch erzeugt.** Es ist gleichmäßig und geschlossen, aber die Kantenringe sind nicht von
   Hand an Gelenke, Augen und Mund gelegt. Das ist beim Skelett fällig (Ellbogen, Knie, Schulter, Handgelenk).
 - **Nähte der Abwicklung** laufen im Zickzack, weil sie dem Umriss quer durch das Raster folgen. Sauberer wären
-  Nähte entlang durchgehender Kantenringe.
-- **Textur:** An den Übergängen zwischen zwei Zeichnungen passen Details nicht genau (Falten, Glanzlichter). Die
-  Seiten des Gesichts sind verschmiert: Dort liegen von vorne gezeichnete Haare auf der Wange. Abhilfe: gezielt
-  nachmalen oder eine Zeichnung des Kopfes ohne Haare und Mütze.
+  Nähte entlang durchgehender Kantenringe. Seit die Textur im Raum gemalt ist, sieht man davon nichts.
+- **Textur:** sauber und stimmig, aber ruhiger als die gezeichnete Vorlage: weniger handgezogene Glanzlichter, das
+  Shirt ist fast einfarbig, die Haare sind schlichte schwarze Strähnen. Das Gesicht hat von der Seite keine
+  gezeichneten Einzelheiten (Ohr, Koteletten). Mehr Reichtum heißt: weitere gemalte Regeln je Teil in `malen.py`.
 - Versteckte Flächen (Saumdeckel, Hals im Shirt, Arm im Ärmel, Schuh im Hosenbein) sind noch mit vernetzt und
   belegen Textur. Für das Spiel können sie weg.
 - Unter dem Shirt gibt es keinen Körper. Für den Builder braucht es einen Grundkörper und tauschbare Teile.
