@@ -26,9 +26,9 @@ BAND = (0.97, 0.95, 0.90)
 AUGE = (1.0, 0.975, 0.93)
 IRIS = (0.20, 0.11, 0.05)
 
-KOPF_S = 1.30                      # grosser Kopf: Comic-Proportion
-KOPF_T = np.array([0, 1.700, 0], F)  # Kopfmitte in der Welt
-GROESSE = 0.925                    # am Ende wird alles auf rund 1,80 m gebracht
+KOPF_S = 1.15                      # Kopf wie in der Vorlage: gut ein Fuenftel der Figur
+KOPF_T = np.array([0, 1.680, 0], F)  # Kopfmitte in der Welt
+GROESSE = 0.947                    # am Ende wird alles auf rund 1,80 m gebracht
 ZEIT = time.time()
 
 

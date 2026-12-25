@@ -273,7 +273,7 @@ function bild(){
 passeAn(); setzeDreh(dreht); blick(22, true);
 new GLTFLoader().load('mann.glb', g => {
   baue(g);
-  if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); renderer.render(szene, kamera); }; window.__teil = (n, an) => { teile[n].visible = an; }; window.__bereit = true; }
+  if (TEST){ window.__bild = (grad, look = 0, nah = 1, hoch = 1.02, ziel = 0.93) => { setzeLook(look); griff.target.set(0, ziel, 0); const a = grad * Math.PI / 180; kamera.position.set(Math.sin(a) * abstand * nah, hoch, Math.cos(a) * abstand * nah); griff.update(); renderer.render(szene, kamera); }; window.__teil = (n, an) => { teile[n].visible = an; }; window.__puppe = (grad) => { setzeLook(2); wand.style.display = 'none'; document.body.style.background = '#fff'; document.querySelector('.kopf').style.display = 'none'; document.querySelector('.leiste').style.display = 'none'; szene.traverse(o => { if (o.geometry && o.geometry.type === 'CircleGeometry') o.visible = false; }); kamera.clearViewOffset(); const h = 2.0, b2 = h * innerWidth / innerHeight, oc = new THREE.OrthographicCamera(-b2 / 2, b2 / 2, h / 2, -h / 2, 0.1, 50), a = grad * Math.PI / 180; oc.position.set(Math.sin(a) * 10, 0.9, Math.cos(a) * 10); oc.lookAt(0, 0.9, 0); renderer.render(szene, oc); }; window.__bereit = true; }
   else renderer.setAnimationLoop(bild);
 }, undefined, () => melde('Das Modell ließ sich nicht laden. Bitte die Seite neu laden.'));
 </script>
