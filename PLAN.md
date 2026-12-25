@@ -7,7 +7,7 @@
    - Geschichte: „Vom Nobody zum Profi“ – ohne alles ankommen, Leute treffen, Aufträge, Sponsoren, Viertel freischalten.
    - Fortbewegung und Möglichkeiten, Wunsch des Nutzers: zu Fuß gehen, Autos und Taxis fahren, U-Bahn und Busse, Boot und Hubschrauber und alles, was man sonst in einer Großstadt machen kann. Nichts künstlich begrenzen.
 
-3. **Läuft: Charakterdesign für einen Charakter-Builder, dazu der Graffiti-Look für das ganze Spiel.** Runde 1 (15 Stilrichtungen) und Runde 2 (Graffiti-Richtungen, Spielszenen, Builder-Bausteine) sind fertig. Offen: Richtung bestätigen, dann Look-Test in der Lokhalle. Board, Prompts, Regeln und technische Einschätzung: `konzept/charaktere/README.md`.
+3. **Läuft: Charakterdesign für einen Charakter-Builder im Sprühdosen-Look (Bild A2, entschieden am 25.12.2026).** Der Nutzer will erst nur Charakterdesign; Spielszenen und Look-Test im Spiel sind zurückgestellt. Fertig: Runde 1 und 2 der Konzeptbilder und Figur 01, der Mann als 3D-Objekt ohne Skelett (`docs/figur/`, Bauanleitung `tools/figur/mann.py`, Ansicht https://ercan1987.github.io/depot-9/figur/). Offen: Rückmeldung zur Figur, dann Feinschliff, die Frau, Skelett, Builder-Bausteine. Alles Weitere: `konzept/charaktere/README.md`.
 
 Grundsätze aus den bisherigen Runden: Spielspaß und Abwechslung zuerst, viele Ebenen, logisch aufgebaut, Rampen mit Anlauf, Landung und Luft nach oben, alles fest, kein Durchsehen, keine unsichtbaren Grenzen, viele Fahrzeuge und Interaktionen.
 
