@@ -55,8 +55,8 @@ func _ready() -> void:
 	_shadow_map(); _load(); _attach(level); hud.show_title()
 
 # ================================================================ Level wechseln
-const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase", raum = "Raumstation Schraube locker", schloss = "Schloss Knarzenstein"}
-const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6, raum = 47.75e6, schloss = 47.53e6}   ## eigene Pakete: Größe für den Ladebalken
+const WORLDS := {halle = "Lokhalle", park = "Freizeitpark Funkeltal", mall = "Einkaufszentrum Miramar", hafen = "Hafen Kap Klabauter", flug = "Flughafen Bodennebel", studio = "Filmstudio Nebelglanz", ski = "Skigebiet Frostnase", raum = "Raumstation Schraube locker", schloss = "Schloss Knarzenstein", kinder = "Kinderzimmer Kuddelmuddel"}
+const PACKS := {park = 25.2e6, mall = 30.0e6, hafen = 28.9e6, flug = 30.98e6, studio = 35.81e6, ski = 44.89e6, raum = 47.75e6, schloss = 47.53e6, kinder = 34.58e6}   ## eigene Pakete: Größe für den Ladebalken
 var extra := {}                ## levelspezifischer Stand (Bestzeit …)
 var world := "halle"
 var worlds := {}               ## gespeicherter Stand je Level: got, score, combo, found
@@ -88,6 +88,7 @@ func set_world(id: String) -> void:
 	elif id == "ski": l = Ski.new()
 	elif id == "raum": l = Raum.new()
 	elif id == "schloss": l = Schloss.new()
+	elif id == "kinder": l = Kinder.new()
 	else: l = (load("res://scenes/depot.tscn") as PackedScene).instantiate()
 	var old := level; world = id; remove_child(old); old.queue_free(); add_child(l); move_child(l, 0); _attach(l); cam.far = 2400.0 if id == "ski" else (1100.0 if id in ["hafen", "flug"] else 400.0)
 	for i in 4: await get_tree().process_frame
@@ -206,7 +207,7 @@ func _pick() -> void:
 			"letter":
 				letters[p.letter] = true; Sfx.play("letter"); hud.letter(); _bonus(250); var wd := level.word()
 				if letters.size() == wd.length(): done("letters"); _bonus(5000); hud.msg("-".join(wd.split("")) + " KOMPLETT  +5.000", Color(1, .75, .2))
-			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn", "kugel", "yeti", "lebkuchen", "kristall", "glibber", "tube", "fleder", "schaedel", "kuerbis": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
+			"ticket", "teddy", "apfel", "tape", "wheel", "can", "vhs", "ente", "becher", "flasche", "anker", "fisch", "ausweis", "flieger", "saft", "rolle", "mops", "popcorn", "kugel", "yeti", "lebkuchen", "kristall", "glibber", "tube", "fleder", "schaedel", "kuerbis", "quietsch", "gstein", "murmel": var f: Array = FINDS[p.kind]; Sfx.play(f[0]); _collect(p.kind, p.letter, f[1], f[2])
 			"cash":
 				cash += 1; Sfx.play("cash", -4, 1.0 + minf(cash_run, 12) * .035); cash_run += 1; cash_t = 2.0; _bonus(50); _collect("cash", p.letter, "", 0)
 				hud.msg("%d € · %d/%d" % [cash * 50, count_of("cash"), total_of("cash")], Color(.7, 1, .6))
@@ -217,7 +218,7 @@ func _pick() -> void:
 			_:
 				Sfx.play("power"); p.back = 35.0; sk.boost[p.kind] = POWER[p.kind][1]; hud.msg(POWER[p.kind][0] + "!", pc.lerp(Color.WHITE, .3)); cam.shake = .3
 ## Sammelobjekte: Klang, Name, Punkte
-const FINDS := {fleder = ["tape", "PLÜSCHFLEDERMAUS", 1000], schaedel = ["wheel", "GOLDSCHÄDEL", 2500], kuerbis = ["can", "KÜRBISLATERNE", 500], kristall = ["tape", "DATENKRISTALL", 1000], glibber = ["wheel", "GOLDGLIBBER", 2500], tube = ["can", "ASTROTUBE", 500], kugel = ["tape", "SCHNEEKUGEL", 1000], yeti = ["wheel", "GOLDYETI", 2500], lebkuchen = ["can", "LEBKUCHEN", 500], rolle = ["tape", "FILMROLLE", 1000], mops = ["wheel", "GOLDENER MOPS", 2500], popcorn = ["can", "POPCORN", 500], ausweis = ["tape", "REISEPASS", 1000], flieger = ["wheel", "GOLDFLIEGER", 2500], saft = ["can", "TOMATENSAFT", 500], flasche = ["tape", "FLASCHENPOST", 1000], anker = ["wheel", "GOLDANKER", 2500], fisch = ["can", "CLOWNFISCH", 500], ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
+const FINDS := {quietsch = ["can", "QUIETSCHEENTE", 1000], gstein = ["wheel", "GOLDBAUSTEIN", 2500], murmel = ["tape", "GLASMURMEL", 500], fleder = ["tape", "PLÜSCHFLEDERMAUS", 1000], schaedel = ["wheel", "GOLDSCHÄDEL", 2500], kuerbis = ["can", "KÜRBISLATERNE", 500], kristall = ["tape", "DATENKRISTALL", 1000], glibber = ["wheel", "GOLDGLIBBER", 2500], tube = ["can", "ASTROTUBE", 500], kugel = ["tape", "SCHNEEKUGEL", 1000], yeti = ["wheel", "GOLDYETI", 2500], lebkuchen = ["can", "LEBKUCHEN", 500], rolle = ["tape", "FILMROLLE", 1000], mops = ["wheel", "GOLDENER MOPS", 2500], popcorn = ["can", "POPCORN", 500], ausweis = ["tape", "REISEPASS", 1000], flieger = ["wheel", "GOLDFLIEGER", 2500], saft = ["can", "TOMATENSAFT", 500], flasche = ["tape", "FLASCHENPOST", 1000], anker = ["wheel", "GOLDANKER", 2500], fisch = ["can", "CLOWNFISCH", 500], ticket = ["tape", "FREIFAHRT", 1000], teddy = ["wheel", "GOLDTEDDY", 2500], apfel = ["can", "LIEBESAPFEL", 500], tape = ["tape", "MIXTAPE", 1000], wheel = ["wheel", "GOLDROLLE", 2500], can = ["can", "SPRAYDOSE", 500], vhs = ["tape", "VIDEOKASSETTE", 1000], ente = ["wheel", "GOLDENTE", 2500], becher = ["can", "SLUSH-BECHER", 500]}
 var cash_run := 0
 var cash_t := 0.0
 

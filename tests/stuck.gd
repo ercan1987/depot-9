@@ -2,7 +2,7 @@ extends Node3D
 ## Test: Steckt ein Sammelobjekt in einer Wand oder schwebt es unerreichbar hoch?
 func _ready() -> void:
 	var m: Node3D = load("res://scenes/main.tscn").instantiate(); add_child(m); await get_tree().process_frame
-	for w: String in ["park", "mall", "hafen", "flug", "studio", "ski", "raum", "schloss"]:
+	for w: String in ["park", "mall", "hafen", "flug", "studio", "ski", "raum", "schloss", "kinder"]:
 		if w in OS.get_cmdline_user_args(): await m.set_world(w)
 	for i in 5: await get_tree().physics_frame
 	var sp := get_world_3d().direct_space_state; var n := 0; var bad := 0; var q := PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = .18; q.shape = s; q.collision_mask = 1

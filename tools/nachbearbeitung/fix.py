@@ -6,6 +6,7 @@ KICK=set('tyre pcrate carton kanister nass trash koffer bag spray ball kissen va
 if 'raum' in __import__('sys').argv: KICK|={'stuhl'}
 if 'schloss' in __import__('sys').argv: KICK|={'stuhlg','vase','vase2','eimer','oel','bueste','schach'}
 WOOD=set('stuhlg sessel schaukel schrank schrank2 regalb komm tischb tafel fassw fassg ctischg wcrate mcrate bank picknick wein fass karre carton kiste2 parkett wfass regalw schiff bett truhe stuhl sessel sofa1 sofa2 lounge ctisch konsole sitz pcrate'.split()); PLANT=set('pflanze1 pflanze2 pachira pflanze4 palme palme2'.split()); SKIP=set('lamp crane kamera segler shutter kl1 kl3 kl4 leuchter aeste stier pferdk spiegelk'.split())
+if 'kinder' in __import__('sys').argv: KICK={'stuhlb'}; SKIP=SKIP-{'pferdk'}   # Riesenspielzeug bleibt stehen
 def hull(q):
     q=np.unique(np.round(q/.03)*.03,axis=0)
     if len(q)<4 or (np.ptp(q,axis=0)<.02).any(): return np.zeros((0,3,3))

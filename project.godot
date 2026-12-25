@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/version="16"
+config/version="17"
 config/name="Depot 9"
 config/description="3D-Skatespiel im Stil der Arcade-Klassiker um 2000"
 run/main_scene="res://scenes/main.tscn"
@@ -97,6 +97,38 @@ amb_nz={
 wind={
 "type": "float",
 "value": 0.2
+}
+nacht={
+"type": "float",
+"value": 0.0
+}
+st_zenit={
+"type": "vec3",
+"value": Vector3(0.1, 0.25, 0.6)
+}
+st_horiz={
+"type": "vec3",
+"value": Vector3(0.6, 0.7, 0.8)
+}
+st_mix={
+"type": "float",
+"value": 0.0
+}
+st_sch0={
+"type": "sampler2D",
+"value": ""
+}
+st_sch1={
+"type": "sampler2D",
+"value": ""
+}
+st_himmel={
+"type": "sampler2D",
+"value": ""
+}
+st_lampen={
+"type": "sampler2D",
+"value": ""
 }
 world={
 "type": "float",

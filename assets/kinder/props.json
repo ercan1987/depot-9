@@ -1,0 +1,173 @@
+{
+ "football": {
+  "diff": "football_diff_1k.jpg",
+  "nor": "football_nor_gl_1k.jpg"
+ },
+ "garden_gnome_01": {
+  "diff": "garden_gnome_diff_1k.jpg",
+  "arm": "garden_gnome_arm_1k.jpg",
+  "nor": "garden_gnome_nor_gl_1k.jpg"
+ },
+ "wicker_basket_01": {
+  "diff": "wicker_basket_01_diff_1k.jpg",
+  "nor": "wicker_basket_01_nor_gl_1k.jpg"
+ },
+ "Ukulele_01": {
+  "diff": "Ukulele_01_diff_1k.jpg",
+  "nor": "Ukulele_01_nor_gl_1k.jpg"
+ },
+ "rubber_duck_toy": {
+  "diff": "rubber_duck_toy_diff_1k.jpg",
+  "arm": "rubber_duck_toy_arm_1k.jpg",
+  "nor": "rubber_duck_toy_nor_gl_1k.jpg"
+ },
+ "cardboard_box_01": {
+  "diff": "cardboard_box_01_diff_1k.jpg",
+  "nor": "cardboard_box_01_nor_gl_1k.jpg"
+ },
+ "wall_clock": {
+  "diff": "wall_clock_diff_1k.jpg",
+  "arm": "wall_clock_arm_1k.jpg",
+  "nor": "wall_clock_nor_gl_1k.jpg"
+ },
+ "wall_clock_glass": {},
+ "dartboard": {
+  "diff": "dartboard_diff_1k.jpg",
+  "arm": "dartboard_arm_1k.jpg",
+  "nor": "dartboard_nor_gl_1k.jpg"
+ },
+ "vintage_suitcase_01": {
+  "diff": "vintage_suitcase_01_diff_1k.jpg",
+  "arm": "vintage_suitcase_01_arm_1k.jpg",
+  "nor": "vintage_suitcase_01_nor_gl_1k.jpg"
+ },
+ "vintage_suitcase_02": {
+  "diff": "vintage_suitcase_02_diff_1k.jpg",
+  "arm": "vintage_suitcase_02_arm_1k.jpg",
+  "nor": "vintage_suitcase_02_nor_gl_1k.jpg"
+ },
+ "sofa_02": {
+  "diff": "sofa_02_diff_1k.jpg",
+  "nor": "sofa_02_nor_gl_1k.jpg"
+ },
+ "coffee_table_round_01": {
+  "diff": "coffee_table_round_01_diff_1k.jpg",
+  "arm": "coffee_table_round_01_arm_1k.jpg",
+  "nor": "coffee_table_round_01_nor_gl_1k.jpg"
+ },
+ "mid_century_lounge_chair": {
+  "diff": "mid_century_lounge_chair_diff_1k.jpg",
+  "arm": "mid_century_lounge_chair_arm_1k.jpg",
+  "nor": "mid_century_lounge_chair_nor_gl_1k.jpg"
+ },
+ "vintage_cabinet_01_a": {
+  "diff": "vintage_cabinet_01_a_diff_1k.jpg",
+  "arm": "vintage_cabinet_01_a_arm_1k.jpg",
+  "nor": "vintage_cabinet_01_a_nor_gl_1k.jpg"
+ },
+ "vintage_cabinet_01_b": {
+  "diff": "vintage_cabinet_01_b_diff_1k.jpg",
+  "arm": "vintage_cabinet_01_b_rough_1k.jpg",
+  "nor": "vintage_cabinet_01_b_nor_gl_1k.jpg"
+ },
+ "vintage_cabinet_01_glass": {
+  "arm": "vintage_cabinet_01_a_rough_1k.jpg",
+  "nor": "vintage_cabinet_01_a_nor_gl_1k.jpg"
+ },
+ "round_wooden_table_01": {
+  "diff": "round_wooden_table_01_diff_1k.jpg",
+  "arm": "round_wooden_table_01_arm_1k.jpg",
+  "nor": "round_wooden_table_01_nor_gl_1k.jpg"
+ },
+ "Bar Chair": {
+  "diff": "bar_chair_round_01_diff_1k.jpg",
+  "arm": "bar_chair_round_01_arm_1k.jpg",
+  "nor": "bar_chair_round_01_nor_gl_1k.jpg"
+ },
+ "potted_plant_02_pot": {
+  "diff": "potted_plant_02_pot_diff_1k.jpg",
+  "nor": "potted_plant_02_pot_nor_gl_1k.jpg"
+ },
+ "potted_plant_02_leaves": {
+  "diff": "potted_plant_02_leaves_diff_1k.jpg",
+  "nor": "potted_plant_02_leaves_nor_gl_1k.jpg"
+ },
+ "potted_plant_01_leaves": {
+  "diff": "potted_plant_01_leaves_diff_1k.jpg",
+  "nor": "potted_plant_01_leaves_nor_gl_1k.jpg"
+ },
+ "potted_plant_01_pot": {
+  "diff": "potted_plant_01_pot_diff_1k.jpg",
+  "nor": "potted_plant_01_pot_nor_gl_1k.jpg"
+ },
+ "GothicBed_01": {
+  "diff": "GothicBed_01_diff_1k.jpg",
+  "nor": "GothicBed_01_nor_gl_1k.jpg"
+ },
+ "Rockingchair_01": {
+  "diff": "Rockingchair_01_diff_1k.jpg",
+  "nor": "Rockingchair_01_nor_gl_1k.jpg"
+ },
+ "GothicCommode_01": {
+  "diff": "GothicCommode_01_diff_1k.jpg",
+  "nor": "GothicCommode_01_nor_gl_1k.jpg"
+ },
+ "ClassicConsole_01": {
+  "diff": "ClassicConsole_01_diff_1k.jpg",
+  "nor": "ClassicConsole_01_nor_gl_1k.jpg"
+ },
+ "treasure_chest": {
+  "diff": "treasure_chest_diff_1k.jpg",
+  "arm": "treasure_chest_arm_1k.jpg",
+  "nor": "treasure_chest_nor_gl_1k.jpg"
+ },
+ "potted_plant_04": {
+  "diff": "potted_plant_04_diff_1k.jpg",
+  "nor": "potted_plant_04_nor_gl_1k.jpg"
+ },
+ "throw_pillows_01": {
+  "diff": "throw_pillows_01_diff_1k.jpg",
+  "nor": "throw_pillows_01_nor_gl_1k.jpg"
+ },
+ "spray_paint_bottles": {
+  "diff": "spray_paint_bottles_diff_1k.jpg",
+  "arm": "spray_paint_bottles_arm_1k.jpg",
+  "nor": "spray_paint_bottles_nor_gl_1k.jpg"
+ },
+ "spray_paint_bottles_dirty": {
+  "diff": "spray_paint_bottles_dirty_diff_1k.jpg",
+  "arm": "spray_paint_bottles_dirty_arm_1k.jpg",
+  "nor": "spray_paint_bottles_dirty_nor_gl_1k.jpg"
+ },
+ "concrete_cat_statue": {
+  "diff": "concrete_cat_statue_diff_1k.jpg",
+  "arm": "concrete_cat_statue_arm_1k.jpg",
+  "nor": "concrete_cat_statue_nor_gl_1k.jpg"
+ },
+ "chess_set_board": {
+  "diff": "chess_set_board_diff_1k.jpg",
+  "nor": "chess_set_board_nor_gl_1k.jpg"
+ },
+ "chess_set_pieces_white": {
+  "diff": "chess_set_pieces_white_diff_1k.jpg",
+  "nor": "chess_set_pieces_white_nor_gl_1k.jpg"
+ },
+ "chess_set_pieces_black": {
+  "diff": "chess_set_pieces_black_diff_1k.jpg",
+  "nor": "chess_set_pieces_black_nor_gl_1k.jpg"
+ },
+ "brass_vase_001": {
+  "diff": "brass_vase_01_diff_1k.jpg",
+  "arm": "brass_vase_01_arm_1k.jpg",
+  "nor": "brass_vase_01_nor_gl_1k.jpg"
+ },
+ "horse_head": {
+  "diff": "horse_head_diff_1k.jpg",
+  "arm": "horse_head_arm_1k.jpg",
+  "nor": "horse_head_nor_gl_1k.jpg"
+ },
+ "street_rat": {
+  "diff": "street_rat_diff_1k.jpg",
+  "nor": "street_rat_nor_gl_1k.jpg"
+ }
+}
