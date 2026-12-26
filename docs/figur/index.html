@@ -69,6 +69,7 @@ button{font:inherit;color:inherit}
       <button type="button" data-w="2" aria-pressed="false">Form</button>
       <button type="button" data-w="3" aria-pressed="false">Netz</button>
       <button type="button" data-w="4" aria-pressed="false">Textur</button>
+      <button type="button" data-w="5" aria-pressed="false">Skelett</button>
     </div>
   </div>
   <div class="reihe"><span>Blick</span>
@@ -203,6 +204,14 @@ async function baue(gltf){
     huellen.push([sw, ws]);
   }
   sc.fill(); sc.stroke(); bc.drawImage(schleier, 0, 0); bc.stroke();
+  /* Skelett: die Knochen aus der Datei als Gelenkkugeln und Stäbe, durch die Form hindurch sichtbar */
+  const ks = new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false, transparent: true }), kg = new THREE.SphereGeometry(1, 14, 10), zg = new THREE.CylinderGeometry(.4, 1, 1, 8), hoch = new THREE.Vector3(0, 1, 0);
+  let kz = 0;
+  wurzel.traverse(o => { if (!o.isBone) return; kz++; if (o.name === 'root') return; const p = o.getWorldPosition(new THREE.Vector3());
+    const k = new THREE.Mesh(kg, ks); k.position.copy(p); k.scale.setScalar(.015); k.renderOrder = 9; knochen.add(k);
+    if (o.parent && o.parent.isBone && o.parent.name !== 'root'){ const q = o.parent.getWorldPosition(new THREE.Vector3()), d = p.clone().sub(q), l = d.length(); const z = new THREE.Mesh(zg, ks);
+      z.position.copy(q).addScaledVector(d, .5); z.quaternion.setFromUnitVectors(hoch, d.normalize()); z.scale.set(.0085, l, .0085); z.renderOrder = 9; knochen.add(z); } });
+  knochen.visible = false; figur.add(knochen); zahlText = [document.getElementById('zahlen').textContent, `${kz} Knochen · jeder Punkt hängt an bis zu 4 Knochen`];
   /* Farbpfütze unter den Schuhen */
   const pf = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -212,8 +221,9 @@ async function baue(gltf){
 }
 
 /* ---------- Bedienung ---------- */
+const knochen = new THREE.Group(); let zahlText = ['', ''];
 function setzeLook(a){
-  U.uArt.value = a;
+  U.uArt.value = a === 5 ? 2 : a; knochen.visible = a === 5; document.getElementById('zahlen').textContent = zahlText[a === 5 ? 1 : 0];
   for (const [s, w] of huellen){ s.visible = a === 0; w.visible = a === 0; }
   for (const d of draehte) d.visible = a === 3;
   document.getElementById('zahlen').style.display = a >= 3 ? 'block' : 'none';

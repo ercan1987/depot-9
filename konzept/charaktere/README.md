@@ -13,7 +13,7 @@ in Runde 2 der Graffiti-Look gemeint; die Wahl fiel danach ausdrücklich auf A2.
 **Reihenfolge laut Nutzer: erst nur Charakterdesign.** Spielszenen und der Look-Test im Spiel sind zurückgestellt.
 Erster Schritt ist die männliche Figur als 3D-Objekt ohne Skelett, siehe Abschnitt „Figur 01“ direkt hier drunter.
 
-## Figur 01: der Mann aus Bild A2 als 3D-Objekt (ohne Skelett)
+## Figur 01: der Mann aus Bild A2 als 3D-Objekt (seit 26.12.2026 mit Skelett und im Spiel)
 
 Stand 25.12.2026, **siebte Fassung: Kopf, Haare, Mütze und Ohr am Concept Art ausgemessen und angeglichen**. Verlauf der Rückmeldungen:
 1. Erste Fassung (von Hand aus Grundkörpern, per Shader eingefärbt): „Sieht sehr schlecht aus. Orientiere dich an
@@ -224,15 +224,61 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 
 ### Aufbau des GLB
 
-- Wurzelknoten `Mann`, darunter neun Knoten mit je einem Netz. Material `Zeichnung` (KHR_materials_unlit) mit der
-  eingebetteten Textur.
+- Wurzelknoten `Mann` (trägt `extras.netz` und `extras.knochen`), daneben an der Szene neun Knoten mit je einem
+  Netz und die Knochen ab `root`. Material `Zeichnung` (KHR_materials_unlit) mit der eingebetteten Textur.
+- `JOINTS_0`, `WEIGHTS_0` und eine Haut mit 26 Knochen. `TEXCOORD_1`: y = Konturgewicht (Godot liest eigene
+  Attribute nicht, deshalb liegt es zusätzlich hier).
 - `TEXCOORD_0`: die Abwicklung aus Schritt 6. `NORMAL`: weiche Normalen.
 - `_MERKMAL` (eigenes Attribut, drei Zahlen je Ecke): y = Konturgewicht; x = 0 für Armhaut, z = 1 für Schuhe.
 - `mesh.extras.kanten`: Nummer eines Accessors mit den Kanten der Vierecke als Indexpaare (für das Drahtgitter und
   die Linien auf dem Texturblatt). `extras.netz` am Wurzelknoten: Zahl der Vierecke, Dreiecke, Ecken, Teile.
 - Die Ansicht holt das Modell mit `cache: 'no-cache'`, weil der Browser nach einem Update sonst die alte Datei zeigt.
 
+### Skelett und Spiel (achte Fassung, 26.12.2026)
+
+Auftrag: „Wir brauchen nun ein Skelett und ziemlich coole Animationen für das smoothe Skateboard-Feeling. Die
+restliche Grafik passen wir erstmal nicht an.“ Netz und Textur sind dieselben wie in Fassung 7.
+
+**Skelett (`tools/figur/skelett.py`).** 26 Knochen mit den Namen, die `scripts/rig.gd` schon antreibt: `root`,
+`pelvis`, `spine_01`–`03`, `neck_01`, `head`, je Seite `clavicle`, `upperarm`, `lowerarm`, `hand`, `thigh`, `calf`,
+`foot`, `ball`, dazu drei Haarknochen `hair_l`, `hair_r`, `hair_b`. Alle Ruhe-Ausrichtungen sind die Einheitsdrehung;
+die Gelenkpunkte stehen als Zahlen oben in der Datei und kommen aus den Maßen in `form.py`. Die Gewichte werden je
+Teil gerechnet (`teilgewichte`): Überblendung an der Winkelhalbierenden jedes Gelenks, danach über die Kanten
+geglättet, höchstens vier Knochen je Ecke, gleiche Gewichte an Nahtecken. `figur.py` schreibt `JOINTS_0`,
+`WEIGHTS_0`, die Haut und `TEXCOORD_1` (y = Konturgewicht, für Godot). Die Netzknoten hängen an der Szene, nicht
+mehr unter `Mann` (sonst warnt der Prüfer). `skelett_probe.py` rendert Testposen (Hocke, Arme hoch, Drehung).
+Fingerknochen gibt es nicht, eigene Kantenringe an den Gelenken auch nicht; die Verformung ist an den Bildern
+geprüft, nicht am Netz verbessert.
+
+**Im Spiel.** `scripts/rig.gd` lädt `assets/figur/mann.glb` statt der alten Figur (Schalter `-- alt` zum
+Vergleich). Die Animation ist prozedural (Posen als Zahlen, Zwei-Knochen-IK, Federn), deshalb gab es keine
+Animationsdateien zu übertragen. `shaders/sprueh.gdshader` zeigt die gemalte Textur ohne Licht,
+`shaders/kontur.gdshader` zieht zwei Hüllen: schwarz (10,5 mm × Konturgewicht) und weiß (+8 mm, in der Tiefe 30 cm
+nach hinten geschoben, damit sie nur außen um die ganze Figur läuft). Die Textur wird verlustbehaftet importiert
+(Qualität 0,9; verlustfrei wären 6,2 statt 1,4 MB).
+
+Angepasst an die Maße der Figur: Hüfthöhe über die Beinlänge (0,78 statt 0,875 m), Fuß mittig auf dem Brett (der
+Schuh ist 42 cm lang, der Knöchel sitzt weit hinten), größere Kugeln im Sturz (der Kopf mit Mütze sank sonst in den
+Boden), Brett beim Tragen tiefer in der Hand, Glashelm der Raumstation größer und höher.
+
+Neu an der Bewegung: Strecken beim Absprung und Stauchen bei der Landung (bis +11 % / −13 %, Volumen bleibt),
+Schweben am Scheitelpunkt (tiefer anhocken, Arme heben), im Fallen Arme hoch und Nase leicht nach unten, Haare
+geben Fahrtwind und Rucken nach und schwingen aus, der Kopf bleibt waagerecht (vorher kippte er mit dem Oberkörper
+und zeigte nur die Mütze), Arme beim Fahren lockerer und ungleich, Hocke weniger zusammengeklappt, Arme bei Manual
+und Grind tiefer.
+
+**Geprüft:** Bilder und Bildfolgen aus `tests/figur` (stehen, anschieben, fahren, Kurven, Hocke, Ollie, Flip, Grab,
+Landung, Manual, Grind, Sturz mit Aufstehen, von hinten), dazu Skigebiet (Snowboard), Stadt (zu Fuß, Brett in der
+Hand), Raumstation (Helm). Tests `novice`, `fuzz`, `stadt1 -- fuzz`, `stadt2`, `tourski` ohne Skriptfehler.
+glTF-Prüfer: 0 Fehler, 0 Warnungen. Ansicht `docs/figur/` hat den neuen Look „Skelett“.
+**Nicht geprüft:** echtes Handy (Tempo mit 43.344 Dreiecken × drei Durchgänge), Achterbahn und andere
+Fahrgeschäfte mit der neuen Figur, Schloss und Kinderzimmer, jeder einzelne Grab und Grind.
+
 ### Offen bei Figur 01
+- **Seit dem Skelett offen:** Fingerknochen (Hand bleibt offen, auch beim Grab und bei der Faust), Blinzeln und
+  weitere Gesichtsausdrücke, Winterkleidung für die neue Figur, Shirtfarbe im Adventure (`farben` greift nur bei
+  der alten Figur), ein Brett im Sprühdosen-Look (das realistische ist für die großen Schuhe schmal), Helligkeit
+  der unbeleuchteten Figur in dunklen Ecken (`hell` im Shader, noch fest auf 1).
 
 - Rückmeldung des Nutzers zum neuen Gesicht.
 - **Noch nicht wie A2:** Die weiße Außenlinie ist am Modell 8 mm stark, in A2 etwa halb so dünn. Tropfen und
@@ -252,9 +298,9 @@ außerhalb der Figur, kein Text, keine Logos, keine Streifen oder Aufnäher an d
 - Versteckte Flächen (Saumdeckel, Hals im Shirt, Arm im Ärmel, Schuh im Hosenbein) sind noch mit vernetzt und
   belegen Textur. Für das Spiel können sie weg.
 - Unter dem Shirt gibt es keinen Körper. Für den Builder braucht es einen Grundkörper und tauschbare Teile.
-- Haare: ohne Skelett starr. Dreht sich später der Kopf, stoßen lange Strähnen an die Schultern; das braucht dann
-  Haarknochen oder kürzere Spitzen im Nacken.
-- Noch nicht gebaut: Skelett, die Frau aus A2, das Brett, Kontur-Hülle in Godot.
+- Haare: drei Haarknochen schwingen mit. Bei stark gedrehtem Kopf können lange Strähnen trotzdem in die Schulter
+  ragen.
+- Noch nicht gebaut: die Frau aus A2, das Brett im Sprühdosen-Look.
 - Schuhe: schwarze Stoffschuhe mit heller Gummikappe und dicker heller Sohle wie in der Vorlage, ohne Logo, Stern
   oder Markenstreifen. Vor einer Veröffentlichung des Spiels noch einmal auf Nähe zu bekannten Modellen prüfen.
 
@@ -346,7 +392,17 @@ Regeln, die sich daraus ergeben haben:
 - Keine echten Bauwerke, Marken, Logos oder lesbare Schrift. Türme und Tafeln sind erfunden.
 - Schuhe sind eigene Entwürfe. In mehreren Figurenbildern ähneln sie noch bekannten Modellen; maßgeblich ist Blatt C3.
 
-## Der Graffiti-Look im Spiel: was das technisch heißt (noch nicht getestet)
+## Der Graffiti-Look im Spiel: was das technisch heißt (Figur seit 26.12.2026 im Spiel, Level noch nicht)
+
+**Frage des Nutzers (26.12.2026): „Müssen für die Level nur Texturen getauscht werden?“ Antwort: nicht nur.**
+Geometrie, Kollision, Ziele und Spiellogik bleiben. Aber die Level sind auf realistisches Licht gebaut: 46 Shader
+in `shaders/`, rund 140 Materialien in den Level-Skripten, 134 Texturen in `assets/tex`, eingebackenes Licht,
+Himmelspanoramen, Nebel, eigene Sonnen-Schattenkarte. Für den Look braucht es (1) gemalte Texturen, (2) einen
+Ersatz für die wenigen zentralen Licht-Shader (`psh`, `dyn_shader`, `item`) durch eine Fassung in zwei bis drei
+Stufen, (3) Konturen für die Welt (Kantenerkennung im Nachbearbeitungs-Shader oder Hüllen wie bei der Figur) und
+(4) angepassten Himmel und Nebel. Weil fast alle Materialien über dieselben zentralen Shader laufen, ist (2) eine
+Stelle und kein Umbau je Level.
+
 
 - Figuren: neue Modelle mit überzeichneten Proportionen (große Schuhe und Hände, lange Arme). Das heutige Modell ist realistisch proportioniert.
 - Kontur: bei Figuren eine zweite, nach außen geschobene Hülle in Schwarz; für die Welt Kantenerkennung über die Tiefe im Nachbearbeitungs-Shader. Im Browser-Renderer (Compatibility) gibt es keine Normalen-Textur, also zuerst prüfen, ob Tiefe allein reicht.

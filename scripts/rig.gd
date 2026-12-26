@@ -36,16 +36,18 @@ var g := {}                    ## letzte globalen Knochenpositionen (lokal)
 
 const DEF := {py = .80, px = -.02, pz = 0.0, yaw = .25, tilt = .22, side = 0.0, bend = .22, twist = .35, head = 0.0,
 	flz = -.21, flx = .0, fly = 0.0, flyaw = .45, frz = .25, frx = .0, fry = 0.0, fryaw = 0.05, fbl = 1.0, fbr = 1.0,
-	hls = .28, hld = -.42, hlf = .10, hrs = .28, hrd = -.42, hrf = .10, grabl = 0.0, grabr = 0.0, look = 0.0, gz = 0.0, gx = 0.0, bp = 0.0, br = 0.0, by = 0.0, bh = 0.0, roll = 0.0, flip = 0.0}
+	hls = .28, hld = -.42, hlf = .10, hrs = .28, hrd = -.42, hrf = .10, grabl = 0.0, grabr = 0.0, look = 0.0, gz = 0.0, gx = 0.0, bp = 0.0, br = 0.0, by = 0.0, bh = 0.0, roll = 0.0, flip = 0.0, sq = 0.0}
 
 func setup(s: Skater, level: Level) -> void:
-	sk = s; body = load("res://assets/skater.glb").instantiate(); add_child(body); skel = body.find_children("*", "Skeleton3D", true, false)[0]
+	neu = ResourceLoader.exists(FIGUR) and not OS.get_cmdline_user_args().has("alt")   # "alt": alte Figur zum Vergleich
+	sk = s; body = load(FIGUR if neu else "res://assets/skater.glb").instantiate(); add_child(body); skel = body.find_children("*", "Skeleton3D", true, false)[0]
 	board = load("res://assets/board.glb").instantiate(); add_child(board)
 	for i in skel.get_bone_count(): idx[skel.get_bone_name(i)] = i; rest[skel.get_bone_name(i)] = skel.get_bone_global_rest(i)
 	for a: Array in [["thigh_l", "calf_l"], ["calf_l", "foot_l"], ["thigh_r", "calf_r"], ["calf_r", "foot_r"], ["upperarm_l", "lowerarm_l"], ["lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r"], ["lowerarm_r", "hand_r"]]: len[a[0]] = _o(a[0]).distance_to(_o(a[1]))
 	var lo := 9.0
 	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		var n := String(m.name); m.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); lo = minf(lo, m.mesh.get_aabb().position.y)
+		if neu: m.material_override = _sprueh((m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture); continue
 		var sm := level.dyn_material(null); var src: BaseMaterial3D = m.mesh.surface_get_material(0); sm.set_shader_parameter("albedo_tex", src.albedo_texture)
 		if src.normal_texture: sm.set_shader_parameter("normal_tex", src.normal_texture); sm.set_shader_parameter("has_normal", 1.0)
 		if n.begins_with("Skin"): sm.set_shader_parameter("rough", .52); sm.set_shader_parameter("sss", .8); sm.set_shader_parameter("tint", Color(1.0, .97, .95))
@@ -55,7 +57,8 @@ func setup(s: Skater, level: Level) -> void:
 		elif n.begins_with("Eyes"): sm.set_shader_parameter("rough", .12)
 		else: sm.set_shader_parameter("cut", .4)
 		m.material_override = sm
-	sole = _o("foot_l").y - lo
+	sole = _o("foot_l").y - lo; hueft = _o("thigh_l").y - _o("pelvis").y; bein = (len.thigh_l + len.calf_l) / .875
+	if neu: fuss_z = -.095
 	for m: MeshInstance3D in board.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var src: BaseMaterial3D = m.mesh.surface_get_material(i); var sm := level.dyn_material(src.albedo_texture, src.roughness); sm.set_shader_parameter("tint", src.albedo_color); sm.set_shader_parameter("metal", src.metallic); m.set_surface_override_material(i, sm)
@@ -69,6 +72,34 @@ func setup(s: Skater, level: Level) -> void:
 				if idx.has(b): _curl(b, s2, .32 + k * .12)
 
 func _o(b: String) -> Vector3: return rest[b].origin
+
+## Neue Figur (Sprühdosen-Look, tools/figur): gemalte Textur ohne Licht, schwarze Kontur und weiße Außenlinie als Hüllen.
+## Fehlt die Datei, fährt die alte Figur. Knochennamen und Blickrichtung sind dieselben, deshalb treibt dieses Skript beide.
+const FIGUR := "res://assets/figur/mann.glb"
+var neu := false
+var hueft := -.009             ## Hüftgelenk unter dem Beckenknochen
+var fuss_z := -.045            ## Knöchel hinter dem Punkt, an dem der Fuß aufs Brett gesetzt wird
+var bein := 1.0                ## Beinlänge im Verhältnis zur alten Figur: die Hüfthöhe wird damit umgerechnet, damit die Knie gleich stark beugen
+var _sm: ShaderMaterial
+func _sprueh(tex: Texture2D) -> ShaderMaterial:
+	if _sm: return _sm
+	_sm = ShaderMaterial.new(); _sm.shader = load("res://shaders/sprueh.gdshader"); _sm.set_shader_parameter("bild", tex)
+	var k := ShaderMaterial.new(); k.shader = load("res://shaders/kontur.gdshader"); _sm.next_pass = k
+	var w := ShaderMaterial.new(); w.shader = k.shader; w.set_shader_parameter("farbe", Vector3(1, 1, 1)); w.set_shader_parameter("plus", .008); w.set_shader_parameter("tiefe", .30); k.next_pass = w
+	return _sm
+
+## Haare: drei Knochen am Kopf, die dem Fahrtwind und jedem Ruck nachgeben und nachschwingen
+var hp := Vector3.ZERO
+var hv := Vector3.ZERO
+func _haare(dt: float, tempo: Vector3) -> void:
+	if not idx.has("hair_b") or dt <= 0: return
+	var kopf: Basis = (global_transform.basis * skel.get_bone_global_pose(idx["head"]).basis).orthonormalized()
+	var zug: Vector3 = kopf.inverse() * (-tempo * .05 - global_transform.basis * acc * (.006 if not rag_on else 0.0))
+	zug = zug.limit_length(.75); zug.y = clampf(zug.y, -.12, .5); hv += ((zug - hp) * 90.0 - hv * 7.5) * minf(dt, .03); hp += hv * minf(dt, .03)
+	# x/z: Fahrtwind und Ruck von vorn oder von der Seite; y: im Fallen hebt es die Haare an, bei der Landung drückt es sie an den Kopf
+	skel.set_bone_pose_rotation(idx["hair_b"], Quaternion(Vector3.RIGHT, -hp.z + hp.y * .8) * Quaternion(Vector3.BACK, hp.x))
+	skel.set_bone_pose_rotation(idx["hair_l"], Quaternion(Vector3.RIGHT, -hp.z * .8) * Quaternion(Vector3.BACK, hp.x * .8 + hp.y * .6))
+	skel.set_bone_pose_rotation(idx["hair_r"], Quaternion(Vector3.RIGHT, -hp.z * .8) * Quaternion(Vector3.BACK, hp.x * .8 - hp.y * .6))
 
 ## Farbe von Brett und Shirt (Adventure); Weiß = wie gekauft
 var _brettfarbe := {}
@@ -85,9 +116,9 @@ func farben(brett: Color, kleid: Color) -> void:
 ## Umziehen fürs Skigebiet: Steppjacke, Schneehose, Brille und Snowboard statt T-Shirt und Skateboard
 func set_snow(on: bool) -> void:
 	snow = on; deck_h = .070 if on else .098
-	if on and winter.is_empty() and ResourceLoader.exists("res://assets/ski/winter.glb"):
+	if on and winter.is_empty() and snowb == null and ResourceLoader.exists("res://assets/ski/winter.glb"):
 		var w: Node = load("res://assets/ski/winter.glb").instantiate()
-		for m: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
+		for m: MeshInstance3D in (w.find_children("*", "MeshInstance3D", true, false) if not neu else []):   # die Winterkleidung passt nur der alten Figur
 			var n := MeshInstance3D.new(); n.name = m.name; n.mesh = m.mesh; n.skin = m.skin; n.custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(n); n.skeleton = n.get_path_to(skel); var src: BaseMaterial3D = m.mesh.surface_get_material(0); var sm := sk.level.dyn_material(src.albedo_texture, src.roughness); sm.set_shader_parameter("tint", src.albedo_color); sm.set_shader_parameter("fuzz", .5 if String(m.name).begins_with("Schal") else .25); n.material_override = sm; winter.append(n); _schattenfigur(n)
 		w.free(); var b: Node = load("res://assets/ski/rides.glb").instantiate(); var o: MeshInstance3D = b.find_child("Snowboard", true, false); snowb = MeshInstance3D.new(); snowb.mesh = o.mesh; snowb.position.y = .018; board.add_child(snowb); snowb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in o.mesh.get_surface_count():
@@ -123,7 +154,7 @@ func set_blink(v: float) -> void:
 # ================================================================ Federn: jeder Wert hat Schwung und wippt nach
 ## [Frequenz, Dämpfung] – kleine Dämpfung = mehr Nachschwingen
 const SPR := {py = [15.0, .52], px = [12.0, .6], pz = [12.0, .6], yaw = [13.0, .62], tilt = [13.0, .55], side = [12.0, .5], bend = [12.0, .5], twist = [12.5, .5], head = [13.0, .6], look = [9.0, .75],
-	hls = [11.5, .45], hld = [11.5, .42], hlf = [11.5, .45], hrs = [10.8, .45], hrd = [10.8, .42], hrf = [10.8, .45], roll = [11.0, .55], by = [24.0, .72], bp = [27.0, .62], br = [20.0, .6], bh = [24.0, .7]}
+	hls = [11.5, .45], hld = [11.5, .42], hlf = [11.5, .45], hrs = [10.8, .45], hrd = [10.8, .42], hrf = [10.8, .45], roll = [11.0, .55], sq = [15.0, .40], by = [24.0, .72], bp = [27.0, .62], br = [20.0, .6], bh = [24.0, .7]}
 const FAST := [30.0, .85]
 var v := {}
 var noise := FastNoiseLite.new()
@@ -167,15 +198,15 @@ func n1(ch: float, f: float) -> float: return noise.get_noise_2d(time * f * 100.
 func on_event(k: String, val: Variant) -> void:
 	match k:
 		"ollie", "boost":
-			var a := .6 + .5 * float(val if val != null else .5); kick({py = 2.6 * a, tilt = -4.2 * a, bend = -3.0 * a, hld = 3.0 * a, hrd = 4.4 * a, hls = 1.0 * a, hrs = 1.0 * a, head = 2.0 * a})
-		"vert": kick({py = 1.8, tilt = -3.0, hld = 1.8, hrd = 3.2})
+			var a := .6 + .5 * float(val if val != null else .5); kick({py = 2.6 * a, tilt = -4.2 * a, bend = -3.0 * a, hld = 3.0 * a, hrd = 4.4 * a, hls = 1.0 * a, hrs = 1.0 * a, head = 2.0 * a, sq = 1.9 * a})
+		"vert": kick({py = 1.8, tilt = -3.0, hld = 1.8, hrd = 3.2, sq = 1.2})
 		"land":
-			var i := clampf(float(val) / 7.0, .2, 1.3); kick({py = -3.4 * i, tilt = 3.6 * i, bend = 3.0 * i, hld = 4.2 * i, hrd = 3.6 * i, hls = 2.4 * i, hrs = 2.8 * i, head = -3.0 * i, roll = randf_range(-.8, .8) * i})
+			var i := clampf(float(val) / 7.0, .2, 1.3); kick({py = -3.4 * i, tilt = 3.6 * i, bend = 3.0 * i, hld = 4.2 * i, hrd = 3.6 * i, hls = 2.4 * i, hrs = 2.8 * i, head = -3.0 * i, roll = randf_range(-.8, .8) * i, sq = -2.6 * i})
 		"sloppy": wobble = .9; kick({roll = randf_range(-3, 3), side = randf_range(-3, 3)})
-		"grind": kick({py = -2.4, hld = 4.0, hrd = 4.4, hls = 2.0, hrs = 2.0, side = randf_range(-1.2, 1.2)})
+		"grind": kick({py = -2.4, hld = 4.0, hrd = 4.4, hls = 2.0, hrs = 2.0, side = randf_range(-1.2, 1.2), sq = -1.4})
 		"offrail": kick({py = 1.0, tilt = -1.6})
 		"lip": kick({py = -2.0, hld = 3.0, hrd = 3.5})
-		"revert": kick({twist = -7.0, hls = 3.0, hrs = 3.0, py = -1.6})
+		"revert": kick({twist = -7.0, hls = 3.0, hrs = 3.0, py = -1.6, sq = -.9})
 		"catch": kick({py = -1.3, hld = 1.5, hrd = 1.5})
 		"cheer": cheer = 1.25; cheer2 = bool(val)
 
@@ -192,16 +223,16 @@ func _targets(dt: float) -> void:
 		Skater.S.GROUND:
 			var st := sk.steer * ew
 			t.roll = -st * .44; t.br = -st * .16; t.side = t.side - st * .22; t.twist -= st * .38; t.look = -st * .75; t.py -= absf(st) * .07; t.tilt += absf(st) * .10
-			t.hls += .10 + absf(st) * .20; t.hrs += .10 + absf(st) * .20; t.hld += maxf(st, 0) * .26; t.hrd += maxf(-st, 0) * .26; t.hlf += st * .16; t.hrf -= st * .16
+			t.hls += .01 + absf(st) * .26 + ew * .03; t.hrs += .02 + absf(st) * .26 + ew * .03; t.hld -= .04 * (1.0 - absf(st)); t.hrd -= .05 * (1.0 - absf(st)); t.hlf += .07; t.hrf -= .09; t.hld += maxf(st, 0) * .26; t.hrd += maxf(-st, 0) * .26; t.hlf += st * .16; t.hrf -= st * .16
 			t.py -= clampf(sp - 6, 0, 6) * .014
 			# Rampe: in der Kurve zusammendrücken, oben strecken (Pumpen)
 			t.py -= clampf(press * .0085, -.06, .24); t.tilt += clampf(press * .010, 0, .30); t.hld += clampf(press * .006, 0, .16); t.hrd += clampf(press * .006, 0, .16)
 			if sk.on_ramp(): t.look += 0.0; t.head = .35 if sk.vel.y > 0 else -.2; t.hls += .10; t.hrs += .14
 			if c:
-				t.py = lerpf(t.py, .47, ct); t.tilt = lerpf(t.tilt, .74, ct); t.bend = .48 * ct + .2; t.hls = .30; t.hld = -.40; t.hlf = -.12; t.hrs = .46; t.hrd = -.26; t.hrf = -.30; t.head = .28; t.py += sin(time * 9.0) * .010
+				t.py = lerpf(t.py, .47, ct); t.tilt = lerpf(t.tilt, .64, ct); t.bend = .36 * ct + .2; t.hls = .30; t.hld = -.40; t.hlf = -.12; t.hrs = .46; t.hrd = -.26; t.hrf = -.30; t.head = .28; t.py += sin(time * 9.0) * .010
 			if sk.manual:
 				var s := float(sk.manual); var b := sk.bal; var f := smoothstep(.35, .9, absf(b)); t.bp = .30 * s + b * .09 + n1(11, .05) * .03; t.pz = .15 * s; t.py = .71 - f * .05; t.side = .10 * s + b * .34; t.frz = .33 if s > 0 else .19; t.flz = -.19 if s > 0 else -.33
-				t.hls = .52; t.hrs = .52; t.hld = .02 + b * .26 + sin(time * 10.5) * .26 * f; t.hrd = .02 - b * .26 + cos(time * 9.7) * .28 * f; t.hlf = .06 + cos(time * 10.5) * .2 * f; t.hrf = .04 + sin(time * 9.7) * .2 * f; cl = .1; cr = .1
+				t.hls = .46; t.hrs = .47; t.hld = -.11 + b * .30 + sin(time * 10.5) * .26 * f; t.hrd = -.07 - b * .30 + cos(time * 9.7) * .28 * f; t.hlf = .06 + cos(time * 10.5) * .2 * f; t.hrf = .04 + sin(time * 9.7) * .2 * f; cl = .1; cr = .1
 			elif not c and sp > .3 and sp < Skater.CRUISE - .3 and sk.up.y > .93 and sk.land_t > .4 and sk.down_hold < .1 and absf(sk.steer) < .7 and cheer <= 0: _push(dt)
 			else: push_ph = 0.0
 			if sp < .5 and not c: _idle(dt)
@@ -222,6 +253,9 @@ func _targets(dt: float) -> void:
 			if not vert and not sk.launch_rail:   # Pop: Nase hoch, dann Vorderfuß zieht das Board gerade
 				t.bp = .66 * smoothstep(0, .05, a) * (1.0 - smoothstep(.07, .24, a)) - .14 * smoothstep(.24, .42, a) * (1.0 - reach); t.flz = lerpf(-.08, -.25, smoothstep(.03, .18, a)); t.fly = .05 * rise
 			t.bh = .07 * (1.0 - reach)
+			var schweb := clampf(1.0 - absf(sk.vel.y) / 4.5, 0, 1) * smoothstep(.10, .26, a) * (1.0 - reach); var fall := clampf(-sk.vel.y / 7.0, 0, 1) * (1.0 - reach)
+			t.py -= .07 * schweb; t.bend += .06 * schweb; t.hld += .15 * schweb + .08 * fall; t.hrd += .11 * schweb + .13 * fall; t.hls += .07 * schweb; t.hrs += .08 * schweb + .05 * fall; t.side += n1(12, .03) * .05 * schweb
+			if not vert and not sk.launch_rail: t.bp -= .07 * fall
 			if tr and not tr.get("grab", false) and tr.get("kind", "") in ["", "flip3", "mctwist"]: _flip_pose(clampf(tr.t / tr.dur, 0, 1)); caught = false
 			elif not caught: caught = true; on_event("catch", null)
 			if tr and (tr.get("grab", false) or tr.get("kind", "") in ["spin", "backflip", "mctwist", "snow"]):
@@ -270,7 +304,7 @@ func _grab_pose(tr: Dictionary) -> void:
 func _grind_pose(tr: Dictionary) -> void:
 	var b := sk.bal; var f := smoothstep(.30, .9, absf(b)); var by: float = tr.get("yaw", 0.0); var bp: float = tr.get("pitch", 0.0); var jit := n1(21, .5)
 	t.by = by + n1(22, .05) * .05; t.bp = bp + jit * .012; t.bh = (-.045 if absf(by) < 1.0 else -.085) + absf(jit) * .005; t.roll = b * .44; t.pz = bp * .55; t.side = b * .24 + bp * .35; t.py = .59 - f * .06 + n1(23, .10) * .02; t.tilt = .38; t.bend = .32
-	t.hls = .50; t.hrs = .52; t.hld = .06 + b * .30 + sin(time * 11.0) * .30 * f - bp * .5; t.hrd = .08 - b * .30 + cos(time * 10.2) * .32 * f + bp * .5; t.hlf = .10 + cos(time * 11.0) * .22 * f; t.hrf = .06 + sin(time * 10.2) * .22 * f; t.look = 0.0; t.head = -.15
+	t.hls = .46; t.hrs = .48; t.hld = -.06 + b * .32 + sin(time * 11.0) * .30 * f - bp * .5; t.hrd = -.02 - b * .32 + cos(time * 10.2) * .32 * f + bp * .5; t.hlf = .10 + cos(time * 11.0) * .22 * f; t.hrf = .06 + sin(time * 10.2) * .22 * f; t.look = 0.0; t.head = -.15
 	if absf(by) > 1.0: t.twist = .85 if by > 0 else -.35; t.yaw = .25 - signf(by) * .10; t.tilt = .46; t.py -= .03   # Slide: Schultern gegen das Board verdreht
 	if tr.get("dark", false): t.flip = PI; t.bh = .02
 
@@ -280,7 +314,7 @@ func _idle(dt: float) -> void:
 	if idle_t > 2.6 and idle_act == 0: idle_act = randi_range(1, 2)
 	if idle_t > 5.2: idle_t = 0.0; idle_act = 0
 	var u := smoothstep(2.6, 3.1, idle_t) * (1.0 - smoothstep(4.6, 5.1, idle_t))
-	if idle_act == 1: t.hrs = lerpf(t.hrs, .03, u); t.hrd = lerpf(t.hrd, .34 + sin(time * 7.0) * .015, u); t.hrf = lerpf(t.hrf, .13, u); t.head = lerpf(t.head, -.25, u)
+	if idle_act == 1: t.hrs = lerpf(t.hrs, .03, u); t.hrd = lerpf(t.hrd, (.34 if not neu else .23) + sin(time * 7.0) * .015, u); t.hrf = lerpf(t.hrf, .13 if not neu else .17, u); t.head = lerpf(t.head, -.25, u)
 	elif idle_act == 2: t.pz -= sin((idle_t - 2.6) * 3.2) * .05 * u; board_roll = sin((idle_t - 2.6) * 3.2) * .11 * u
 	else: board_roll = 0.0
 var board_roll := 0.0
@@ -300,8 +334,8 @@ var push_last := 0.0
 func _process(dt: float) -> void:
 	if sk == null: return
 	time += dt; RenderingServer.global_shader_parameter_set("wind", clampf((sk.vel.length() if not rag_on else 3.0) / 10.0, .05, 1.3))
-	if rag_on: _rag_draw(dt); return
-	if sk.st == Skater.S.FOOT: _fuss_draw(dt); return
+	if rag_on: body.scale = Vector3.ONE; body.position = Vector3.ZERO; _rag_draw(dt); _haare(dt, (rag[2].p - rag[2].o) * 60.0 if rag.size() > 2 else Vector3.ZERO); return
+	if sk.st == Skater.S.FOOT: body.scale = Vector3.ONE; body.position = Vector3.ZERO; _fuss_draw(dt); _haare(dt, sk.vel); return
 	var vt := sk.vis(); var pos: Vector3 = vt[0]; var u: Vector3 = vt[1]; var f: Vector3 = vt[2]; var r := f.cross(u).normalized(); var root := Basis(r, u, -f)
 	# Trägheit: Beschleunigung zieht an Armen und Oberkörper, Fliehkraft drückt in die Knie
 	if dt > 0:
@@ -309,8 +343,10 @@ func _process(dt: float) -> void:
 		var q := minf(dt, .03); kick({hlf = -acc.x * .16 * q, hrf = -acc.x * .16 * q, hls = acc.z * .14 * q, hrs = -acc.z * .14 * q, hld = -acc.y * .20 * q, hrd = -acc.y * .20 * q, side = -acc.z * .10 * q, tilt = -acc.x * .09 * q})
 	_targets(dt)
 	if snow: _snow_targets()
-	_spring(dt)
+	_spring(dt); _haare(dt, sk.vel)
 	p.py = clampf(p.py, .30, .93); p.tilt = clampf(p.tilt, -.5, 1.35)
+	if neu:   # gezeichnete Figur: beim Absprung strecken, bei der Landung stauchen (Volumen bleibt)
+		var q := clampf(p.sq, -.13, .11) * float(sk.st != Skater.S.RIDE); var b := 1.0 / sqrt(1.0 + q); body.scale = Vector3(b, 1.0 + q, b); body.position = Vector3(0, -q * (deck_h + .012), 0)
 	global_transform = Transform3D(root, pos)
 	var kind: String = sk.trick.get("kind", "") if sk.trick else ""; var whole := Basis.IDENTITY; var piv := Vector3(0, .75, 0)
 	if kind == "snow":   # ganzer Körper um die Trickachse, am Ende immer wieder aufrecht
@@ -353,16 +389,17 @@ func _fingers() -> void:
 
 func _pose(bt: Transform3D, whole: Basis, piv: Vector3, lean: Basis) -> void:
 	# Becken
-	var pb := lean * Basis(Vector3.UP, PI / 2 + p.yaw) * Basis(Vector3.RIGHT, p.tilt * .55) * Basis(Vector3.BACK, p.side); var pp := lean * Vector3(p.px - sin(p.tilt) * .13, p.py + sole * 0 + .1, p.pz)
+	var pb := lean * Basis(Vector3.UP, PI / 2 + p.yaw) * Basis(Vector3.RIGHT, p.tilt * .55) * Basis(Vector3.BACK, p.side); var fl: float = deck_h + minf(0.0, minf(p.fly, p.fry)); var pp := lean * Vector3(p.px - sin(p.tilt) * .13, (p.py + .002 - fl) * bein + fl + sole - hueft, p.pz)
 	pb = whole * pb; pp = whole * (pp - piv) + piv
 	_bone("pelvis", pb, pp); var par := "pelvis"; var B := pb; var P := pp
 	for i in 3:
 		var b: String = SPINE[i]; P = P + B * (_o(b) - _o(par)); B = B * Basis(Vector3.UP, p.twist / 3) * Basis(Vector3.RIGHT, (p.bend + p.tilt * .45) / 3) * Basis(Vector3.BACK, -p.side * .4); _bone(b, B, P); par = b
 	var chest := B; var cp := P
 	# Hals + Kopf: Blick in Fahrtrichtung
-	var look := (Vector3.BACK if sk.switch else Vector3.FORWARD).rotated(Vector3.UP, p.look) + Vector3(0, -.12 + p.head, 0); var lc := chest.inverse() * look.normalized(); var yw := clampf(atan2(lc.x, lc.z), -1.25, 1.25); var pt := clampf(-asin(clampf(lc.y, -1, 1)), -.7, .6)
-	P = cp + chest * (_o("neck_01") - _o("spine_03")); B = chest * Basis(Vector3.UP, yw * .38) * Basis(Vector3.RIGHT, pt * .4); _bone("neck_01", B, P)
-	P = P + B * (_o("head") - _o("neck_01")); B = chest * Basis(Vector3.UP, yw * .95) * Basis(Vector3.RIGHT, pt * .9); _bone("head", B, P)
+	var look := (Vector3.BACK if sk.switch else Vector3.FORWARD).rotated(Vector3.UP, p.look) + Vector3(0, -.12 + p.head, 0); var lc := chest.inverse() * look.normalized(); var yw := clampf(atan2(lc.x, lc.z), -1.25, 1.25); var pt := clampf(-asin(clampf(lc.y, -1, 1)), -1.1, .6)
+	P = cp + chest * (_o("neck_01") - _o("spine_03")); var hb := chest * Basis(Vector3.UP, yw * .95) * Basis(Vector3.RIGHT, pt * .9); var ob := whole * Vector3.UP; var kipp := clampf(atan2(-hb.x.dot(ob), hb.y.dot(ob)), -.75, .75) * .8   # Kopf gerade halten: Augen waagerecht
+	B = chest * Basis(Vector3.UP, yw * .38) * Basis(Vector3.RIGHT, pt * .4) * Basis(Vector3.BACK, kipp * .35); _bone("neck_01", B, P)
+	P = P + B * (_o("head") - _o("neck_01")); B = hb * Basis(Vector3.BACK, kipp); _bone("head", B, P)
 	# Arme
 	for s: String in ["l", "r"]:
 		var sg := 1.0 if s == "l" else -1.0; var a: float = p["h" + s + "d"]; var up_ := clampf((a + .3) * .5, 0, .35); var cb := chest * Basis(Vector3.BACK, up_ * sg); var cpz := cp + chest * (_o("clavicle_" + s) - _o("spine_03")); _bone("clavicle_" + s, cb, cpz)
@@ -376,7 +413,7 @@ func _pose(bt: Transform3D, whole: Basis, piv: Vector3, lean: Basis) -> void:
 	for s: String in ["l", "r"]:
 		var sg := 1.0 if s == "l" else -1.0; var hip := pp + pb * (_o("thigh_" + s) - _o("pelvis")); var k: float = p["fb" + s]; var fy: float = p["f" + s + "yaw"]
 		var loc := Vector3(p["f" + s + "x"], deck_h + p["f" + s + "y"], p["f" + s + "z"]); var on := bt * loc; var free := lean * loc; var pos := free.lerp(on, k); var fb := Basis(Vector3.UP, PI / 2 + fy); var bas: Basis = Basis((lean.get_rotation_quaternion()).slerp(bt.basis.orthonormalized().get_rotation_quaternion(), k)) * fb
-		var off := bas * Vector3(0, sole, -.045); var ank := pos + off
+		var off := bas * Vector3(0, sole, fuss_z); var ank := pos + off
 		var knee := (bas * Vector3(sg * .06, .25, 1.0) + pb * Vector3(sg * .16, 0, .7)).normalized()
 		_limb("thigh_" + s, "calf_" + s, "foot_" + s, hip, ank, knee, Vector3(0, 0, 1)); _bone("foot_" + s, bas, g["foot_" + s]); _bone("ball_" + s, bas, g["foot_" + s] + bas * (_o("ball_" + s) - _o("foot_" + s)))
 	last_board = board.global_transform
@@ -430,6 +467,10 @@ var thud_t := 0.0
 var board_in := 0.0            ## Board fliegt zurück unter die Füße
 var board_t0 := Transform3D.IDENTITY
 
+func _rag_r(i: int) -> float:
+	if not neu: return .12 if i in [0, 1] else (.115 if i == 2 else .055)
+	return .135 if i in [0, 1] else (.165 if i == 2 else (.085 if i >= 13 else (.065 if i in [7, 8] else .055)))
+
 func start_ragdoll(v0: Vector3) -> void:
 	f_kind = sk.fall; ft = 0; f_hit = false; f_quiet = 0; rag_on = true; f_spin = randf() * TAU; var fl := Vector3(v0.x, 0, v0.z); f_dir = fl.normalized() if fl.length() > .4 else Vector3(sk.fwd.x, 0, sk.fwd.z).normalized()
 	board_v = v0 * (.8 if f_kind != "hinten" else 1.25) + Vector3(randf_range(-1.2, 1.2), randf_range(1.6, 3.2), randf_range(-1.2, 1.2)); board_w = Vector3(randf_range(-7, 7), randf_range(-5, 5), randf_range(-10, 10)); board.top_level = true; board.global_transform = last_board; board_in = 0
@@ -442,7 +483,7 @@ func start_ragdoll(v0: Vector3) -> void:
 			"vorn": w = v0 * lerpf(.45, 1.12, h) + Vector3.UP * lerpf(1.6, .3, h)
 			"hinten": w = v0 * lerpf(1.35, .62, h) + Vector3.UP * lerpf(2.0, .2, h) + f_dir * lerpf(1.2, -.6, h)
 			_: w = v0 * lerpf(.8, 1.0, h) + side * lerpf(-1.0, 2.4, h) + Vector3.UP * lerpf(1.2, .4, h)
-		w += Vector3(randf_range(-.3, .3), randf_range(-.2, .3), randf_range(-.3, .3)); rag.append({p = q, o = q - w / 120.0, r = .12 if i in [0, 1] else (.115 if i == 2 else .055), c = false})
+		w += Vector3(randf_range(-.3, .3), randf_range(-.2, .3), randf_range(-.3, .3)); rag.append({p = q, o = q - w / 120.0, r = _rag_r(i), c = false})
 	for c: Array in RB: rag_c.append([c[0], c[1], rag[c[0]].p.distance_to(rag[c[1]].p)])
 	rag_safe = sk.position + sk.up * .35 + Vector3.UP * .15 - f_dir * .1; _inside()
 	global_transform = Transform3D.IDENTITY
@@ -475,7 +516,9 @@ func jet_punkt() -> Transform3D:
 ## Hängt einen Knoten fest an einen Knochen (läuft ohne Nachzug mit); off in Metern entlang der Knochenachsen
 func anhaengen(n: Node3D, bone: String, off: Vector3) -> void:
 	var a := BoneAttachment3D.new(); skel.add_child(a); a.bone_name = bone; if n.get_parent(): n.get_parent().remove_child(n)
-	a.add_child(n); var sc := (skel.global_transform.basis * skel.get_bone_global_pose(idx[bone]).basis).get_scale(); n.transform = Transform3D(Basis.from_scale(Vector3.ONE / sc), off / sc)
+	var gross := 1.0
+	if neu and bone == "head": off = Vector3(0, .145, -.02); gross = 1.34   # großer Kopf mit Mütze und Haaren: Helm weiter oben und größer
+	a.add_child(n); var sc := (skel.global_transform.basis * skel.get_bone_global_pose(idx[bone]).basis).get_scale(); n.transform = Transform3D(Basis.from_scale(Vector3.ONE * gross / sc), off / sc)
 
 func rag_center() -> Vector3:
 	if fph == F.RUN: return run_p + Vector3.UP * .85
@@ -614,7 +657,7 @@ func _fuss_draw(dt: float) -> void:
 	_spring(dt); p.py = clampf(p.py, .3, .95); curl_l = lerpf(curl_l, cl, 1.0 - exp(-dt * 12.0)); curl_r = lerpf(curl_r, cr, 1.0 - exp(-dt * 12.0)); lvel = sk.vel
 	var f: Vector3 = vt[2]; f.y = 0; f = f.normalized() if f.length() > .01 else Vector3.FORWARD; global_transform = Transform3D(Basis(f.cross(Vector3.UP), Vector3.UP, -f), vt[0]); _pose(Transform3D.IDENTITY, Basis.IDENTITY, Vector3(0, .75, 0), Basis.IDENTITY)
 	board.top_level = false; board.visible = geh_brett
-	if brett: var h: Vector3 = g.hand_r; board.transform = Transform3D(Basis(Vector3.BACK, PI / 2 + .10) * Basis(Vector3.RIGHT, .10), h + Vector3(.045, .06, -.02))
+	if brett: var h: Vector3 = g.hand_r; board.transform = Transform3D(Basis(Vector3.BACK, PI / 2 + .10) * Basis(Vector3.RIGHT, .10), h + Vector3(.045, .06 if not neu else -.05, -.02))
 	else: board.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, 0.0), g["spine_02"] + Vector3(0, .02, .20))
 	curl_t -= dt
 	if curl_t < 0: curl_t = .05; _fingers()

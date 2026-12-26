@@ -14,6 +14,8 @@ import struct
 import sys
 
 import numpy as np
+
+import skelett
 from scipy.spatial import cKDTree
 
 from raster import zeichne
@@ -142,12 +144,17 @@ def schreibe(pfad, wurzel, teile, bildpfad):
         return len(g["accessors"]) - 1
 
     for t in teile:
+        # TEXCOORD_1 traegt dieselben Kennwerte wie _MERKMAL (x = Art, y = Konturstaerke): Godot liest eigene Attribute nicht, UV2 schon
         prim = {"attributes": {"POSITION": acc(t["v"].astype(np.float32), "VEC3", 5126, 34962, mm=True), "NORMAL": acc(t["n"].astype(np.float32), "VEC3", 5126, 34962),
-                               "TEXCOORD_0": acc(t["uv"].astype(np.float32), "VEC2", 5126, 34962), "_MERKMAL": acc(t["merkmal"].astype(np.float32), "VEC3", 5126, 34962)},
+                               "TEXCOORD_0": acc(t["uv"].astype(np.float32), "VEC2", 5126, 34962), "_MERKMAL": acc(t["merkmal"].astype(np.float32), "VEC3", 5126, 34962),
+                               "TEXCOORD_1": acc(np.ascontiguousarray(t["merkmal"][:, :2]).astype(np.float32), "VEC2", 5126, 34962),
+                               "JOINTS_0": acc(np.ascontiguousarray(t["j"]).astype(np.uint8), "VEC4", 5121, 34962), "WEIGHTS_0": acc(t["w"].astype(np.float32), "VEC4", 5126, 34962)},
                 "indices": acc(t["f"].reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963), "material": 0}
         g["meshes"].append({"name": t["name"], "primitives": [prim], "extras": {"kanten": acc(t["kanten"].reshape(-1).astype(np.uint32), "SCALAR", 5125), "vierecke": int(len(t["q"]))}})
-        g["nodes"].append({"name": t["name"], "mesh": len(g["meshes"]) - 1})
-        g["nodes"][0]["children"].append(len(g["nodes"]) - 1)
+        g["nodes"].append({"name": t["name"], "mesh": len(g["meshes"]) - 1, "skin": 0})
+        g["scenes"][0]["nodes"].append(len(g["nodes"]) - 1)        # Netze mit Haut stehen laut glTF neben der Wurzel, nicht darunter
+    skelett.haut(g, acc, teile)
+    g["nodes"][0]["extras"]["knochen"] = len(skelett.NAMEN)
     while len(blob) % 4:
         blob.append(0)
     g["buffers"][0]["byteLength"] = len(blob)
@@ -164,7 +171,7 @@ if __name__ == "__main__":
     import cv2
     from malen import male
     name, netz, hoch, ziel = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-    teile = lade_teile(netz, hoch)
+    teile = skelett.gewichte(lade_teile(netz, hoch))
     textur = male(abwicklung(teile), name)
     bildpfad = os.path.join(ziel, f"{name}_textur.jpg")
     cv2.imwrite(bildpfad, cv2.cvtColor(textur, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])

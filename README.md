@@ -27,7 +27,9 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | `scenes/main.tscn` | Spiel (Kamera, Sonne, Umgebung) |
 | `scenes/depot.tscn` | Level (Geometrie + Requisiten) |
 | `scripts/skater.gd` | Skate-Physik; Stellschrauben stehen oben als Konstanten |
-| `scripts/rig.gd` | Prozedurale Animation, IK, Sturz-Ragdoll |
+| `scripts/rig.gd` | Prozedurale Animation, IK, Sturz-Ragdoll. Treibt seit Version 19 die neue Figur im Sprühdosen-Look (siehe „Neue Figur“) |
+| `assets/figur/mann.glb` | Neue Figur mit Skelett (26 Knochen), gebaut von `tools/figur/`; dieselbe Datei wie `docs/figur/mann.glb` |
+| `shaders/sprueh.gdshader`, `kontur.gdshader` | Gemalte Textur ohne Licht; schwarze Kontur und weiße Außenlinie als Hüllen |
 | `scripts/tricks.gd` | Trickliste, Punkte, Specials |
 | `scripts/controls.gd` | Eingabe mit Puffern (Tastatur, Gamepad, Touch) |
 | `scripts/fx.gd` | Funken, Staub, Sammel-Effekte |
@@ -93,6 +95,15 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | Nächster Titel / Musik an, aus | N / M | – |
 | Nächste Ziele einblenden | Tab halten | Back halten |
 | Pause / Neustart | Esc / R | Start / – |
+
+## Neue Figur im Sprühdosen-Look (seit Version 19)
+Die Figur aus dem Charakterdesign (`konzept/charaktere/README.md`, Abschnitt „Skelett und Spiel“) fährt in allen Leveln und im Adventure. Die Level sind unverändert realistisch.
+- `rig.gd` lädt `assets/figur/mann.glb`, wenn die Datei da ist, sonst die alte Figur `assets/skater.glb`. Zum Vergleich startet `-- alt` das Spiel mit der alten Figur.
+- Die Knochen heißen wie bei der alten Figur (`pelvis`, `spine_01` … `foot_l`), dazu `hair_l`, `hair_r`, `hair_b`. Finger- und Lidknochen gibt es nicht: die Hand bleibt offen, Blinzeln entfällt.
+- Andere Maße: Die Hüfthöhe wird über die Beinlänge umgerechnet (`bein`, `hueft`), der Fuß sitzt weiter vorn auf dem Brett (`fuss_z`), der Sturz rechnet mit größeren Kugeln für Kopf, Rumpf, Hände und Schuhe (`_rag_r`), der Glashelm der Raumstation ist größer (`anhaengen`).
+- Neu an der Bewegung: Strecken beim Absprung und Stauchen bei der Landung (`sq`), Schweben am Scheitelpunkt, Haare im Fahrtwind mit Nachschwingen (`_haare`), der Kopf bleibt waagerecht (`kipp`), Arme beim Fahren lockerer, Hocke weniger zusammengeklappt.
+- Winterkleidung passt nur der alten Figur; im Skigebiet fährt die neue im T-Shirt. Das Brett ist noch das realistische.
+- Bilder und Bildfolgen: `tests/figur` (siehe Tests).
 
 ## Fünf Ebenen und Sammelalbum
 Rampen, Stiegen, Aufzug (Keller, Halle, Galerie, Dach) und Turbolüfter verbinden die Ebenen. Aufzug und Lüfter lösen beim Drauffahren aus.
@@ -227,6 +238,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `dicht`: prüft, ob Fensterscheiben von beiden Seiten halten
 - `blick`: schreibt Kamerastellungen mit; `tools/nachbearbeitung/blick.py` zählt daraus Blicke durch Wände und ins Leere
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
+- `figur`: Bilder der Figur in jedem Zustand mit eigener Kamera (braucht ein Fenster): `xvfb-run -a godot --path . --fixed-fps 60 res://tests/figur.tscn -- [alt] [ski|raum|stadt …] [nur=fahren,grab] [folge=ollie] [nah=3] [hoch=.95] [winkel=.75]`. Ohne `folge` ein Bild je Zustand nach `/tmp/fig_<name>.jpg`, mit `folge=<name>` eine Bildfolge (`anschieben`, `ollie`, `flip`, `grab`, `kurve`, `manual`, `grind`, `sturz`, `stehen`, `gehen` mit `stadt`, `helm` mit `raum`, `film` für ein Video)
 
 Adventure: `tests/stadt1` zeigt einzelne Szenen (z. B. `-- mia auto heli bahn nacht2 meile kopf finger`), `-- fuzz` drückt zufällig Tasten (`SEED=2`, mit `AUTO=1` in Fahrzeugen). `tests/stadt2` prüft: `-- loch` sucht Löcher im Boden, `-- pruef` alle Orte, Tore und Fundstücke, `-- auf` spielt alle 16 Aufträge durch, `-- neben` die Nebenspiele samt Bus und Taxi, `-- wechsel` Speichern und Rückkehr in andere Level.
 
