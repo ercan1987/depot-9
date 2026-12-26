@@ -56,6 +56,7 @@ func _record() -> void:
 	if not rec_done and old_best > 5000 and game.mode == "run" and game.combo.score > old_best: rec_done = true; banner.append({s = "NEUER REKORD", u = "Bisher " + Ui.num(old_best), t = 3.0, c = Ui.GOLD}); Sfx.play("goal", -3)
 
 # ================================================================ Meldungen aus dem Spiel
+var rev_zeit := -9.0
 func msg(t: String, c := CREAM) -> void:
 	if t.contains(" € · ") and msgs and String(msgs[-1].s).contains(" € · "): msgs[-1].s = t; msgs[-1].t = 1.8; return   # Geldbündel zählen in einer Zeile hoch
 	if msgs and msgs[-1].s == t: msgs[-1].t = 1.8; return
@@ -120,6 +121,10 @@ func _draw_hud() -> void:
 func _score(co: Combo, now: float) -> void:
 	var s := Ui.num(int(round(shown))); var wd := maxf(Ui.w(Ui.fa, s, 42) + 44, 236); Ui.box(view, Rect2(24, 20, wd, 86), Color(INK, .62), .12, 8); Ui.box(view, Rect2(24, 20, 7, 86), ORANGE, .12, 3)
 	Ui.txt(view, Ui.fa, Vector2(46, 68), s, 42, CREAM)
+	var fe: int = game.farbe.felder.size()
+	if fe > 0:   # Revier: markierte Felder und Aufschlag auf Combos, pulst bei jedem neuen Feld
+		var pu := clampf(1.0 - (now - rev_zeit) * 2.5, 0, 1); var rt := "REVIER %d   +%d %%" % [fe, int(round(game.farbe.aufschlag() * 100.0))]; var rw := Ui.w(Ui.fa, rt, 20) + 46
+		Ui.box(view, Rect2(24 + wd + 10, 20, rw, 34), Color(INK, .62).lerp(Color("ff2d95"), pu * .8), .12, 8); Ui.box(view, Rect2(24 + wd + 22, 30, 14, 14), Farbe.FARBEN[fe % 6], 0, 7); Ui.txt(view, Ui.fa, Vector2(24 + wd + 44, 45), rt, 20, CREAM)
 	var full := co.special >= .999; var n := 12; var sw := (wd - 44) / n
 	for i in n:   # Special-Leiste in Kästchen
 		var on := co.special * n >= i + .5 or full; Ui.box(view, Rect2(44 + i * sw, 82, sw - 4, 11), (Ui.GOLD.lerp(Color.WHITE, .5 + .5 * sin(now * 11.0 - i * .6)) if full else ORANGE.lerp(Ui.GOLD, float(i) / n)) if on else Color(1, 1, 1, .13), .25, 2)

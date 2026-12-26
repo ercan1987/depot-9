@@ -6,11 +6,12 @@ static var pipe := true      ## Halfpipe von der Seite
 static var shake := true
 static var gfx := 0          ## 0 automatisch, 1 schön, 2 schnell
 static var tips := true
+static var look := 0         ## 0 Graffiti, 1 klassisch (ohne den Durchgang über das Bild)
 const F := "user://einstellungen.cfg"
-const K := ["cam", "pipe", "shake", "gfx", "tips"]
+const K := ["cam", "pipe", "shake", "gfx", "tips", "look"]
 static func read() -> void:
 	var c := ConfigFile.new()
 	if c.load(F) != OK: return
-	cam = c.get_value("o", "cam", 1); pipe = c.get_value("o", "pipe", true); shake = c.get_value("o", "shake", true); gfx = c.get_value("o", "gfx", 0); tips = c.get_value("o", "tips", true)
+	cam = c.get_value("o", "cam", 1); pipe = c.get_value("o", "pipe", true); shake = c.get_value("o", "shake", true); gfx = c.get_value("o", "gfx", 0); tips = c.get_value("o", "tips", true); look = c.get_value("o", "look", 0)
 static func write() -> void:
-	var c := ConfigFile.new(); c.set_value("o", "cam", cam); c.set_value("o", "pipe", pipe); c.set_value("o", "shake", shake); c.set_value("o", "gfx", gfx); c.set_value("o", "tips", tips); c.save(F)
+	var c := ConfigFile.new(); c.set_value("o", "cam", cam); c.set_value("o", "pipe", pipe); c.set_value("o", "shake", shake); c.set_value("o", "gfx", gfx); c.set_value("o", "tips", tips); c.set_value("o", "look", look); c.save(F)

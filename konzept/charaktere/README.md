@@ -392,7 +392,9 @@ Regeln, die sich daraus ergeben haben:
 - Keine echten Bauwerke, Marken, Logos oder lesbare Schrift. Türme und Tafeln sind erfunden.
 - Schuhe sind eigene Entwürfe. In mehreren Figurenbildern ähneln sie noch bekannten Modellen; maßgeblich ist Blatt C3.
 
-## Der Graffiti-Look im Spiel: was das technisch heißt (Figur seit 26.12.2026 im Spiel, Level noch nicht)
+## Der Graffiti-Look im Spiel: was das technisch heißt (Figur und, seit Version 20, alle Level)
+
+**Stand 26.12.2026, Version 20:** Der Look der Level ist als ein Durchgang über das fertige Bild gebaut, nicht über neue Texturen und Shader je Level; dazu Farbkleckse und Revier. Beschreibung im `README.md`, Abschnitt „Graffiti-Look, Farbkleckse und Revier“. Die Überlegungen unten stammen aus der Zeit davor.
 
 **Frage des Nutzers (26.12.2026): „Müssen für die Level nur Texturen getauscht werden?“ Antwort: nicht nur.**
 Geometrie, Kollision, Ziele und Spiellogik bleiben. Aber die Level sind auf realistisches Licht gebaut: 46 Shader

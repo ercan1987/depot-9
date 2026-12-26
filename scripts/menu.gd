@@ -56,8 +56,8 @@ const LISTS := {title = [["run", "3-Minuten-Run"], ["free", "Freies Skaten"], ["
 const STADT := {title = [["adv", "Losziehen"], ["welten", "Level wählen"], ["optionen", "Optionen"], ["advneu", "Von vorn beginnen"]], pause = [["resume", "Weiter"], ["zurueck", "Festgefahren? Zurücksetzen"], ["steuerung", "Steuerung"], ["optionen", "Optionen"], ["home", "Speichern und Hauptmenü"]]}
 func _zeilen(p: String) -> Array: return STADT[p] if game.level.abenteuer() and STADT.has(p) else LISTS[p]
 var sicher_t := 0.0            ## „Von vorn beginnen“ verlangt eine Bestätigung
-const OPTS := [["music", "Musik"], ["sfx", "Effekte"], ["cam", "Kameraabstand"], ["pipe", "Halfpipe-Kamera"], ["shake", "Kamera wackelt"], ["gfx", "Grafik"], ["tips", "Tipps im Spiel"], ["full", "Vollbild"], ["steuerung", "Steuerung ansehen"]]
-const VALS := {cam = ["Nah", "Normal", "Weit"], pipe = ["Verfolger", "Von der Seite"], shake = ["Aus", "An"], gfx = ["Automatisch", "Schön", "Schnell"], tips = ["Aus", "An"], full = ["Aus", "An"]}
+const OPTS := [["music", "Musik"], ["sfx", "Effekte"], ["cam", "Kameraabstand"], ["pipe", "Halfpipe-Kamera"], ["shake", "Kamera wackelt"], ["gfx", "Grafik"], ["look", "Look"], ["tips", "Tipps im Spiel"], ["full", "Vollbild"], ["steuerung", "Steuerung ansehen"]]
+const VALS := {cam = ["Nah", "Normal", "Weit"], pipe = ["Verfolger", "Von der Seite"], shake = ["Aus", "An"], gfx = ["Automatisch", "Schön", "Schnell"], look = ["Graffiti", "Klassisch"], tips = ["Aus", "An"], full = ["Aus", "An"]}
 const TABS := {album = ["Sammelstücke", "Geheimorte", "Gaps"], steuerung = ["Grundlagen", "Tricks & Combos", "Fahrzeuge & Bahnen", "Tasten im Menü"]}
 func tabs() -> Array: return ["Grundlagen", "Tricks & Combos", "In der Stadt", "Tasten im Menü"] if page == "steuerung" and game.level and game.level.abenteuer() else TABS[page]
 const HELP_STADT := [[["B"], ["L3"], ["BRETT"], "Vom Brett, aufs Brett", "Zu Fuß kommst du in Züge, auf Leitern und in Läden"], [["F"], ["Y"], ["F"], "Reden, einsteigen, kaufen", "Der Hinweis unten im Bild sagt, was gerade geht"], [["↑"], ["Stick"], ["Stick"], "Feuerleiter", "Zu Fuß darauf zulaufen, dann hoch oder runter halten"], [["Shift"], ["RT"], ["MANUAL"], "Rennen", "Zu Fuß halten, auch beim Klettern und Schwimmen"], [["↑", "/", "↓"], ["Stick"], ["Stick"], "Auto und Boot", "Gas und Bremse. Leertaste Handbremse, L Hupe, F aussteigen"], [["Leertaste", "/", "Shift"], ["A", "RT"], ["OLLIE"], "Hubschrauber", "Steigen und sinken. Pfeile neigen und drehen"], [["Tab"], ["Back"], [], "Stadtkarte", "Ziel wählen, Auftrag ansehen oder abbrechen"], [["R"], [], [], "Festgefahren", "Setzt dich an die letzte sichere Stelle zurück"]]
@@ -84,13 +84,14 @@ func _build() -> void:
 func _val(id: String) -> int:
 	match id:
 		"full": return int(DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
-	return int({cam = Opt.cam, pipe = Opt.pipe, shake = Opt.shake, gfx = Opt.gfx, tips = Opt.tips}[id])
+	return int({cam = Opt.cam, pipe = Opt.pipe, shake = Opt.shake, gfx = Opt.gfx, tips = Opt.tips, look = Opt.look}[id])
 func _set_val(id: String, v: int) -> void:
 	match id:
 		"cam": Opt.cam = v
 		"pipe": Opt.pipe = v > 0
 		"shake": Opt.shake = v > 0
 		"gfx": Opt.gfx = v; game.apply_gfx()
+		"look": Opt.look = v; game.look_setzen()
 		"tips": Opt.tips = v > 0
 		"full": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if v else DisplayServer.WINDOW_MODE_WINDOWED)
 	Opt.write()

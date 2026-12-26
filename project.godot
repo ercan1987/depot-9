@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/version="19"
+config/version="20"
 config/name="Depot 9"
 config/description="3D-Skatespiel im Stil der Arcade-Klassiker um 2000"
 run/main_scene="res://scenes/main.tscn"
@@ -46,6 +46,14 @@ Sfx="*res://scripts/sfx.gd"
 
 [shader_globals]
 
+belichtung={
+"type": "float",
+"value": 2.2
+}
+look_an={
+"type": "float",
+"value": 0.0
+}
 sun_dir={
 "type": "vec3",
 "value": Vector3(-0.284, 0.703, 0.652)

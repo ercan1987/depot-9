@@ -77,9 +77,16 @@ func _folge(f: String) -> void:
 			_start(); await _lauf(10, {}); m.sk._start_grind(m.level.rails[0], 1.0)
 			for i in 4: m.sk.bal *= .3; await _lauf(20, {}, f, 2)
 			_start(); await _lauf(60, {dir = VOR}); await _lauf(10, {dir = VOR}, f, 2); m.sk.bail(); await _lauf(230, {}, f, 2)
+		"farbe":   # Tricks für Farbkleckse: Ollie-Flip, Manual, Grind, dann stehen bleiben und zurückschauen
+			await _lauf(50, {dir = VOR}); await _lauf(16, {dir = VOR, jump = true}); await _lauf(6, {dir = VOR, flip = true}); await _lauf(70, {dir = VOR})
+			for i in 3: m.sk.bal *= .3; await _lauf(20, {dir = VOR, man = true})
+			await _lauf(40, {dir = VOR}); await _lauf(16, {dir = VOR, jump = true}); await _lauf(30, {dir = VOR, grab = true}); await _lauf(70, {dir = VOR}); await _lauf(1, {dir = VOR}, f, 1)
+			_start(); await _lauf(10, {}); m.sk._start_grind(m.level.rails[0], 1.0)
+			for i in 3: m.sk.bal *= .3; await _lauf(20, {})
+			await _lauf(1, {}, f, 1); print("Felder ", m.farbe.felder.size(), " Kleckse ", m.farbe.nr, " Punkte ", m.combo.score)
 		"fahren": await _lauf(40, {}); await _lauf(120, {dir = VOR}, f, 20)
 		"gehen": await _lauf(30, {}); await _lauf(78, {dir = VOR}, f, 6)
-		"helm": await _lauf(40, {}); await _lauf(1, {}, f, 1)
+		"helm": await _lauf(40, {}); await _lauf(1, {}, f, 1); print("expo ", m.expo, " modus ", m.env.environment.tonemap_mode, " weiss ", m.env.environment.tonemap_white)
 
 func _bild(n: String) -> void:
 	_kamera(); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("/tmp/fig_%s.jpg" % n, .9)

@@ -11,6 +11,9 @@ var combo := Combo.new()
 var sk := Skater.new()
 var rig := Rig.new()
 var fx := Fx.new()
+var farbe := Farbe.new()      ## Farbkleckse und Revier
+var look: MeshInstance3D     ## Graffiti-Look: Durchgang über das fertige Bild
+var weiss0 := 1.0
 var blob: MeshInstance3D
 var mode := "title"           ## title, run, free, over, pause
 var prev_mode := "run"
@@ -47,9 +50,10 @@ var scale0 := 1.0
 func _ready() -> void:
 	randomize(); process_mode = Node.PROCESS_MODE_ALWAYS
 	level = $Level; sk.level = level; level.sk = sk; level.game = self
-	for n: Node in [inp, sk, rig, level, fx]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	for n: Node in [inp, sk, rig, level, fx, farbe]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(inp); sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); add_child(fx); cam.sk = sk; cam.rig = rig
 	sk.event.connect(_event); combo.banked.connect(_banked); combo.lost.connect(_lost); combo.added.connect(_added)
+	add_child(farbe); farbe.setup(self); farbe.neues_feld.connect(_feld); _look_bauen()
 	hud = Hud.new(); hud.game = self; add_child(hud); amb.resize(6)
 	blob = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.25, 1.25); var m := ShaderMaterial.new(); m.shader = load("res://shaders/blob.gdshader"); q.material = m; blob.mesh = q; blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(blob)
 	_shadow_map(); _load(); _attach(level); hud.show_title()
@@ -114,7 +118,7 @@ func _spawn(yard: bool) -> void:
 	var s: Dictionary = level.data["yard_start" if yard else "start"]; rig.stop_ragdoll(); sk.spawn(Vector3(s.pos[0], s.pos[1], s.pos[2]), Vector3(s.dir[0], 0, s.dir[2]))
 
 func start(free: bool) -> void:
-	get_tree().paused = false; mode = "free" if free else "run"; time = RUN; ended = false; combo.reset(); sk.reset_stats(); level.reset(); letters.clear(); cash = 0; broken = 0; floors.clear(); floor_now = ""; clock = 0.0; sk.boost.clear(); gap_a.clear(); gap_n.clear(); combo_top = 0; _spawn(false); cam.snap(); sk.active = true; inp.enabled = true; count = 0; hud.start_run(); Sfx.play("horn", -8)
+	get_tree().paused = false; mode = "free" if free else "run"; time = RUN; ended = false; combo.reset(); farbe.leeren(); sk.reset_stats(); level.reset(); letters.clear(); cash = 0; broken = 0; floors.clear(); floor_now = ""; clock = 0.0; sk.boost.clear(); gap_a.clear(); gap_n.clear(); combo_top = 0; _spawn(false); cam.snap(); sk.active = true; inp.enabled = true; count = 0; hud.start_run(); Sfx.play("horn", -8)
 	if Sfx.music_on and not Sfx.music.playing: Sfx.next_track()
 	if not Sfx.track_changed.is_connected(hud.song): Sfx.track_changed.connect(hud.song)
 	if Sfx.track >= 0 and Sfx.music.playing: hud.song(Sfx.now())
@@ -155,7 +159,7 @@ func _process(dt: float) -> void:
 
 func _expo(dt: float) -> void:
 	# Auge gewöhnt sich beim Wechsel drinnen <-> draußen an die Helligkeit
-	var e := level.eye(cam.global_position); expo = lerpf(expo, e[0], 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; env.environment.fog_density = e[1]; (env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("lift", e[2])
+	var e := level.eye(cam.global_position); expo = lerpf(expo, e[0], 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; RenderingServer.global_shader_parameter_set("belichtung", expo); env.environment.fog_density = e[1]; (env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("lift", e[2])
 
 func _light(dt: float) -> void:
 	var c: Vector3 = (rig.rag_center() if rig.rag_on else sk.vis()[0] + sk.up * .8); var a := level.ambient(c); var k := 1.0 - exp(-dt * 10.0)
@@ -313,13 +317,30 @@ func _banked(p: int, _b: int, m: int, _t: String) -> void:
 	var w := ""
 	for t: Array in TIER:
 		if p >= t[0]: w = t[1]
-	hud.banked(p, w); combo_top = maxi(combo_top, p)
+	var plus := int(p * farbe.aufschlag()); combo.score += plus   # Revier: +5 % je markiertem Feld
+	hud.banked(p + plus, w); combo_top = maxi(combo_top, p)
 	if p < 1500: Sfx.play("bank_1", -7.0 if p < 500 else -3.0, 1.0 + minf(m - 1, 4) * .04)
 	elif p < 12000: Sfx.punch(5); Sfx.play("bank_2", -2); Sfx.play("crowd_1" if p < 5000 else "crowd_2", -7 if p < 5000 else -4, randf_range(.96, 1.05))
 	else: Sfx.punch(8); Sfx.play("bank_3", 1); Sfx.play("crowd_3", -2, randf_range(.97, 1.03)); cam.shake = .5
 	if p >= 5000: rig.on_event("cheer", p >= 20000); var c := sk.position + sk.up * .9; fx.burst(c, Color(1, .75, .25)); fx.ring(c, Color(1, .75, .25), 3.6)
 	if p >= 20000: done("combo")
 	if p >= 75000: done("combo2")
+
+## Neues Feld im Revier: Punkte sofort, bei runden Zahlen eine Meldung
+func _feld(n: int, _p: Vector3) -> void:
+	_bonus(150); hud.rev_zeit = Time.get_ticks_msec() * .001
+	if n in [5, 10, 20, 30, 40, 50, 60]: hud.msg("REVIER %d  ·  COMBOS +%d %%" % [n, int(round(farbe.aufschlag() * 100.0))], Color("ff2d95"))
+
+## Graffiti-Look: ein Viereck über das ganze Bild auf eigener Ebene (12), das nur die Spielkamera sieht. „Klassisch“ in den Optionen schaltet es ab.
+func _look_bauen() -> void:
+	look = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(2, 2); look.mesh = q; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/look.gdshader"); sm.render_priority = -128; look.material_override = sm
+	look.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5)); look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; look.layers = 1 << 11; cam.cull_mask |= 1 << 11; add_child(look); weiss0 = env.environment.tonemap_white; look_setzen()
+func look_setzen() -> void:
+	look.visible = Opt.look == 0 and not OS.get_cmdline_user_args().has("klassisch"); RenderingServer.global_shader_parameter_set("look_an", 1.0 if look.visible else 0.0)
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_REINHARDT if look.visible else 4; env.environment.tonemap_white = 4.0 if look.visible else weiss0   # Reinhard lässt sich umkehren (shaders/look.gdshaderinc)
+	env.environment.adjustment_enabled = not look.visible; if look.visible: env.environment.glow_enabled = false
+	for w: String in OS.get_cmdline_user_args():   # nur zum Abstimmen: look.staerke=0.5 setzt einen Wert des Shaders
+		if w.begins_with("look."): var kv := w.substr(5).split("="); (look.material_override as ShaderMaterial).set_shader_parameter(kv[0], float(kv[1]))
 
 func _lost(p: int) -> void:
 	hud.lost()
@@ -392,7 +413,7 @@ func _quality(dt: float) -> void:
 func apply_gfx() -> void: q_lvl = [0, 0, 3][Opt.gfx]; q_bad = 0; q_from = 0.0; q_hold = 0.0; _apply_quality(get_viewport())
 
 func _apply_quality(v: Viewport) -> void:
-	v.scaling_3d_scale = scale0 * [1.0, .82, .68, .56, .46][q_lvl]; v.msaa_3d = Viewport.MSAA_2X if q_lvl < 3 else Viewport.MSAA_DISABLED; env.environment.glow_enabled = q_lvl < 4
+	v.scaling_3d_scale = scale0 * [1.0, .82, .68, .56, .46][q_lvl]; v.msaa_3d = Viewport.MSAA_2X if q_lvl < 3 else Viewport.MSAA_DISABLED; env.environment.glow_enabled = q_lvl < 4 and not (look != null and look.visible)   # im Graffiti-Look kein Glow: sonst lässt sich die Ausgabe nicht genau vorausrechnen
 
 ## Einmalig: Welche Kisten und Sammelobjekte liegen in direkter Sonne?
 func _sun_items() -> void:

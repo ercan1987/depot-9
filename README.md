@@ -96,6 +96,27 @@ Godot 4.8, Compatibility-Renderer (läuft im Browser).
 | Nächste Ziele einblenden | Tab halten | Back halten |
 | Pause / Neustart | Esc / R | Start / – |
 
+## Graffiti-Look, Farbkleckse und Revier (seit Version 20)
+Auftrag vom 26.12.2026: die ganze Grafik „bunt, schrill, verrückt“ im Graffiti-Stil, und als Alleinstellungsmerkmal Farbkleckse wie in Splatoon: jeder Trick spritzt Farbe auf den Boden, je größer der Trick, desto größer der Klecks, und je mehr Bereiche des Parks markiert sind, desto mehr Punkte.
+
+**Farbkleckse (`scripts/farbe.gd`, `shaders/klecks.gdshader`).**
+- Jeder Trick (`combo.added`): ein Klecks unter dem Skater, aus der Luft fällt die Farbe auf den Boden darunter. Halbmesser 0,42–3,2 m nach den Punkten des Tricks, Gaps 1,4-fach.
+- Gelandete Combo (`combo.banked`): der große Klecks (0,9–5,5 m nach den Combo-Punkten) und zwei bis neun Spritzer in anderen Farben (mehr mit höherem Multiplikator).
+- Grind, Manual, Lip-Trick, Wallride: Farbspur, alle 60 cm ein kleiner Klecks.
+- Sechs Neonfarben (`FARBEN`), die Farbe wechselt mit jedem Trick.
+- Technik: Ein Klecks ist ein Gitter (5×5 bis 13×13 Punkte), jeder Punkt wird per Strahl auf den Untergrund gelegt; so liegt die Farbe in Rampen, auf Kanten und an Wänden an. Wo kein Untergrund ist, fehlt das Gitterfeld. Je 36 Kleckse teilen sich ein Netz, höchstens 28 Netze (rund 1000 Kleckse), dann verschwindet das älteste. Die Form (Zacken, Spritzer, Tropfen, Sprühnebel, dunkler Rand, Glanz) rechnet der Shader aus einer Zufallszahl je Klecks.
+
+**Revier.** Der Park ist in Felder von 4 × 4 m je Stockwerk (3 m) geteilt. Ein Feld mit Farbe zählt zum Revier.
+- Jedes neue Feld: sofort 150 Punkte (`game.gd`, `_feld`).
+- Jedes Feld hebt den Aufschlag auf alle Combo-Punkte um 5 %, höchstens +300 % (`Farbe.aufschlag`, angewendet in `_banked`).
+- Anzeige neben dem Punktestand: „REVIER 12 +60 %“, Meldung bei 5, 10, 20 … Feldern. Ein Neustart leert Farbe und Revier.
+- Noch nicht gebaut: Anteil am ganzen Park in Prozent, Revier im Adventure werten, Farbe wählen, Speichern über den Lauf hinaus.
+
+**Graffiti-Look (`shaders/look.gdshader`, `game.gd` `_look_bauen`).** Ein Durchgang über das fertige Bild, gleich für alle Level und die Stadt: Farbfelder im Raum färben graue Flächen (Böden schwächer, damit die Farbe der Tricks auffällt), an Wänden gesprühte Farbkreise mit Nasen (einer je 4,2 m), Sättigung hoch, Licht in Stufen, Schatten violett mit Punktraster, Sprühkorn, schwarze Kontur an jeder Tiefenkante. Geometrie, Texturen und Licht der Level sind unverändert.
+- Die Figur und alles Durchsichtige (Bodenmarkierungen, Glas, Funken) werden nach dem Durchgang gezeichnet und bleiben, wie sie sind. Dafür schreiben `sprueh.gdshader` und `kontur.gdshader` `ALPHA = 1`.
+- Farbtreue: Der Compatibility-Renderer nimmt `ALBEDO` als Bildschirmwert, rechnet linear, belichtet, legt die Tonwertkurve an und kodiert wieder. Im Look gilt deshalb Reinhard (Weiß 4) ohne Glow und ohne Farbkorrektur, weil sich das umkehren lässt: `zeig()` in `shaders/look.gdshaderinc` liefert den Wert, der am Bildschirm genau die gewünschte Farbe ergibt. Geprüft: Durchgang mit Stärke 0 = Bild ohne Durchgang. Globale Shader-Werte `belichtung` und `look_an`.
+- Optionen → „Look“: Graffiti oder Klassisch (alter Tonwert AgX, Glow, kein Durchgang). Zum Testen: `-- klassisch`, `-- look.staerke=0.5`, `-- look.linie=0`.
+
 ## Neue Figur im Sprühdosen-Look (seit Version 19)
 Die Figur aus dem Charakterdesign (`konzept/charaktere/README.md`, Abschnitt „Skelett und Spiel“) fährt in allen Leveln und im Adventure. Die Level sind unverändert realistisch.
 - `rig.gd` lädt `assets/figur/mann.glb`, wenn die Datei da ist, sonst die alte Figur `assets/skater.glb`. Zum Vergleich startet `-- alt` das Spiel mit der alten Figur.
@@ -238,7 +259,8 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `dicht`: prüft, ob Fensterscheiben von beiden Seiten halten
 - `blick`: schreibt Kamerastellungen mit; `tools/nachbearbeitung/blick.py` zählt daraus Blicke durch Wände und ins Leere
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
-- `figur`: Bilder der Figur in jedem Zustand mit eigener Kamera (braucht ein Fenster): `xvfb-run -a godot --path . --fixed-fps 60 res://tests/figur.tscn -- [alt] [ski|raum|stadt …] [nur=fahren,grab] [folge=ollie] [nah=3] [hoch=.95] [winkel=.75]`. Ohne `folge` ein Bild je Zustand nach `/tmp/fig_<name>.jpg`, mit `folge=<name>` eine Bildfolge (`anschieben`, `ollie`, `flip`, `grab`, `kurve`, `manual`, `grind`, `sturz`, `stehen`, `gehen` mit `stadt`, `helm` mit `raum`, `film` für ein Video)
+- `farbe`: fährt Flip und Grind ohne Fenster und gibt Kleckse, Felder und Punkte aus
+- `figur`: Bilder der Figur in jedem Zustand mit eigener Kamera (braucht ein Fenster): `xvfb-run -a godot --path . --fixed-fps 60 res://tests/figur.tscn -- [alt] [ski|raum|stadt …] [nur=fahren,grab] [folge=ollie] [nah=3] [hoch=.95] [winkel=.75]`. Ohne `folge` ein Bild je Zustand nach `/tmp/fig_<name>.jpg`, mit `folge=<name>` eine Bildfolge (`anschieben`, `ollie`, `flip`, `grab`, `kurve`, `manual`, `grind`, `sturz`, `stehen`, `gehen` mit `stadt`, `helm` mit `raum`, `film` für ein Video, `farbe` für Tricks mit Klecksen)
 
 Adventure: `tests/stadt1` zeigt einzelne Szenen (z. B. `-- mia auto heli bahn nacht2 meile kopf finger`), `-- fuzz` drückt zufällig Tasten (`SEED=2`, mit `AUTO=1` in Fahrzeugen). `tests/stadt2` prüft: `-- loch` sucht Löcher im Boden, `-- pruef` alle Orte, Tore und Fundstücke, `-- auf` spielt alle 16 Aufträge durch, `-- neben` die Nebenspiele samt Bus und Taxi, `-- wechsel` Speichern und Rückkehr in andere Level.
 
