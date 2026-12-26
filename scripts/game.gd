@@ -12,8 +12,6 @@ var sk := Skater.new()
 var rig := Rig.new()
 var fx := Fx.new()
 var farbe := Farbe.new()      ## Farbkleckse und Revier
-var look: MeshInstance3D     ## Graffiti-Look: Durchgang über das fertige Bild
-var weiss0 := 1.0
 var blob: MeshInstance3D
 var mode := "title"           ## title, run, free, over, pause
 var prev_mode := "run"
@@ -53,7 +51,7 @@ func _ready() -> void:
 	for n: Node in [inp, sk, rig, level, fx, farbe]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(inp); sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); add_child(fx); cam.sk = sk; cam.rig = rig
 	sk.event.connect(_event); combo.banked.connect(_banked); combo.lost.connect(_lost); combo.added.connect(_added)
-	add_child(farbe); farbe.setup(self); farbe.neues_feld.connect(_feld); _look_bauen()
+	add_child(farbe); farbe.setup(self); farbe.neues_feld.connect(_feld)
 	hud = Hud.new(); hud.game = self; add_child(hud); amb.resize(6)
 	blob = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.25, 1.25); var m := ShaderMaterial.new(); m.shader = load("res://shaders/blob.gdshader"); q.material = m; blob.mesh = q; blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(blob)
 	_shadow_map(); _load(); _attach(level); hud.show_title()
@@ -67,9 +65,18 @@ var worlds := {}               ## gespeicherter Stand je Level: got, score, comb
 var busy := false
 var loading_id := ""
 
+## Sichtbare Flächen ohne Kollision (gefunden und gebacken von tests/luft): beim Laden als fester Körper dazu, damit man nicht mehr hindurchfährt
+func _luft() -> void:
+	var p := "res://assets/luft_%s.bin" % world
+	if not FileAccess.file_exists(p) or level.has_node("Luft") or OS.has_environment("OHNE_LUFT"): return   # OHNE_LUFT=1: zum Vergleich in Tests
+	var f := FileAccess.get_file_as_bytes(p).to_float32_array(); var fa := PackedVector3Array(); fa.resize(f.size() / 3)
+	for i in fa.size(): fa[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+	var b := StaticBody3D.new(); b.name = "Luft"; b.set_meta("surf", "metal"); var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(fa); cs.shape = sh; b.add_child(cs); level.add_child(b)
+
 func _attach(l: Level) -> void:
 	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sk.snow = l.snow(); rig.set_snow(sk.snow); sun_dir = l.sun_dir(); l.env_setup(env.environment)
 	if not l.lift_msg.is_connected(_lift_msg): l.lift_msg.connect(_lift_msg)
+	_luft()
 	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y)
 	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; extra = w.get_or_add("extra", {}); best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
 	Sfx.use(l.tracks(), l.audio_dir()); _sun_items(); fx.warm.call_deferred(l.warm_pos()); cam.level = l; _spawn(false); sk.active = false; cam.title = true
@@ -159,7 +166,7 @@ func _process(dt: float) -> void:
 
 func _expo(dt: float) -> void:
 	# Auge gewöhnt sich beim Wechsel drinnen <-> draußen an die Helligkeit
-	var e := level.eye(cam.global_position); expo = lerpf(expo, e[0], 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; RenderingServer.global_shader_parameter_set("belichtung", expo); env.environment.fog_density = e[1]; (env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("lift", e[2])
+	var e := level.eye(cam.global_position); expo = lerpf(expo, e[0], 1.0 - exp(-dt * 2.6)); env.environment.tonemap_exposure = expo; env.environment.fog_density = e[1]; (env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("lift", e[2])
 
 func _light(dt: float) -> void:
 	var c: Vector3 = (rig.rag_center() if rig.rag_on else sk.vis()[0] + sk.up * .8); var a := level.ambient(c); var k := 1.0 - exp(-dt * 10.0)
@@ -331,16 +338,6 @@ func _feld(n: int, _p: Vector3) -> void:
 	_bonus(150); hud.rev_zeit = Time.get_ticks_msec() * .001
 	if n in [5, 10, 20, 30, 40, 50, 60]: hud.msg("REVIER %d  ·  COMBOS +%d %%" % [n, int(round(farbe.aufschlag() * 100.0))], Color("ff2d95"))
 
-## Graffiti-Look: ein Viereck über das ganze Bild auf eigener Ebene (12), das nur die Spielkamera sieht. „Klassisch“ in den Optionen schaltet es ab.
-func _look_bauen() -> void:
-	look = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(2, 2); look.mesh = q; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/look.gdshader"); sm.render_priority = -128; look.material_override = sm
-	look.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5)); look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; look.layers = 1 << 11; cam.cull_mask |= 1 << 11; add_child(look); weiss0 = env.environment.tonemap_white; look_setzen()
-func look_setzen() -> void:
-	look.visible = Opt.look == 0 and not OS.get_cmdline_user_args().has("klassisch"); RenderingServer.global_shader_parameter_set("look_an", 1.0 if look.visible else 0.0)
-	env.environment.tonemap_mode = Environment.TONE_MAPPER_REINHARDT if look.visible else 4; env.environment.tonemap_white = 4.0 if look.visible else weiss0   # Reinhard lässt sich umkehren (shaders/look.gdshaderinc)
-	env.environment.adjustment_enabled = not look.visible; if look.visible: env.environment.glow_enabled = false
-	for w: String in OS.get_cmdline_user_args():   # nur zum Abstimmen: look.staerke=0.5 setzt einen Wert des Shaders
-		if w.begins_with("look."): var kv := w.substr(5).split("="); (look.material_override as ShaderMaterial).set_shader_parameter(kv[0], float(kv[1]))
 
 func _lost(p: int) -> void:
 	hud.lost()
@@ -413,7 +410,7 @@ func _quality(dt: float) -> void:
 func apply_gfx() -> void: q_lvl = [0, 0, 3][Opt.gfx]; q_bad = 0; q_from = 0.0; q_hold = 0.0; _apply_quality(get_viewport())
 
 func _apply_quality(v: Viewport) -> void:
-	v.scaling_3d_scale = scale0 * [1.0, .82, .68, .56, .46][q_lvl]; v.msaa_3d = Viewport.MSAA_2X if q_lvl < 3 else Viewport.MSAA_DISABLED; env.environment.glow_enabled = q_lvl < 4 and not (look != null and look.visible)   # im Graffiti-Look kein Glow: sonst lässt sich die Ausgabe nicht genau vorausrechnen
+	v.scaling_3d_scale = scale0 * [1.0, .82, .68, .56, .46][q_lvl]; v.msaa_3d = Viewport.MSAA_2X if q_lvl < 3 else Viewport.MSAA_DISABLED; env.environment.glow_enabled = q_lvl < 4
 
 ## Einmalig: Welche Kisten und Sammelobjekte liegen in direkter Sonne?
 func _sun_items() -> void:

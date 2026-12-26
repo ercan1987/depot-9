@@ -2,7 +2,6 @@
 // COLOR.rgb = Farbe, COLOR.a = Zufallszahl des Kleckses, UV = -1..1 über dem Gitter, UV2.x = Halbmesser in Metern.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-#include "look.gdshaderinc"
 varying vec4 f;
 varying float gr;
 void vertex() { f = COLOR; gr = UV2.x; }
@@ -26,5 +25,5 @@ void fragment() {
 	gl += step(length(p - vec2(0.17, -0.13)), 0.030) + step(length(p - vec2(-0.22, -0.08)), 0.018);
 	c = mix(c, vec3(1.0), clamp(gl, 0.0, 1.0) * 0.75);
 	c *= 0.92 + 0.16 * h2(floor(p * 160.0) + s);                                                  // Korn
-	ALBEDO = look_an > 0.5 ? zeig(linear(clamp(c, 0.0, 1.0))) : c;   // im Graffiti-Look genau diese Farbe, sonst wie jedes andere Material
+	ALBEDO = c;
 }

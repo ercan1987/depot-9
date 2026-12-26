@@ -109,13 +109,19 @@ Auftrag vom 26.12.2026: die ganze Grafik „bunt, schrill, verrückt“ im Graff
 **Revier.** Der Park ist in Felder von 4 × 4 m je Stockwerk (3 m) geteilt. Ein Feld mit Farbe zählt zum Revier.
 - Jedes neue Feld: sofort 150 Punkte (`game.gd`, `_feld`).
 - Jedes Feld hebt den Aufschlag auf alle Combo-Punkte um 5 %, höchstens +300 % (`Farbe.aufschlag`, angewendet in `_banked`).
+- Optionen → „Look“ gibt es nicht mehr.
 - Anzeige neben dem Punktestand: „REVIER 12 +60 %“, Meldung bei 5, 10, 20 … Feldern. Ein Neustart leert Farbe und Revier.
 - Noch nicht gebaut: Anteil am ganzen Park in Prozent, Revier im Adventure werten, Farbe wählen, Speichern über den Lauf hinaus.
 
-**Graffiti-Look (`shaders/look.gdshader`, `game.gd` `_look_bauen`).** Ein Durchgang über das fertige Bild, gleich für alle Level und die Stadt: Farbfelder im Raum färben graue Flächen (Böden schwächer, damit die Farbe der Tricks auffällt), an Wänden gesprühte Farbkreise mit Nasen (einer je 4,2 m), Sättigung hoch, Licht in Stufen, Schatten violett mit Punktraster, Sprühkorn, schwarze Kontur an jeder Tiefenkante. Geometrie, Texturen und Licht der Level sind unverändert.
-- Die Figur und alles Durchsichtige (Bodenmarkierungen, Glas, Funken) werden nach dem Durchgang gezeichnet und bleiben, wie sie sind. Dafür schreiben `sprueh.gdshader` und `kontur.gdshader` `ALPHA = 1`.
-- Farbtreue: Der Compatibility-Renderer nimmt `ALBEDO` als Bildschirmwert, rechnet linear, belichtet, legt die Tonwertkurve an und kodiert wieder. Im Look gilt deshalb Reinhard (Weiß 4) ohne Glow und ohne Farbkorrektur, weil sich das umkehren lässt: `zeig()` in `shaders/look.gdshaderinc` liefert den Wert, der am Bildschirm genau die gewünschte Farbe ergibt. Geprüft: Durchgang mit Stärke 0 = Bild ohne Durchgang. Globale Shader-Werte `belichtung` und `look_an`.
-- Optionen → „Look“: Graffiti oder Klassisch (alter Tonwert AgX, Glow, kein Durchgang). Zum Testen: `-- klassisch`, `-- look.staerke=0.5`, `-- look.linie=0`.
+**Der Farbfilter aus Version 20 ist seit Version 21 wieder entfernt** (Rückmeldung des Nutzers: „merkwürdige farbliche Texturwelt“, nicht schön). Farbkleckse und Revier bleiben. Gewünscht ist stattdessen eine Wahl zwischen echtem Cartoon-Look (wie die Figur, Shader und Texturen einzeln überarbeitet, aus einem Guss) und den realen Assets; siehe `PLAN.md`. Gelernt für später: Der Compatibility-Renderer nimmt `ALBEDO` als Bildschirmwert (sRGB), rechnet linear, belichtet, legt die Tonwertkurve an und kodiert wieder (`drivers/gles3/shaders/scene.glsl`); Tiefen- und Bildtextur lassen sich in einem Viereck über das Bild lesen.
+
+## Sichtbar, aber nicht da (seit Version 21)
+Der Nutzer meldete Dinge, die man sieht, durch die man aber hindurchfährt (Piratenschiff, Scheinwerfer am Flughafen).
+- `tests/luft` tastet jede sichtbare, undurchsichtige Fläche ab (ein Strahl je Dreieck ab 0,04 m²) und meldet Stellen ohne Kollision, gesammelt in Würfeln von 3 m, nur was höchstens 3,5 m über einem Boden liegt.
+- Mit `backen` schreibt der Test die Dreiecke der Fundstellen nach `assets/luft_<welt>.bin`; `game.gd` (`_luft`) macht daraus beim Laden einen festen Körper. Gebacken wird nur zusammengefasste Kulisse (Netze ab 30 m oder mit Namen `L…`). Einzelne Dinge (geparkte Fahrzeuge, Fahrgeschäfte) und Bewegtes werden nur gemeldet (`EINZELN`, `BEWEGT`): sonst steht eine unsichtbare Wand dort, wo das Fahrzeug losfährt.
+- Gebacken: Lokhalle, Freizeitpark, Einkaufszentrum, Flughafen, Skigebiet, Raumstation, Spukschloss. **Nicht gebacken: Hafen, Filmstudio, Kinderzimmer** – dort fielen danach Ziele in den Routentests aus (Laufkatze, Stuntauto, Wandrampe); die Stellen müssen einzeln ausgenommen werden. `OHNE_LUFT=1` schaltet die gebackene Kollision zum Vergleich ab.
+- Schiffschaukel im Freizeitpark: der ganze sichtbare Rumpf ist jetzt fest (`park.gd`, `_ship`), vorher nur Deck und Reling.
+- Offen: die `EINZELN`-Liste je Level von Hand durchgehen (z. B. Karussell im Park, 193 m²; mehrere Dinge am Boden des Flugfelds), Hafen/Studio/Kinderzimmer. Routentests vor und nach jedem Backen vergleichen (`tour*`). Bekannte Ausfälle schon vorher: Mall „Neonring“, Flughafen „Gepäckband“, Kinderzimmer „Seifenblase“ und „Murmel“.
 
 ## Neue Figur im Sprühdosen-Look (seit Version 19)
 Die Figur aus dem Charakterdesign (`konzept/charaktere/README.md`, Abschnitt „Skelett und Spiel“) fährt in allen Leveln und im Adventure. Die Level sind unverändert realistisch.
@@ -259,6 +265,7 @@ Aufruf: `godot --headless --fixed-fps 60 res://tests/<name>.tscn`
 - `dicht`: prüft, ob Fensterscheiben von beiden Seiten halten
 - `blick`: schreibt Kamerastellungen mit; `tools/nachbearbeitung/blick.py` zählt daraus Blicke durch Wände und ins Leere
 - `menus`, `anzeige`: Bilder aller Menüs und Spielanzeigen (braucht ein Fenster)
+- `luft`: sichtbare Flächen ohne Kollision finden und backen (siehe „Sichtbar, aber nicht da“)
 - `farbe`: fährt Flip und Grind ohne Fenster und gibt Kleckse, Felder und Punkte aus
 - `figur`: Bilder der Figur in jedem Zustand mit eigener Kamera (braucht ein Fenster): `xvfb-run -a godot --path . --fixed-fps 60 res://tests/figur.tscn -- [alt] [ski|raum|stadt …] [nur=fahren,grab] [folge=ollie] [nah=3] [hoch=.95] [winkel=.75]`. Ohne `folge` ein Bild je Zustand nach `/tmp/fig_<name>.jpg`, mit `folge=<name>` eine Bildfolge (`anschieben`, `ollie`, `flip`, `grab`, `kurve`, `manual`, `grind`, `sturz`, `stehen`, `gehen` mit `stadt`, `helm` mit `raum`, `film` für ein Video, `farbe` für Tricks mit Klecksen)
 

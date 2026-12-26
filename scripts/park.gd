@@ -196,6 +196,7 @@ func _ship() -> void:
 		var a := -4.7 + 9.4 * i / n; var b := -4.7 + 9.4 * (i + 1) / n; var ya: float = dk.call(a); var yb: float = dk.call(b); var za: float = wd.call(a); var zb: float = wd.call(b)
 		_quad(f, Vector3(a, ya, -za), Vector3(b, yb, -zb), Vector3(b, yb, zb), Vector3(a, ya, za), Vector3.UP)
 		for s: float in [-1, 1]: _quad(f, Vector3(a, ya, s * za), Vector3(b, yb, s * zb), Vector3(b, yb + .4, s * zb), Vector3(a, ya + .4, s * za), Vector3(0, 0, -s)); _quad(f, Vector3(a, ya - .6, s * (za + .1)), Vector3(b, yb - .6, s * (zb + .1)), Vector3(b, yb + .4, s * (zb + .1)), Vector3(a, ya + .4, s * (za + .1)), Vector3(0, 0, s))
+	f.append_array(item_mesh["Schiff"].get_faces())   # der ganze sichtbare Rumpf samt Aufbauten ist fest (vorher nur Deck und Reling: man fuhr durch den Rumpf)
 	ship = _faces(f, "wood"); ship.node = _part("Schiff", so - Vector3.UP * 4); ship.fling = 1.15; ship.hold = true; ship.swing = true; _swing(0.0); _swing(0.0)
 func _swing(dt: float) -> void: sa += dt * 1.16; ship.set_to(Transform3D(Basis(Vector3.BACK, sin(sa) * float(data.rides.ship.amp)), so))
 
