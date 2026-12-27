@@ -28,7 +28,7 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 cube(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? amb_px : amb_nx) + q.y * (n.y > 0.0 ? amb_py : amb_ny) + q.z * (n.z > 0.0 ? amb_pz : amb_nz); }
 void fragment() {
-	vec4 a = texture(albedo_tex, UV) * tint; if (UV.y < 0.413 && stoff.r + stoff.g + stoff.b > 0.001) a.rgb = mix(a.rgb, stoff * (0.80 + 8.0 * a.g), 1.0 - smoothstep(0.03, 0.22, a.r)); if (cut > 0.0) { ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = cut; }
+	vec4 a = texture(albedo_tex, UV, cartoon * 3.0) * tint; if (UV.y < 0.413 && stoff.r + stoff.g + stoff.b > 0.001) a.rgb = mix(a.rgb, stoff * (0.80 + 8.0 * a.g), 1.0 - smoothstep(0.03, 0.22, a.r)); if (cut > 0.0) { ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = cut; }
 	if (blink > 0.0 && fract(TIME * 9.0) < blink) discard;
 	vec3 nv = FRONT_FACING ? NORMAL : -NORMAL;
 	if (has_normal > 0.5) { vec3 t = texture(normal_tex, UV).xyz * 2.0 - 1.0; t.z = sqrt(max(0.05, 1.0 - dot(t.xy, t.xy))); nv = normalize(TANGENT * t.x + BINORMAL * t.y + nv * t.z); }
@@ -41,5 +41,5 @@ void fragment() {
 		vec3 h = normalize(V + sun_dir); float a2 = rough * rough; a2 *= a2; float nh = clamp(dot(nw, h), 0.0, 1.0); float dd = nh * nh * (a2 - 1.0) + 1.0;
 		c += sun_col * sun_vis * skater_shadow(wpos + nw * 0.02, 0.05) * (a.rgb * (1.0 - metal * 0.8) * (1.0 - metal) * sd + min(a2 / (dd * dd), 10.0) * 0.04 * clamp(nl * 4.0, 0.0, 1.0));
 	}
-	ALBEDO = c;
+	ALBEDO = toon(c);
 }

@@ -115,6 +115,13 @@ Auftrag vom 26.12.2026: die ganze Grafik „bunt, schrill, verrückt“ im Graff
 
 **Der Farbfilter aus Version 20 ist seit Version 21 wieder entfernt** (Rückmeldung des Nutzers: „merkwürdige farbliche Texturwelt“, nicht schön). Farbkleckse und Revier bleiben. Gewünscht ist stattdessen eine Wahl zwischen echtem Cartoon-Look (wie die Figur, Shader und Texturen einzeln überarbeitet, aus einem Guss) und den realen Assets; siehe `PLAN.md`. Gelernt für später: Der Compatibility-Renderer nimmt `ALBEDO` als Bildschirmwert (sRGB), rechnet linear, belichtet, legt die Tonwertkurve an und kodiert wieder (`drivers/gles3/shaders/scene.glsl`); Tiefen- und Bildtextur lassen sich in einem Viereck über das Bild lesen.
 
+## Cartoon-Look: Lokhalle als Vorlage (seit Version 22)
+Optionen → „Look“: Real oder Cartoon. Cartoon gibt es bisher nur in der Lokhalle (`game.gd`, `CARTOON_WELTEN`); in den anderen Leveln bleibt es beim realen Look, bis der Nutzer die Vorlage abgenommen hat. Zum Testen: `-- cartoon`.
+- **Gemalte Texturen** für die 22 Materialien der Halle: `tools/toon/malen.py` → `assets/toon/<name>.png` (1024², kachelbar). Je Materialart ein Maler (`steine`, `bretter`, `rippen`, `platten`, `fliesen`, `blech`, `rost`, `riffel`): flache kräftige Farbe, dunkle Fugen, Glanzstriche, wenig Korn. Farbe und Raster (Reihen, Bretter, Rippen je Kachel, Richtung) werden aus der Foto-Textur gemessen, damit die gemalte Fassung an denselben Stellen sitzt. Übersicht Foto/gemalt: `/tmp/fig/toon.jpg`.
+- **Shader:** globaler Wert `cartoon`. `level.gdshader` nimmt dann `toon_tex`, lässt Schmutz, Relief und Spiegelung weg und stuft das fertige Licht mit `toon()` (`env.gdshaderinc`: Schritte von 0,7 Blenden, Sättigung +25 %). `prop`, `dyn`, `item` lesen ihre Foto-Textur unscharf (flache Farbe) und stufen ebenfalls. Gebackenes Licht, Sonne und Skaterschatten bleiben.
+- **Konturen:** `shaders/umriss.gdshader`, ein Viereck über das Bild, das nur Kantenpixel schwarz zeichnet (Krümmung der Tiefe) und alles andere verwirft.
+- Noch nicht gemalt: Requisiten mit eigenen Foto-Texturen (nur flach gelesen), Decals/Graffiti, Glas, Himmel, Lichtkegel; Fliesen laufen im Foto diagonal, gemalt gerade.
+
 ## Sichtbar, aber nicht da (seit Version 21)
 Der Nutzer meldete Dinge, die man sieht, durch die man aber hindurchfährt (Piratenschiff, Scheinwerfer am Flughafen).
 - `tests/luft` tastet jede sichtbare, undurchsichtige Fläche ab (ein Strahl je Dreieck ab 0,04 m²) und meldet Stellen ohne Kollision, gesammelt in Würfeln von 3 m, nur was höchstens 3,5 m über einem Boden liegt.

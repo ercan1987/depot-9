@@ -22,7 +22,7 @@ void vertex() {
 	 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lpos = VERTEX; VERTEX = ring_v(VERTEX, MODEL_MATRIX); }
 vec3 cube(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? ia0 : ia1) + q.y * (n.y > 0.0 ? ia2 : ia3) + q.z * (n.z > 0.0 ? ia4 : ia5); }
 void fragment() {
-	vec3 a = texture(albedo_tex, UV * uvs).rgb * tint.rgb; vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
+	vec3 a = texture(albedo_tex, UV * uvs, cartoon * 3.0).rgb * tint.rgb; vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
 	float nv = clamp(dot(n, V), 0.0, 1.0); float fr = pow(1.0 - nv, 5.0); vec3 amb = cube(n) * mix(1.0, COLOR.r, vao); if (world > 8.5 && wpos.y > -2.7) amb *= mix(1.0, 0.22, nacht); vec3 f0 = mix(vec3(0.04), a, metal); vec3 R = reflect(-V, n);
 	vec3 c = a * (1.0 - metal) * amb + env_sample(wpos, R, rough) * (f0 + (max(vec3(1.0 - rough), f0) - f0) * fr) * mix(0.35 + dot(amb, vec3(0.33)), 1.0, step(0.01, irim.a));
 	vec3 h = normalize(V + sun_dir); float a2 = pow(max(rough, 0.12), 4.0); float nh = clamp(dot(n, h), 0.0, 1.0); float d = nh * nh * (a2 - 1.0) + 1.0; float nl = clamp(dot(n, sun_dir), 0.0, 1.0);
@@ -31,5 +31,5 @@ void fragment() {
 		float sw = fract(TIME * 0.42 + wpos.x * 0.13 + wpos.z * 0.07) * 3.4 - 1.2; float g = smoothstep(0.10, 0.0, abs(lpos.x * 0.8 + lpos.z * 0.35 + lpos.y * 0.55 - sw));
 		c += a * 0.50 * irim.a + irim.rgb * irim.a * (pow(1.0 - nv, 3.0) * 0.9) + vec3(1.0, 0.93, 0.8) * g * (0.18 + 0.75 * metal) * irim.a;
 	}
-	ALBEDO = c + glow;
+	ALBEDO = toon(c + glow);
 }

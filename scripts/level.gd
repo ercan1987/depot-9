@@ -208,7 +208,7 @@ func _materials() -> void:
 			elif n == "neon": m.shader = sh; m.set_shader_parameter("emit", Vector3(2.6, 3.4, 3.1)); m.set_shader_parameter("grime", 0.0)
 			else:
 				m.shader = sh; var c: Array = TEX.get(n, [1, 1, .35])
-				m.set_shader_parameter("albedo_tex", load("res://assets/tex/%s_c.jpg" % n)); m.set_shader_parameter("normal_tex", load("res://assets/tex/%s_n.jpg" % n)); m.set_shader_parameter("rough_tex", load("res://assets/tex/%s_r.jpg" % n))
+				m.set_shader_parameter("albedo_tex", load("res://assets/tex/%s_c.jpg" % n)); m.set_shader_parameter("toon_tex", load("res://assets/toon/%s.png" % n) if ResourceLoader.exists("res://assets/toon/%s.png" % n) else load("res://assets/tex/%s_c.jpg" % n)); m.set_shader_parameter("normal_tex", load("res://assets/tex/%s_n.jpg" % n)); m.set_shader_parameter("rough_tex", load("res://assets/tex/%s_r.jpg" % n))
 				m.set_shader_parameter("nstr", c[0]); m.set_shader_parameter("rmul", c[1]); m.set_shader_parameter("grime", c[2]); m.set_shader_parameter("grime_tex", grime); m.set_shader_parameter("tint", TINT.get(n, Vector3.ONE))
 				m.set_shader_parameter("metal", 0.55 if n == "steel" else 0.0)
 			m.set_shader_parameter("light_tex", light2 if g2 else light); m.set_shader_parameter("sun_tex", sun2 if g2 else sun); mi.set_surface_override_material(i, m)

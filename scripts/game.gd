@@ -12,6 +12,8 @@ var sk := Skater.new()
 var rig := Rig.new()
 var fx := Fx.new()
 var farbe := Farbe.new()      ## Farbkleckse und Revier
+var umriss: MeshInstance3D   ## Cartoon-Look: Konturen der Welt
+const CARTOON_WELTEN := ["halle"]   ## Level mit gemalten Texturen (assets/toon); in den anderen bleibt es beim realen Look
 var blob: MeshInstance3D
 var mode := "title"           ## title, run, free, over, pause
 var prev_mode := "run"
@@ -52,6 +54,8 @@ func _ready() -> void:
 	add_child(inp); sk.combo = combo; sk.inp = inp; add_child(sk); add_child(rig); rig.setup(sk, level); add_child(fx); cam.sk = sk; cam.rig = rig
 	sk.event.connect(_event); combo.banked.connect(_banked); combo.lost.connect(_lost); combo.added.connect(_added)
 	add_child(farbe); farbe.setup(self); farbe.neues_feld.connect(_feld)
+	umriss = MeshInstance3D.new(); var uq := QuadMesh.new(); uq.size = Vector2(2, 2); umriss.mesh = uq; var um := ShaderMaterial.new(); um.shader = load("res://shaders/umriss.gdshader"); um.render_priority = -128; umriss.material_override = um
+	umriss.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5)); umriss.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; umriss.layers = 1 << 11; cam.cull_mask |= 1 << 11; add_child(umriss); look_setzen()
 	hud = Hud.new(); hud.game = self; add_child(hud); amb.resize(6)
 	blob = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.25, 1.25); var m := ShaderMaterial.new(); m.shader = load("res://shaders/blob.gdshader"); q.material = m; blob.mesh = q; blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(blob)
 	_shadow_map(); _load(); _attach(level); hud.show_title()
@@ -65,6 +69,12 @@ var worlds := {}               ## gespeicherter Stand je Level: got, score, comb
 var busy := false
 var loading_id := ""
 
+## Look: real oder Cartoon (Optionen). Cartoon gibt es nur in Leveln mit gemalten Texturen. Zum Testen: -- cartoon
+func look_setzen() -> void:
+	if umriss == null: return
+	var an: bool = (Opt.look == 1 or OS.get_cmdline_user_args().has("cartoon")) and world in CARTOON_WELTEN
+	RenderingServer.global_shader_parameter_set("cartoon", 1.0 if an else 0.0); umriss.visible = an
+
 ## Sichtbare Flächen ohne Kollision (gefunden und gebacken von tests/luft): beim Laden als fester Körper dazu, damit man nicht mehr hindurchfährt
 func _luft() -> void:
 	var p := "res://assets/luft_%s.bin" % world
@@ -76,7 +86,7 @@ func _luft() -> void:
 func _attach(l: Level) -> void:
 	level = l; l.process_mode = Node.PROCESS_MODE_PAUSABLE; sk.level = l; l.sk = sk; l.game = self; goals = l.goals(); sk.snow = l.snow(); rig.set_snow(sk.snow); sun_dir = l.sun_dir(); l.env_setup(env.environment)
 	if not l.lift_msg.is_connected(_lift_msg): l.lift_msg.connect(_lift_msg)
-	_luft()
+	_luft(); look_setzen()
 	shade_cam.look_at_from_position(sun_dir * 2.5, Vector3.ZERO); RenderingServer.global_shader_parameter_set("sh_x", shade_cam.basis.x); RenderingServer.global_shader_parameter_set("sh_y", shade_cam.basis.y)
 	var w: Dictionary = worlds.get_or_add(world, {got = {}, score = 0, combo = 0, found = {}}); got = w.got; found = w.found; extra = w.get_or_add("extra", {}); best_score = int(w.score); best_combo = int(w.combo); amb.fill(Vector3.ONE * .2)
 	Sfx.use(l.tracks(), l.audio_dir()); _sun_items(); fx.warm.call_deferred(l.warm_pos()); cam.level = l; _spawn(false); sk.active = false; cam.title = true

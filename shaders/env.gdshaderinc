@@ -136,3 +136,12 @@ float skater_shadow(vec3 p, float bias) {
 	return s / 12.0;
 }
 vec3 gate_light(vec3 p, vec3 n) { if (gate_glow <= 0.0) return vec3(0.0); vec3 d = vec3(31.0, 2.6, 0.0) - p; float r = length(d); float f = clamp(1.0 - pow(r / 13.0, 4.0), 0.0, 1.0); return vec3(0.85, 0.93, 1.0) * gate_glow * f * f / max(r, 0.5) * clamp(dot(n, d / r), 0.0, 1.0); }
+
+// Cartoon-Look (Optionen: Look): gemalte Texturen (assets/toon, tools/toon/malen.py) und Licht in Stufen statt Verlauf.
+// toon() stuft die Helligkeit der fertig beleuchteten Farbe in Schritten von 0,7 Blenden und hebt die Sättigung.
+global uniform float cartoon;
+vec3 toon(vec3 c) {
+	if (cartoon < 0.5) return c;
+	float l = max(dot(c, vec3(0.30, 0.59, 0.11)), 1e-4); float e = log2(l) / 0.7; float l2 = exp2((floor(e) + smoothstep(0.40, 0.60, fract(e))) * 0.7 + 0.22);
+	return max(mix(vec3(l), c, 1.25), vec3(0.0)) * (l2 / l);
+}
